@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>License Activation - Amazon Tube Pro</title>
+    <link rel="icon" type="image/x-icon" href="/static/icons/favicon.ico">
+
+    <!-- Theme Flash Prevention Script -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'system';
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'dark' || (savedTheme === 'system' && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        })();
+    </script>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        border: 'hsl(var(--border))',
+                        input: 'hsl(var(--input))',
+                        ring: 'hsl(var(--ring))',
+                        background: 'hsl(var(--background))',
+                        foreground: 'hsl(var(--foreground))',
+                        primary: {
+                            DEFAULT: 'hsl(var(--primary))',
+                            foreground: 'hsl(var(--primary-foreground))'
+                        },
+                        secondary: {
+                            DEFAULT: 'hsl(var(--secondary))',
+                            foreground: 'hsl(var(--secondary-foreground))'
+                        },
+                        muted: {
+                            DEFAULT: 'hsl(var(--muted))',
+                            foreground: 'hsl(var(--muted-foreground))'
+                        },
+                        card: {
+                            DEFAULT: 'hsl(var(--card))',
+                            foreground: 'hsl(var(--card-foreground))'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- shadcn/ui Custom Stylesheet & Activation Stylesheet -->
+    <link rel="stylesheet" href="/static/styles/index.style.css">
+    <link rel="stylesheet" href="/static/styles/activation.style.css">
+</head>
+
+<body class="min-h-screen bg-background text-foreground flex flex-col justify-between p-4 sm:p-6">
+    <!-- Top Right Theme Toggle -->
+    <div class="w-full max-w-md mx-auto flex justify-end">
+        <div class="relative inline-block text-left theme-dropdown-container">
+            <button type="button" onclick="toggleThemeDropdown(event)"
+                class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0 relative"
+                title="Theme Mode (System, Light, Dark)" aria-label="Theme Mode" aria-haspopup="true">
+                <i data-lucide="sun" class="theme-icon-sun w-4 h-4 hidden"></i>
+                <i data-lucide="moon" class="theme-icon-moon w-4 h-4 hidden"></i>
+                <i data-lucide="laptop" class="theme-icon-system w-4 h-4 hidden"></i>
+            </button>
+            <div class="theme-dropdown-menu hidden absolute right-0 mt-1.5 w-32 rounded-lg border border-border bg-card p-1 text-card-foreground shadow-xl z-[100] animate-in fade-in zoom-in-95 duration-100">
+                <button type="button" onclick="setAppTheme('light')"
+                    class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="light">
+                    <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+                    <span>Light</span>
+                    <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                </button>
+                <button type="button" onclick="setAppTheme('dark')"
+                    class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="dark">
+                    <i data-lucide="moon" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i>
+                    <span>Dark</span>
+                    <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                </button>
+                <button type="button" onclick="setAppTheme('system')"
+                    class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="system">
+                    <i data-lucide="laptop" class="w-3.5 h-3.5 text-muted-foreground shrink-0"></i>
+                    <span>System</span>
+                    <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Centered Activation Card -->
+    <div class="w-full max-w-md mx-auto my-auto">
+        <div class="shadcn-card p-6 sm:p-8 space-y-6 shadow-lg">
+            <!-- Icon & Header -->
+            <div class="text-center space-y-2">
+                <div class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground mx-auto shadow-sm">
+                    <i data-lucide="key-round" class="w-6 h-6"></i>
+                </div>
+                <h1 class="shadcn-heading text-xl">Product Activation</h1>
+                <p class="shadcn-subheading text-xs">Enter your registered name and authorized email to activate your license.</p>
+            </div>
+
+            <!-- Form -->
+            <form id="activationForm" class="space-y-4">
+                <div class="space-y-1.5 text-left">
+                    <label for="name" class="block text-xs font-medium text-foreground">Full Name</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </div>
+                        <input type="text" id="name" required placeholder="John Doe"
+                            class="shadcn-input pl-9 h-10 text-xs">
+                    </div>
+                </div>
+
+                <div class="space-y-1.5 text-left">
+                    <label for="email" class="block text-xs font-medium text-foreground">Registered Email</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground">
+                            <i data-lucide="mail" class="w-4 h-4"></i>
+                        </div>
+                        <input type="email" id="email" required placeholder="user@example.com"
+                            class="shadcn-input pl-9 h-10 text-xs">
+                    </div>
+                </div>
+
+                <!-- Remember Me Checkbox -->
+                <div class="flex items-center justify-between pt-0.5 pb-1 text-left">
+                    <label for="rememberMe" class="inline-flex items-center gap-2 cursor-pointer select-none group">
+                        <input type="checkbox" id="rememberMe"
+                            class="h-3 w-3 rounded border-border bg-background text-primary focus:ring-1 focus:ring-ring focus:ring-offset-0 cursor-pointer transition-colors accent-primary">
+                        <span class="text-xs text-muted-foreground group-hover:text-foreground transition-colors font-medium">Remember me</span>
+                    </label>
+                </div>
+
+                <button type="submit" id="submitBtn"
+                    class="w-full h-10 shadcn-btn shadcn-btn-primary text-xs font-semibold gap-2 shadow-sm">
+                    <span>Activate License</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </form>
+
+            <!-- Error Banner -->
+            <div id="errorMsg" class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-destructive text-xs font-medium hidden flex items-center gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
+                <span id="errorText"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center text-xs text-muted-foreground py-2">
+        <p>&copy; <span id="currentYear"></span> Amazon Tube Pro. All rights reserved.</p>
+    </div>
+
+    <script>
+        document.getElementById('currentYear').innerText = new Date().getFullYear();
+
+        // Theme Management (System, Light, Dark)
+        function getStoredTheme() {
+            return localStorage.getItem('theme') || 'system';
+        }
+
+        function applyTheme(theme) {
+            const currentTheme = theme || getStoredTheme();
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = currentTheme === 'dark' || (currentTheme === 'system' && prefersDark);
+
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+
+            // Update Trigger Icons
+            document.querySelectorAll('.theme-icon-sun').forEach(el => el.classList.toggle('hidden', currentTheme !== 'light'));
+            document.querySelectorAll('.theme-icon-moon').forEach(el => el.classList.toggle('hidden', currentTheme !== 'dark'));
+            document.querySelectorAll('.theme-icon-system').forEach(el => el.classList.toggle('hidden', currentTheme !== 'system'));
+
+            // Update Active Menu Options & Checkmarks
+            document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+                const btnTheme = btn.getAttribute('data-theme');
+                const isSelected = (btnTheme === currentTheme);
+                const check = btn.querySelector('.theme-check-icon');
+                if (check) check.classList.toggle('hidden', !isSelected);
+                btn.classList.toggle('bg-accent/60', isSelected);
+            });
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function setAppTheme(theme) {
+            localStorage.setItem('theme', theme);
+            applyTheme(theme);
+            closeThemeDropdown();
+        }
+
+        function toggleThemeDropdown(e) {
+            if (e) e.stopPropagation();
+            document.querySelectorAll('.theme-dropdown-menu').forEach(m => m.classList.toggle('hidden'));
+        }
+
+        function closeThemeDropdown() {
+            document.querySelectorAll('.theme-dropdown-menu').forEach(m => m.classList.add('hidden'));
+        }
+
+        function toggleTheme(e) {
+            toggleThemeDropdown(e);
+        }
+
+        window.addEventListener('click', (e) => {
+            if (!e.target.closest('.theme-dropdown-container')) {
+                closeThemeDropdown();
+            }
+        });
+
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+            if (getStoredTheme() === 'system') {
+                applyTheme('system');
+            }
+        });
+
+        applyTheme();
+
+        // Restore Remembered Credentials
+        function loadRememberedCredentials() {
+            const savedEmail = localStorage.getItem('remember_activation_email');
+            const savedName = localStorage.getItem('remember_activation_name');
+            const rememberCheckbox = document.getElementById('rememberMe');
+
+            if (savedEmail) {
+                document.getElementById('email').value = savedEmail;
+                if (savedName) document.getElementById('name').value = savedName;
+                if (rememberCheckbox) rememberCheckbox.checked = true;
+            }
+        }
+        loadRememberedCredentials();
+
+        document.getElementById('activationForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value.trim();
+            const name = document.getElementById('name').value.trim();
+            const remember = document.getElementById('rememberMe')?.checked || false;
+            const btn = document.getElementById('submitBtn');
+            const error = document.getElementById('errorMsg');
+            const errorText = document.getElementById('errorText');
+            
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Checking License...';
+            if (window.lucide) lucide.createIcons();
+            error.classList.add('hidden');
+
+            try {
+                const response = await fetch('/activate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, name: name, remember: remember })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    if (remember) {
+                        localStorage.setItem('remember_activation_email', email);
+                        localStorage.setItem('remember_activation_name', name);
+                    } else {
+                        localStorage.removeItem('remember_activation_email');
+                        localStorage.removeItem('remember_activation_name');
+                    }
+                    window.location.href = '/';
+                } else {
+                    errorText.innerText = data.error || 'Activation failed. Please check your credentials.';
+                    error.classList.remove('hidden');
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>Activate License</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
+                    if (window.lucide) lucide.createIcons();
+                }
+            } catch (err) {
+                errorText.innerText = 'Network error. Please try again.';
+                error.classList.remove('hidden');
+                btn.disabled = false;
+                btn.innerHTML = '<span>Activate License</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
+                if (window.lucide) lucide.createIcons();
+            }
+        });
+
+        window.onload = () => {
+            if (window.lucide) lucide.createIcons();
+        };
+    </script>
+</body>
+</html>

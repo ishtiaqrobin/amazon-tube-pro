@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Studio - Amazon Tube Pro</title>
+    <link rel="icon" type="image/x-icon" href="/static/icons/favicon.ico">
+
+    <!-- Theme Flash Prevention Script -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'system';
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'dark' || (savedTheme === 'system' && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        })();
+    </script>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        border: 'hsl(var(--border))',
+                        input: 'hsl(var(--input))',
+                        ring: 'hsl(var(--ring))',
+                        background: 'hsl(var(--background))',
+                        foreground: 'hsl(var(--foreground))',
+                        primary: {
+                            DEFAULT: 'hsl(var(--primary))',
+                            foreground: 'hsl(var(--primary-foreground))'
+                        },
+                        secondary: {
+                            DEFAULT: 'hsl(var(--secondary))',
+                            foreground: 'hsl(var(--secondary-foreground))'
+                        },
+                        muted: {
+                            DEFAULT: 'hsl(var(--muted))',
+                            foreground: 'hsl(var(--muted-foreground))'
+                        },
+                        card: {
+                            DEFAULT: 'hsl(var(--card))',
+                            foreground: 'hsl(var(--card-foreground))'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- shadcn/ui Custom Stylesheet & Upload Stylesheet -->
+    <link rel="stylesheet" href="/static/styles/index.style.css?v=6.7.2">
+    <link rel="stylesheet" href="/static/styles/upload.style.css?v=6.7.2">
+</head>
+
+<body class="min-h-screen bg-background text-foreground">
+    <div class="w-full">
+        <!-- Navigation Bar -->
+        <header class="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60 mb-6">
+            <div class="max-w-6xl mx-auto px-4 md:px-8 py-3.5" id="navbar_inner">
+                <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="h-9 w-9 rounded-lg bg-red-600 flex items-center justify-center text-white shadow-sm">
+                            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                            </svg>
+                        </div>
+                        <!-- <div>
+                            <div class="flex items-center gap-2">
+                                <h1 class="font-semibold text-base tracking-tight text-foreground">
+                                    YouTube Studio
+                                </h1>
+                                <span class="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border">v6.7b</span>
+                            </div>
+                            <p id="channelNameDisplay" class="text-red-500 dark:text-red-400 text-[10px] font-semibold uppercase tracking-wider mt-0.5"></p>
+                        </div> -->
+
+                        <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-base tracking-tight">YouTube Studio</span>
+                            <span class="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border">v6.7b</span>
+                        </div>
+                        <p class="text-xs text-muted-foreground hidden sm:block">Professional AI Video Maker for Amazon Affiliates</p>
+                    </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <a href="/"
+                            class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                            <span>Creator</span>
+                        </a>
+
+                        <a href="/settings"
+                            class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5">
+                            <i data-lucide="settings" class="w-4 h-4"></i>
+                            <span>Settings</span>
+                        </a>
+
+                        <!-- Reload Button -->
+                        <button type="button" onclick="window.location.reload()"
+                            class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0"
+                            title="Reload Page" aria-label="Reload Page">
+                            <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                        </button>
+
+                        <!-- Theme Selector Dropdown (System / Light / Dark) -->
+                        <div class="relative inline-block text-left theme-dropdown-container">
+                            <button type="button" onclick="toggleThemeDropdown(event)"
+                                class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0 relative"
+                                title="Theme Mode (System, Light, Dark)" aria-label="Theme Mode" aria-haspopup="true">
+                                <i data-lucide="sun" class="theme-icon-sun w-4 h-4 hidden"></i>
+                                <i data-lucide="moon" class="theme-icon-moon w-4 h-4 hidden"></i>
+                                <i data-lucide="laptop" class="theme-icon-system w-4 h-4 hidden"></i>
+                            </button>
+                            <div class="theme-dropdown-menu hidden absolute right-0 mt-1.5 w-32 rounded-lg border border-border bg-card p-1 text-card-foreground shadow-xl z-[100] animate-in fade-in zoom-in-95 duration-100">
+                                <button type="button" onclick="setAppTheme('light')"
+                                    class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="light">
+                                    <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+                                    <span>Light</span>
+                                    <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                                </button>
+                                <button type="button" onclick="setAppTheme('dark')"
+                                    class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="dark">
+                                    <i data-lucide="moon" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i>
+                                    <span>Dark</span>
+                                    <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                                </button>
+                                <button type="button" onclick="setAppTheme('system')"
+                                    class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="system">
+                                    <i data-lucide="laptop" class="w-3.5 h-3.5 text-muted-foreground shrink-0"></i>
+                                    <span>System</span>
+                                    <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="authStatusHeader"
+                            class="hidden flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 rounded-md border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+                            <div class="status-dot bg-ok"></div>
+                            <span id="authenticatedAsText" class="text-xs font-semibold">Authenticated</span>
+                            <button onclick="logoutYouTube()"
+                                class="p-1 hover:bg-destructive/10 text-muted-foreground hover:text-destructive rounded transition ml-1"
+                                title="Logout from YouTube">
+                                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="max-w-6xl mx-auto px-4 md:px-8 pb-8">
+            <div id="videoList" class="space-y-4">
+                <div class="shadcn-card p-12 text-center text-muted-foreground flex flex-col items-center justify-center gap-3">
+                    <div class="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mb-1"></div>
+                    <p class="text-xs font-medium">Loading your video collection...</p>
+                </div>
+            </div>
+
+            <div id="bulkControls" class="mt-8 shadcn-card p-6 hidden">
+                <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+                    <div class="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-4">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="layers" class="w-4 h-4 text-primary"></i>
+                            <h3 class="font-semibold text-sm tracking-tight text-foreground">Bulk Publish</h3>
+                        </div>
+                        <div class="flex flex-wrap gap-3 items-center">
+                            <div class="flex flex-col gap-1">
+                                <span class="text-[9px] text-muted-foreground font-semibold uppercase tracking-wider">Playlist</span>
+                                <select id="globalPlaylist" class="hidden min-w-[190px] h-9 text-xs">
+                                    <option value="none">-- Select Playlist --</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                <span class="text-[9px] text-muted-foreground font-semibold uppercase tracking-wider">Visibility</span>
+                                <select id="globalPrivacy" class="hidden min-w-[130px] h-9 text-xs" onchange="toggleSchedule('global')">
+                                    <option value="unlisted" selected>Unlisted</option>
+                                    <option value="public">Public</option>
+                                    <option value="private">Private</option>
+                                    <option value="scheduled">Scheduled</option>
+                                </select>
+                            </div>
+                            <div id="advancedSchedule"
+                                class="hidden flex flex-wrap gap-3 items-center bg-muted/40 p-3 rounded-lg border border-border">
+                                <div class="flex flex-col">
+                                    <label class="text-[9px] text-muted-foreground font-semibold uppercase mb-1">Start Date & Time</label>
+                                    <input type="datetime-local" id="globalSchedule" class="text-xs">
+                                </div>
+                                <div class="flex flex-col">
+                                    <label class="text-[9px] text-muted-foreground font-semibold uppercase mb-1">End Date & Time</label>
+                                    <input type="datetime-local" id="globalEndTime" class="text-xs">
+                                </div>
+                                <div class="flex flex-col">
+                                    <label class="text-[9px] text-muted-foreground font-semibold uppercase mb-1">Videos Per Day</label>
+                                    <input type="number" id="vidsPerDay" value="3" min="1" max="24" class="w-16 text-xs">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 w-full lg:w-auto justify-end">
+                        <button id="deleteAllBtn" onclick="deleteAllUploaded()"
+                            class="hidden shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 text-xs h-9 px-4 gap-1.5">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Delete Uploaded</span>
+                        </button>
+                        <button onclick="uploadAll()"
+                            class="shadcn-btn shadcn-btn-primary text-xs h-9 px-6 gap-1.5 shadow-sm">
+                            <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+                            <span>Start Bulk Upload</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Minimalist Footer -->
+        <footer class="border-t border-border mt-12 py-6 text-center text-xs text-muted-foreground">
+            <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+                <p>&copy; <span id="currentYear"></span> Amazon Tube Pro. All rights reserved.</p>
+                <p class="flex items-center gap-1">
+                    Powered by <span class="font-medium text-foreground">Ez Nova</span>
+                </p>
+            </div>
+        </footer>
+        </div>
+    </div>
+
+    <!-- YouTube Authentication Modal -->
+    <div id="authModal"
+        class="fixed inset-0 bg-background/80 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
+        <div class="shadcn-card max-w-md w-full p-8 text-center shadow-xl space-y-6">
+            <div class="w-14 h-14 bg-destructive/10 text-destructive rounded-2xl flex items-center justify-center mx-auto">
+                <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24">
+                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                </svg>
+            </div>
+            <div class="space-y-1.5">
+                <h2 class="text-lg font-semibold tracking-tight text-foreground">Authentication Required</h2>
+                <p class="text-xs text-muted-foreground">Please authenticate with your YouTube account to access the publishing studio.</p>
+            </div>
+            <button onclick="authenticate()"
+                class="shadcn-btn shadcn-btn-primary w-full h-10 text-xs font-medium gap-2">
+                <i data-lucide="log-in" class="w-4 h-4"></i>
+                <span>Authenticate Now</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- General Status / Confirmation Modal -->
+    <div id="modal"
+        class="fixed inset-0 bg-background/80 backdrop-blur-sm hidden flex items-center justify-center p-4 z-[60]">
+        <div class="shadcn-card max-w-md w-full p-6 text-center shadow-xl space-y-4">
+            <div id="modalIcon" class="flex items-center justify-center"></div>
+            <div class="space-y-1">
+                <h2 id="modalTitle" class="text-base font-semibold tracking-tight text-foreground"></h2>
+                <p id="modalMsg" class="text-xs text-muted-foreground break-words"></p>
+            </div>
+            <div id="modalButtons" class="flex gap-2 justify-center pt-2">
+                <button id="modalConfirmBtn"
+                    class="hidden shadcn-btn shadcn-btn-primary text-xs h-9 px-5">Confirm</button>
+                <button onclick="closeModal()"
+                    class="shadcn-btn shadcn-btn-outline text-xs h-9 px-5">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Metadata Modal -->
+    <div id="metadataModal"
+        class="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="shadcn-card w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
+            <div class="px-6 py-4 border-b border-border flex justify-between items-center bg-card">
+                <div class="flex items-center gap-2">
+                    <div class="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                        <i data-lucide="file-edit" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-sm tracking-tight text-foreground">Edit Video Metadata</h3>
+                        <p class="text-[11px] text-muted-foreground">Update title, description, and tags</p>
+                    </div>
+                </div>
+                <button onclick="closeMetadataModal()" class="shadcn-btn shadcn-btn-ghost h-8 w-8 p-0 rounded-md text-muted-foreground hover:text-foreground">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 overflow-y-auto custom-scrollbar flex-1">
+                <!-- Title -->
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-medium text-foreground">YouTube Title</label>
+                    <input type="text" id="meta_title" class="w-full text-xs" placeholder="Enter video title...">
+                </div>
+                <!-- Description -->
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-medium text-foreground">Description</label>
+                    <textarea id="meta_desc" rows="8" class="w-full text-xs resize-none" placeholder="Enter video description..."></textarea>
+                </div>
+                <!-- Tags -->
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-medium text-foreground">Tags (Comma Separated)</label>
+                    <input type="text" id="meta_tags" class="w-full text-xs" placeholder="keyword1, keyword2, ...">
+                </div>
+            </div>
+            <div class="px-6 py-3.5 border-t border-border bg-muted/20 flex gap-2 justify-end">
+                <button onclick="closeMetadataModal()" class="shadcn-btn shadcn-btn-outline text-xs h-9 px-4">Cancel</button>
+                <button onclick="saveMetadataChanges()" class="shadcn-btn shadcn-btn-primary text-xs h-9 px-5 gap-1.5">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span>Save Changes</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thumbnail Editor Modal (Studio Editor) -->
+    <div id="thumbModal"
+        class="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-6">
+        <div class="shadcn-card w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col md:flex-row shadow-2xl border border-border rounded-2xl">
+            <!-- Left Side: Live Preview Panel -->
+            <div class="w-full md:w-3/5 p-6 md:p-8 flex flex-col items-center justify-center bg-muted/20 border-b md:border-b-0 md:border-r border-border overflow-hidden relative">
+                <div class="relative w-full aspect-video rounded-xl overflow-hidden shadow-lg border border-border bg-black/90 group">
+                    <img id="thumb_preview" src="" class="w-full h-full object-cover">
+                    <!-- Overlay loading state -->
+                    <div id="thumb_loading" class="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center opacity-0 transition-opacity pointer-events-none">
+                        <div class="flex flex-col items-center gap-2.5">
+                            <div class="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                            <span class="text-xs font-medium text-muted-foreground animate-pulse">Rendering preview...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-center gap-2 text-xs text-muted-foreground bg-muted/60 px-3.5 py-1.5 rounded-full border border-border">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-primary"></i>
+                    <span>Real-time preview of your modifications</span>
+                </div>
+            </div>
+
+            <!-- Right Side: Controls Panel (Scrollable) -->
+            <div class="w-full md:w-2/5 p-6 space-y-5 overflow-y-auto custom-scrollbar bg-card">
+                <div class="flex justify-between items-center pb-3 border-b border-border">
+                    <div class="flex items-center gap-2">
+                        <div class="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                            <i data-lucide="palette" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-sm tracking-tight text-foreground">Studio Editor</h3>
+                            <p class="text-[11px] text-muted-foreground">Customize thumbnail appearance</p>
+                        </div>
+                    </div>
+                    <button onclick="closeThumbModal()" class="shadcn-btn shadcn-btn-ghost h-8 w-8 p-0 rounded-md text-muted-foreground hover:text-foreground">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Section 1: Background & Overlay -->
+                <div class="bg-muted/30 p-4 rounded-xl border border-border space-y-3.5">
+                    <div class="flex items-center gap-2">
+                        <span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
+                        <h4 class="text-xs font-semibold text-foreground tracking-tight">Background & Overlay</h4>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-medium text-foreground">Overlay Color</label>
+                            <input type="color" id="thumb_overlay_color" value="#000000">
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center text-xs">
+                                <label class="font-medium text-foreground">Color Opacity</label>
+                                <span id="val_overlay_opacity" class="font-mono text-muted-foreground">0.4</span>
+                            </div>
+                            <input type="range" id="thumb_overlay_opacity" min="0" max="1" step="0.05" value="0.4">
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center text-xs">
+                                <label class="font-medium text-foreground">Background Blur</label>
+                                <span id="val_bg_blur" class="font-mono text-muted-foreground">15px</span>
+                            </div>
+                            <input type="range" id="thumb_bg_blur" min="0" max="40" step="1" value="15">
+                        </div>
+                        <div class="pt-2 border-t border-border space-y-2">
+                            <label class="text-[11px] font-semibold text-muted-foreground tracking-wider block">Background Gallery</label>
+                            <div id="bg_gallery" class="grid grid-cols-4 gap-2 max-h-28 overflow-y-auto custom-scrollbar p-0.5">
+                                <!-- BG thumbnails injected here -->
+                            </div>
+                            <div class="pt-2 border-t border-border space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label class="text-xs font-medium text-foreground">Upload Background</label>
+                                    <button type="button" id="btn_remove_thumb_bg" onclick="removeUploadedBg()"
+                                        class="hidden items-center gap-1 px-2 py-0.5 rounded-md bg-destructive/10 hover:bg-destructive/20 text-destructive text-[11px] font-medium border border-destructive/20 transition-all">
+                                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                        <span>Remove BG</span>
+                                    </button>
+                                </div>
+                                <input type="file" id="thumb_bg_file" accept="image/*" class="w-full text-xs">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Product Essence -->
+                <div class="bg-muted/30 p-4 rounded-xl border border-border space-y-3.5">
+                    <div class="flex items-center gap-2">
+                        <span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
+                        <h4 class="text-xs font-semibold text-foreground tracking-tight">Product Essence</h4>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-medium text-foreground">Glow Color</label>
+                            <input type="color" id="thumb_glow_color" value="#FFFFFF">
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center text-xs">
+                                <label class="font-medium text-foreground">Glow Radius</label>
+                                <span id="val_glow_radius" class="font-mono text-muted-foreground">1.0</span>
+                            </div>
+                            <input type="range" id="thumb_glow_radius" min="0" max="3" step="0.1" value="1.0">
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center text-xs">
+                                <label class="font-medium text-foreground">Glow Opacity</label>
+                                <span id="val_glow_opacity" class="font-mono text-muted-foreground">0.8</span>
+                            </div>
+                            <input type="range" id="thumb_glow_opacity" min="0" max="1" step="0.05" value="0.8">
+                        </div>
+                        <div class="pt-2 border-t border-border space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-medium text-foreground">Replace Product Image</label>
+                                <button type="button" id="btn_remove_thumb_prod" onclick="removeUploadedProd()"
+                                    class="hidden items-center gap-1 px-2 py-0.5 rounded-md bg-destructive/10 hover:bg-destructive/20 text-destructive text-[11px] font-medium border border-destructive/20 transition-all">
+                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                    <span>Remove Product</span>
+                                </button>
+                            </div>
+                            <div class="flex items-center justify-between gap-3">
+                                <input type="file" id="thumb_prod_file" accept="image/*" class="w-full text-xs">
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="text-[11px] font-medium text-muted-foreground">RM BG</span>
+                                    <label class="switch">
+                                        <input type="checkbox" id="thumb_rmbg">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Position & Scale -->
+                <div class="bg-muted/30 p-4 rounded-xl border border-border space-y-3.5">
+                    <div class="flex items-center gap-2">
+                        <span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
+                        <h4 class="text-xs font-semibold text-foreground tracking-tight">Position & Scale</h4>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center text-xs">
+                                <label class="font-medium text-foreground">X Offset</label>
+                                <span id="val_product_x" class="font-mono text-muted-foreground">0</span>
+                            </div>
+                            <input type="range" id="thumb_product_x" min="-500" max="500" step="5" value="0">
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center text-xs">
+                                <label class="font-medium text-foreground">Y Offset</label>
+                                <span id="val_product_y" class="font-mono text-muted-foreground">0</span>
+                            </div>
+                            <input type="range" id="thumb_product_y" min="-400" max="400" step="5" value="0">
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center text-xs">
+                                <label class="font-medium text-foreground">Scale</label>
+                                <span id="val_product_scale" class="font-mono text-muted-foreground">1.0</span>
+                            </div>
+                            <input type="range" id="thumb_product_scale" min="0.1" max="2.0" step="0.05" value="1.0">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 4: Typography -->
+                <div class="bg-muted/30 p-4 rounded-xl border border-border space-y-3.5">
+                    <div class="flex items-center gap-2">
+                        <span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
+                        <h4 class="text-xs font-semibold text-foreground tracking-tight">Typography</h4>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="space-y-1">
+                            <label class="text-xs font-medium text-foreground">Thumbnail Text</label>
+                            <input type="text" id="thumb_text_content" class="w-full text-xs font-medium" placeholder="Enter custom text...">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="space-y-1">
+                                <label class="text-xs font-medium text-foreground">Top Color</label>
+                                <input type="color" id="thumb_text_top" value="#facc15" class="w-full">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-xs font-medium text-foreground">Bottom Color</label>
+                                <input type="color" id="thumb_text_bot" value="#FFFFFF" class="w-full">
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-medium text-foreground">Text BG Color</label>
+                            <input type="color" id="thumb_text_bg_color" value="#000000">
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center text-xs">
+                                <label class="font-medium text-foreground">BG Opacity</label>
+                                <span id="val_text_bg_opacity" class="font-mono text-muted-foreground">0.9</span>
+                            </div>
+                            <input type="range" id="thumb_text_bg_opacity" min="0" max="1" step="0.05" value="0.9">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-medium text-foreground">Font File (.ttf)</label>
+                            <input type="text" id="thumb_font" class="w-full text-xs" placeholder="Roboto-Bold.ttf">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Actions -->
+                <div class="flex gap-2.5 pt-3 border-t border-border">
+                    <button onclick="closeThumbModal()" class="shadcn-btn shadcn-btn-outline flex-1 h-9 text-xs">Reset</button>
+                    <button onclick="saveThumbChanges()" class="shadcn-btn shadcn-btn-primary flex-[2] h-9 text-xs gap-1.5">
+                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                        <span>Apply to Video</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // ==========================================
+        // shadcn/ui Custom Select & Combobox Engine
+        // ==========================================
+        function initShadcnSelect(selectEl, options = {}) {
+            if (!selectEl) return;
+
+            const isSearchable = options.searchable || false;
+            const searchPlaceholder = options.searchPlaceholder || 'Search...';
+            const wrapperClass = options.wrapperClass || '';
+            const dropUp = options.dropUp || false;
+            const maxHeight = options.maxHeight || '';
+
+            const fullWrapperClass = `shadcn-custom-select-wrapper ${wrapperClass} ${dropUp ? 'drop-up' : ''}`.trim();
+
+            let wrapper = selectEl.nextElementSibling;
+            if (!wrapper || !wrapper.classList.contains('shadcn-custom-select-wrapper')) {
+                wrapper = document.createElement('div');
+                wrapper.className = fullWrapperClass;
+                selectEl.parentNode.insertBefore(wrapper, selectEl.nextSibling);
+            } else {
+                wrapper.className = fullWrapperClass;
+            }
+
+            // Hide the underlying select element completely
+            selectEl.style.setProperty('display', 'none', 'important');
+            selectEl.classList.add('hidden');
+
+            function render() {
+                const selectedOpt = selectEl.options[selectEl.selectedIndex] || selectEl.options[0];
+                const selectedText = selectedOpt ? selectedOpt.text : 'Select...';
+                const selectedVal = selectedOpt ? selectedOpt.value : '';
+
+                wrapper.innerHTML = `
+                    <button type="button" class="shadcn-custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+                        <span class="select-label truncate text-left flex-1">${selectedText}</span>
+                        <i data-lucide="${isSearchable ? 'chevrons-up-down' : 'chevron-down'}" class="chevron-icon w-3.5 h-3.5 shrink-0 ml-2 text-muted-foreground"></i>
+                    </button>
+                    <div class="shadcn-custom-select-content">
+                        ${isSearchable ? `
+                        <div class="shadcn-custom-select-search">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-muted-foreground shrink-0"></i>
+                            <input type="text" class="search-input" placeholder="${searchPlaceholder}" autocomplete="off">
+                        </div>
+                        ` : ''}
+                        <div class="shadcn-custom-select-items scrollbar-thin">
+                            ${Array.from(selectEl.options).map(opt => `
+                                <div class="shadcn-custom-select-item ${opt.value === selectedVal ? 'selected' : ''}" data-value="${opt.value}" data-label="${opt.text.replace(/"/g, '&quot;')}">
+                                    <span class="truncate">${opt.text}</span>
+                                    <i data-lucide="check" class="check-icon w-3.5 h-3.5 shrink-0 ml-2"></i>
+                                </div>
+                            `).join('')}
+                            ${isSearchable ? `<div class="shadcn-custom-select-empty hidden">No matching playlist found.</div>` : ''}
+                        </div>
+                    </div>
+                `;
+
+                if (window.lucide) lucide.createIcons({ root: wrapper });
+                if (maxHeight) {
+                    const itemsBox = wrapper.querySelector('.shadcn-custom-select-items');
+                    if (itemsBox) itemsBox.style.maxHeight = maxHeight;
+                }
+
+                const trigger = wrapper.querySelector('.shadcn-custom-select-trigger');
+                const searchInput = wrapper.querySelector('.search-input');
+                const items = wrapper.querySelectorAll('.shadcn-custom-select-item');
+                const emptyEl = wrapper.querySelector('.shadcn-custom-select-empty');
+                const parentCard = wrapper.closest('.shadcn-card');
+
+                trigger.onclick = (e) => {
+                    e.stopPropagation();
+                    const isOpen = wrapper.classList.contains('open');
+
+                    // Close any other open dropdowns
+                    document.querySelectorAll('.shadcn-custom-select-wrapper.open').forEach(w => {
+                        if (w !== wrapper) {
+                            w.classList.remove('open');
+                            w.querySelector('.shadcn-custom-select-trigger')?.setAttribute('aria-expanded', 'false');
+                            const pc = w.closest('.shadcn-card');
+                            if (pc) pc.style.zIndex = '';
+                        }
+                    });
+
+                    if (isOpen) {
+                        wrapper.classList.remove('open');
+                        trigger.setAttribute('aria-expanded', 'false');
+                        if (parentCard) parentCard.style.zIndex = '';
+                    } else {
+                        wrapper.classList.add('open');
+                        trigger.setAttribute('aria-expanded', 'true');
+                        if (parentCard) parentCard.style.zIndex = '50';
+                        if (searchInput) {
+                            searchInput.value = '';
+                            filterItems('');
+                            setTimeout(() => searchInput.focus(), 60);
+                        }
+                    }
+                };
+
+                if (searchInput) {
+                    searchInput.onclick = (e) => e.stopPropagation();
+                    searchInput.oninput = (e) => {
+                        filterItems(e.target.value.trim().toLowerCase());
+                    };
+                    searchInput.onkeydown = (e) => {
+                        if (e.key === 'Escape') {
+                            wrapper.classList.remove('open');
+                            trigger.setAttribute('aria-expanded', 'false');
+                            if (parentCard) parentCard.style.zIndex = '';
+                            trigger.focus();
+                        } else if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const visibleItems = Array.from(items).filter(it => it.style.display !== 'none');
+                            if (visibleItems.length > 0) {
+                                visibleItems[0].click();
+                            }
+                        }
+                    };
+                }
+
+                function filterItems(query) {
+                    let count = 0;
+                    items.forEach(item => {
+                        const text = (item.getAttribute('data-label') || '').toLowerCase();
+                        if (!query || text.includes(query)) {
+                            item.style.display = 'flex';
+                            count++;
+                        } else {
+                            item.style.display = 'none';
+                        }
+                    });
+                    if (emptyEl) {
+                        if (count === 0) {
+                            emptyEl.classList.remove('hidden');
+                        } else {
+                            emptyEl.classList.add('hidden');
+                        }
+                    }
+                }
+
+                items.forEach(item => {
+                    item.onclick = (e) => {
+                        e.stopPropagation();
+                        const val = item.getAttribute('data-value');
+                        selectEl.value = val;
+
+                        items.forEach(i => i.classList.remove('selected'));
+                        item.classList.add('selected');
+                        wrapper.querySelector('.select-label').textContent = item.getAttribute('data-label');
+
+                        wrapper.classList.remove('open');
+                        trigger.setAttribute('aria-expanded', 'false');
+                        if (parentCard) parentCard.style.zIndex = '';
+
+                        // Dispatch change event to trigger native onchange handlers
+                        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                    };
+                });
+            }
+
+            render();
+            selectEl._syncCustomSelect = render;
+        }
+
+        // Global dismiss listeners
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.shadcn-custom-select-wrapper')) {
+                document.querySelectorAll('.shadcn-custom-select-wrapper.open').forEach(w => {
+                    w.classList.remove('open');
+                    w.querySelector('.shadcn-custom-select-trigger')?.setAttribute('aria-expanded', 'false');
+                    const pc = w.closest('.shadcn-card');
+                    if (pc) pc.style.zIndex = '';
+                });
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.shadcn-custom-select-wrapper.open').forEach(w => {
+                    w.classList.remove('open');
+                    w.querySelector('.shadcn-custom-select-trigger')?.setAttribute('aria-expanded', 'false');
+                    const pc = w.closest('.shadcn-card');
+                    if (pc) pc.style.zIndex = '';
+                });
+            }
+        });
+
+        let videos = [];
+        let playlists = [];
+        let uploadedKeywords = new Set();
+        let bgImages = [];
+        let selectedBgFile = null;
+
+        async function loadBgGallery() {
+            const resp = await fetch('/bg_list');
+            bgImages = await resp.json();
+            const container = document.getElementById('bg_gallery');
+            if (!container) return;
+
+            container.innerHTML = bgImages.map(img => `
+                <div onclick="selectBg('${img}')" class="bg-item relative aspect-video rounded-md overflow-hidden cursor-pointer border-2 border-transparent hover:border-primary/50 transition-all group" data-filename="${img}">
+                    <img src="/bg_image/${img}" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all">
+                    <div class="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                </div>
+            `).join('');
+        }
+
+        function selectBg(filename) {
+            selectedBgFile = filename;
+            document.querySelectorAll('.bg-item').forEach(el => {
+                const isSelected = el.getAttribute('data-filename') === filename;
+                el.classList.toggle('border-primary', isSelected);
+                el.classList.toggle('ring-1', isSelected);
+                el.classList.toggle('ring-primary', isSelected);
+                el.querySelector('img').classList.toggle('grayscale-0', isSelected);
+                el.querySelector('img').classList.toggle('grayscale', !isSelected);
+            });
+            updateThumbPreview();
+        }
+
+        async function checkAuth() {
+            try {
+                const resp = await fetch('/check_auth');
+                const data = await resp.json();
+                console.log("Auth Status Check:", data); // Debugging
+                if (data.authenticated) {
+                    document.getElementById('authStatusHeader').classList.remove('hidden');
+                    document.getElementById('authenticatedAsText').innerHTML = `Authenticated as <span class="text-foreground font-semibold ml-1">${data.channel_name}</span>`;
+                    await loadPlaylists();
+                    await loadVideos();
+                } else {
+                    document.getElementById('authModal').classList.remove('hidden');
+                    let statusText = data.channel_name;
+                    if (data.error && data.error.includes("WRONG_VERSION_NUMBER")) {
+                        statusText = "SSL Error (Check VPN/Proxy)";
+                    }
+                    document.getElementById('channelNameDisplay').innerText = statusText;
+                }
+            } catch (e) {
+                console.error("Auth check failed:", e);
+                document.getElementById('channelNameDisplay').innerText = "Server Error";
+            }
+        }
+
+        async function authenticate() {
+            const btn = event.currentTarget;
+            const originalText = btn.innerText;
+            btn.innerText = "Checking Browser...";
+            btn.disabled = true;
+
+            showModal("Authenticating", "A browser window should open. Please log in and authorize the app, then return here.", "info");
+
+            try {
+                const resp = await fetch('/authenticate');
+                const data = await resp.json();
+                if (data.authenticated) {
+                    location.reload();
+                } else if (data.error) {
+                    let errorMessage = data.error;
+                    if (errorMessage.includes("WRONG_VERSION_NUMBER")) {
+                        errorMessage += "\n\nTip: This is an SSL/Network error. Please disable VPN or Proxy and try again.";
+                    }
+                    showModal("Auth Error", errorMessage, "error");
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                }
+            } catch (e) {
+                showModal("Request Failed", "Could not reach server. Please check if the app is running.", "error");
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function logoutYouTube() {
+            showModal("Logout YouTube", "Are you sure you want to switch account?", "warning", async () => {
+                const resp = await fetch('/logout_youtube');
+                const data = await resp.json();
+                if (data.success) {
+                    location.reload();
+                } else {
+                    showModal("Logout Failed", data.error, "error");
+                }
+            });
+        }
+
+        async function loadPlaylists() {
+            try {
+                const resp = await fetch('/get_playlists');
+                playlists = await resp.json();
+                let opts = '<option value="none">-- None (Default) --</option>';
+                if (playlists && playlists.length > 0) {
+                    opts += playlists.map(p => `<option value="${p.id}">${p.title}</option>`).join('');
+                }
+                const gp = document.getElementById('globalPlaylist');
+                gp.innerHTML = opts;
+                initShadcnSelect(gp, { searchable: true, searchPlaceholder: 'Search playlist...', wrapperClass: 'min-w-[200px]', dropUp: true });
+            } catch (e) {
+                console.error('Error loading playlists:', e);
+                const gp = document.getElementById('globalPlaylist');
+                gp.innerHTML = '<option value="none">-- None --</option>';
+                initShadcnSelect(gp, { searchable: true, searchPlaceholder: 'Search playlist...', wrapperClass: 'min-w-[200px]', dropUp: true });
+            }
+        }
+
+        async function loadVideos() {
+            const resp = await fetch('/list_videos');
+            videos = await resp.json();
+            const list = document.getElementById('videoList');
+
+            if (videos.length === 0) {
+                list.innerHTML = '<div class="shadcn-card p-12 text-center text-muted-foreground text-xs font-medium">No generated videos found.</div>';
+                return;
+            }
+
+            list.innerHTML = '';
+            list.className = 'space-y-4';
+            document.getElementById('bulkControls').classList.remove('hidden');
+
+            videos.forEach((v, idx) => {
+                const card = document.createElement('div');
+                card.id = `card_${idx}`;
+                card.className = `shadcn-card p-5 border-l-4 ${v.has_video && v.has_metadata ? 'border-l-emerald-500' : 'border-l-destructive'} hover:shadow-md transition-all duration-200`;
+                card.innerHTML = `
+                    <div class="flex flex-col gap-4">
+                        <!-- Top Header: Status Badges & Keyword -->
+                        <div class="flex items-center justify-between border-b border-border pb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="badge ${v.has_video ? 'badge-ok' : 'badge-error'} gap-1.5">
+                                    <span class="status-dot ${v.has_video ? 'bg-ok' : 'bg-error'}"></span> Video
+                                </span>
+                                <span class="badge ${v.has_metadata ? 'badge-ok' : 'badge-error'} gap-1.5">
+                                    <span class="status-dot ${v.has_metadata ? 'bg-ok' : 'bg-error'}"></span> Metadata
+                                </span>
+                                <span class="badge ${v.has_thumb ? 'badge-ok' : 'badge-error'} gap-1.5">
+                                    <span class="status-dot ${v.has_thumb ? 'bg-ok' : 'bg-error'}"></span> Thumbnail
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border">
+                                    KW: ${v.keyword}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col lg:flex-row gap-5 items-start">
+                            <!-- Left: Thumbnail Area (Fixed 16:9) -->
+                            <div class="relative w-full lg:w-[280px] aspect-video flex-shrink-0 bg-muted rounded-xl overflow-hidden group border border-border shadow-sm">
+                                <img data-keyword="${v.keyword}" src="/thumbnail/${encodeURIComponent(v.keyword)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" 
+                                    onerror="this.src='https://placehold.co/1280x720/27272a/71717a?text=No+Thumbnail'">
+                                <div class="absolute inset-0 bg-background/60 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                     <button onclick="openThumbEditor(${idx})" class="p-2.5 bg-background text-foreground hover:bg-accent rounded-full border border-border shadow-md transition transform" title="Edit in Studio Editor">
+                                        <i data-lucide="sparkles" class="w-4 h-4 text-primary"></i>
+                                     </button>
+                                </div>
+                            </div>
+
+                            <!-- Middle: Info & Title -->
+                            <div class="flex-1 min-w-0 flex flex-col justify-between self-stretch py-0.5">
+                                <div class="space-y-3">
+                                    <div>
+                                        <div class="flex justify-between items-center mb-1">
+                                            <label class="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">YouTube Title</label>
+                                            <div class="flex items-center gap-1.5">
+                                                <span id="save_status_${idx}" class="text-[10px] text-emerald-500 font-semibold opacity-0 transition-opacity">SAVED!</span>
+                                            </div>
+                                        </div>
+                                        <div class="relative">
+                                            <textarea id="title_${idx}" 
+                                                class="title-input w-full font-medium text-xs bg-background border border-input focus:border-ring rounded-lg px-3 py-2 outline-none transition resize-none min-h-[64px] pr-10 text-foreground placeholder:text-muted-foreground"
+                                                placeholder="Enter video title...">${v.yt_title}</textarea>
+                                            <button onclick="saveTitle(${idx})" 
+                                                class="absolute bottom-3 right-1.5 p-1 rounded-md bg-secondary hover:bg-primary hover:text-primary-foreground text-foreground border border-border transition-all shadow-sm"
+                                                title="Save Title">
+                                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <div class="flex items-center gap-1.5 px-2.5 py-1 bg-secondary/50 rounded-md border border-border text-muted-foreground text-[11px] font-mono">
+                                            <i data-lucide="film" class="w-3.5 h-3.5 text-primary"></i>
+                                            <span class="truncate max-w-[150px]" title="${v.video_name}">${v.video_name || 'No Video'}</span>
+                                        </div>
+                                        <div class="flex items-center gap-1.5 px-2.5 py-1 bg-secondary/50 rounded-md border border-border text-muted-foreground text-[11px] font-mono">
+                                            <i data-lucide="clock" class="w-3.5 h-3.5 text-primary"></i>
+                                            <span>${v.duration || '00:00'}</span>
+                                        </div>
+                                        <div class="flex items-center gap-1.5 px-2.5 py-1 bg-secondary/50 rounded-md border border-border text-muted-foreground text-[11px] font-mono">
+                                            <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-primary"></i>
+                                            <span>${v.file_size || '0 MB'}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-2 mt-4">
+                                    <button onclick="editMetadata(${idx})" class="shadcn-btn shadcn-btn-outline text-xs h-8 px-3 gap-1.5 flex-1">
+                                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                                        <span>Metadata</span>
+                                    </button>
+                                    <button onclick="openThumbEditor(${idx})" class="shadcn-btn shadcn-btn-outline text-xs h-8 px-3 gap-1.5 flex-1">
+                                        <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+                                        <span>Studio Editor</span>
+                                    </button>
+                                    <button id="delete_btn_${idx}" onclick="deleteFiles(${idx})" class="shadcn-btn shadcn-btn-outline text-xs h-8 w-8 p-0 text-destructive hover:bg-destructive/10 hover:border-destructive/30" title="Delete files">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Right: Publish Actions -->
+                            <div class="w-full lg:w-56 flex flex-col justify-between gap-3 bg-muted/30 p-3.5 rounded-xl border border-border">
+                                <div class="space-y-2.5">
+                                    <div class="space-y-1">
+                                        <label class="text-[10px] uppercase font-semibold text-muted-foreground">Playlist</label>
+                                        <select id="playlist_${idx}" class="hidden w-full h-9 text-xs">
+                                            <option value="none">Bulk Env</option>
+                                            ${playlists.map(p => `<option value="${p.id}">${p.title}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                    <div class="space-y-1">
+                                        <label class="text-[10px] uppercase font-semibold text-muted-foreground">Visibility</label>
+                                        <select id="privacy_${idx}" class="hidden w-full h-9 text-xs" onchange="toggleSchedule(${idx})">
+                                            <option value="bulk" selected>Follow Bulk</option>
+                                            <option value="unlisted">Unlisted</option>
+                                            <option value="public">Public</option>
+                                            <option value="private">Private</option>
+                                            <option value="scheduled">Scheduled</option>
+                                        </select>
+                                        <input type="datetime-local" id="schedule_${idx}" class="hidden w-full text-[11px] mt-1.5 py-1">
+                                    </div>
+                                </div>
+                                
+                                <div class="pt-2.5 border-t border-border">
+                                    <div id="status_container_${idx}" class="flex flex-col gap-2">
+                                        <div class="flex justify-between items-center px-0.5">
+                                            <span class="text-[10px] font-semibold text-muted-foreground uppercase">Status</span>
+                                            <span id="status_${idx}" class="text-[11px] ${v.is_uploaded ? 'text-emerald-500' : 'text-muted-foreground'} font-semibold uppercase">
+                                                ${v.is_uploaded ? 'Uploaded' : 'Pending'}
+                                            </span>
+                                        </div>
+                                        <button id="publish_btn_${idx}" onclick="uploadOne(${idx})" 
+                                            class="w-full shadcn-btn ${v.is_uploaded ? 'shadcn-btn-outline text-emerald-600 dark:text-emerald-400 border-emerald-500/30' : 'shadcn-btn-primary'} h-9 text-xs font-medium gap-1.5 shadow-sm">
+                                            <i data-lucide="${v.is_uploaded ? 'rotate-cw' : 'upload'}" class="w-3.5 h-3.5"></i>
+                                            <span>${v.is_uploaded ? 'Republish' : 'Publish'}</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                list.appendChild(card);
+
+                // Initialize custom shadcn selects for each video card
+                initShadcnSelect(document.getElementById(`playlist_${idx}`), { searchable: true, searchPlaceholder: 'Search playlist...' });
+                initShadcnSelect(document.getElementById(`privacy_${idx}`), { searchable: false });
+            });
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        async function saveTitle(idx) {
+            const v = videos[idx];
+            const newTitle = document.getElementById(`title_${idx}`).value;
+
+            const resp = await fetch('/update_title', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ keyword: v.keyword, title: newTitle })
+            });
+            const res = await resp.json();
+            if (res.success) {
+                // Update local state so that bulk upload modal shows correct title
+                videos[idx].yt_title = newTitle;
+
+                // Visual feedback beside the button
+                const statusEl = document.getElementById(`save_status_${idx}`);
+                statusEl.classList.remove('opacity-0');
+
+                setTimeout(() => {
+                    statusEl.classList.add('opacity-0');
+                }, 2000);
+            } else {
+                showModal("Error", "Error saving title: " + res.error, "error");
+            }
+        }
+
+        let currentEditIdx = null;
+
+        async function editMetadata(idx) {
+            currentEditIdx = idx;
+            const v = videos[idx];
+
+            const resp = await fetch(`/get_metadata?keyword=${v.keyword}`);
+            const data = await resp.json();
+
+            if (data.success) {
+                document.getElementById('meta_title').value = data.title;
+                document.getElementById('meta_desc').value = data.description;
+                document.getElementById('meta_tags').value = data.tags;
+                document.getElementById('metadataModal').classList.remove('hidden');
+                if (window.lucide) lucide.createIcons();
+            } else {
+                showModal("Error", "Could not fetch metadata", "error");
+            }
+        }
+
+        function closeMetadataModal() {
+            document.getElementById('metadataModal').classList.add('hidden');
+        }
+
+        async function saveMetadataChanges() {
+            if (currentEditIdx === null) return;
+            const v = videos[currentEditIdx];
+            const title = document.getElementById('meta_title').value;
+            const desc = document.getElementById('meta_desc').value;
+            const tags = document.getElementById('meta_tags').value;
+
+            const resp = await fetch('/save_metadata', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ keyword: v.keyword, title, description: desc, tags })
+            });
+            const res = await resp.json();
+            if (res.success) {
+                videos[currentEditIdx].yt_title = title;
+                document.getElementById(`title_${currentEditIdx}`).value = title;
+                closeMetadataModal();
+            } else {
+                showModal("Error", "Error saving metadata", "error");
+            }
+        }
+
+        let thumbDebounce = null;
+        let removeCustomBgFlag = false;
+        let removeCustomProdFlag = false;
+
+        function updateRemoveBgButtonState() {
+            const btn = document.getElementById('btn_remove_thumb_bg');
+            if (!btn) return;
+            const fileInput = document.getElementById('thumb_bg_file');
+            const hasFileSelected = fileInput && fileInput.files && fileInput.files.length > 0;
+            const v = currentEditIdx !== null ? videos[currentEditIdx] : null;
+            const hasSavedCustomBg = v && v.has_custom_bg && !removeCustomBgFlag;
+
+            if (hasFileSelected || hasSavedCustomBg) {
+                btn.classList.remove('hidden');
+                btn.classList.add('flex');
+            } else {
+                btn.classList.add('hidden');
+                btn.classList.remove('flex');
+            }
+        }
+
+        function updateRemoveProdButtonState() {
+            const btn = document.getElementById('btn_remove_thumb_prod');
+            if (!btn) return;
+            const fileInput = document.getElementById('thumb_prod_file');
+            const hasFileSelected = fileInput && fileInput.files && fileInput.files.length > 0;
+            const v = currentEditIdx !== null ? videos[currentEditIdx] : null;
+            const hasSavedCustomProd = v && v.has_custom_prod && !removeCustomProdFlag;
+
+            if (hasFileSelected || hasSavedCustomProd) {
+                btn.classList.remove('hidden');
+                btn.classList.add('flex');
+            } else {
+                btn.classList.add('hidden');
+                btn.classList.remove('flex');
+            }
+        }
+
+        async function removeUploadedBg() {
+            const bgFileInput = document.getElementById('thumb_bg_file');
+            if (bgFileInput) bgFileInput.value = '';
+            removeCustomBgFlag = true;
+
+            if (currentEditIdx !== null && videos[currentEditIdx]) {
+                const v = videos[currentEditIdx];
+                if (v.has_custom_bg) {
+                    try {
+                        await fetch('/remove_custom_bg', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ keyword: v.keyword })
+                        });
+                        v.has_custom_bg = false;
+                    } catch (e) {
+                        console.error("Failed to remove custom bg on server:", e);
+                    }
+                }
+            }
+
+            updateRemoveBgButtonState();
+            updateThumbPreview();
+        }
+
+        async function removeUploadedProd() {
+            const prodFileInput = document.getElementById('thumb_prod_file');
+            if (prodFileInput) prodFileInput.value = '';
+            removeCustomProdFlag = true;
+
+            if (currentEditIdx !== null && videos[currentEditIdx]) {
+                const v = videos[currentEditIdx];
+                if (v.has_custom_prod) {
+                    try {
+                        await fetch('/remove_custom_prod', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ keyword: v.keyword })
+                        });
+                        v.has_custom_prod = false;
+                    } catch (e) {
+                        console.error("Failed to remove custom prod on server:", e);
+                    }
+                }
+            }
+
+            updateRemoveProdButtonState();
+            updateThumbPreview();
+        }
+
+        async function openThumbEditor(idx) {
+            currentEditIdx = idx;
+            const v = videos[idx];
+            removeCustomBgFlag = false;
+            removeCustomProdFlag = false;
+            selectedBgFile = null;
+
+            const bgFileInput = document.getElementById('thumb_bg_file');
+            if (bgFileInput) bgFileInput.value = '';
+            const prodFileInput = document.getElementById('thumb_prod_file');
+            if (prodFileInput) prodFileInput.value = '';
+            const rmbgInput = document.getElementById('thumb_rmbg');
+            if (rmbgInput) rmbgInput.checked = false;
+
+            document.getElementById('thumb_preview').src = `/thumbnail/${v.keyword}?t=${Date.now()}`;
+            document.getElementById('thumbModal').classList.remove('hidden');
+
+            // Load gallery if empty
+            if (bgImages.length === 0) await loadBgGallery();
+            document.querySelectorAll('.bg-item').forEach(el => {
+                el.classList.remove('border-blue-500', 'ring-2', 'ring-blue-500/50', 'border-primary', 'ring-1', 'ring-primary');
+                el.querySelector('img').classList.add('grayscale');
+            });
+            if (window.lucide) lucide.createIcons();
+
+            // Set default/reset values
+            document.getElementById('thumb_overlay_color').value = appSettings.thumb_overlay_color || '#000000';
+            document.getElementById('thumb_overlay_opacity').value = appSettings.thumb_overlay_opacity || 0.4;
+            document.getElementById('val_overlay_opacity').innerText = appSettings.thumb_overlay_opacity || '0.4';
+
+            document.getElementById('thumb_bg_blur').value = appSettings.thumb_bg_blur !== undefined ? appSettings.thumb_bg_blur : 15;
+            document.getElementById('val_bg_blur').innerText = (appSettings.thumb_bg_blur !== undefined ? appSettings.thumb_bg_blur : '15') + 'px';
+
+            document.getElementById('thumb_glow_color').value = appSettings.thumb_glow_color || '#FFFFFF';
+            document.getElementById('thumb_glow_radius').value = appSettings.thumb_glow_radius || 1.0;
+            document.getElementById('val_glow_radius').innerText = appSettings.thumb_glow_radius || '1.0';
+            document.getElementById('thumb_glow_opacity').value = appSettings.thumb_glow_opacity || 0.8;
+            document.getElementById('val_glow_opacity').innerText = appSettings.thumb_glow_opacity || '0.8';
+
+            // Use settings for typography defaults
+            document.getElementById('thumb_text_top').value = appSettings.thumb_text_top || '#facc15';
+            document.getElementById('thumb_text_bot').value = appSettings.thumb_text_bot || '#FFFFFF';
+            document.getElementById('thumb_text_bg_color').value = appSettings.thumb_text_bg_color || '#000000';
+            document.getElementById('thumb_text_bg_opacity').value = appSettings.thumb_text_bg_opacity || 0.9;
+            document.getElementById('val_text_bg_opacity').innerText = appSettings.thumb_text_bg_opacity || '0.9';
+            document.getElementById('thumb_font').value = appSettings.thumb_font || 'Roboto_Condensed-Bold.ttf';
+
+            document.getElementById('thumb_product_x').value = 0;
+            document.getElementById('val_product_x').innerText = '0';
+            document.getElementById('thumb_product_y').value = 0;
+            document.getElementById('val_product_y').innerText = '0';
+            document.getElementById('thumb_product_scale').value = 1.0;
+            document.getElementById('val_product_scale').innerText = '1.0';
+
+            // Set Title Text
+            document.getElementById('thumb_text_content').value = v.yt_title || v.keyword;
+
+            updateRemoveBgButtonState();
+            updateRemoveProdButtonState();
+
+            // Generate initial preview with default values
+            updateThumbPreview();
+        }
+
+        function closeThumbModal() {
+            currentEditIdx = null;
+            selectedBgFile = null;
+            removeCustomBgFlag = false;
+            removeCustomProdFlag = false;
+            if (document.getElementById('thumb_bg_file')) document.getElementById('thumb_bg_file').value = '';
+            if (document.getElementById('thumb_prod_file')) document.getElementById('thumb_prod_file').value = '';
+            if (document.getElementById('thumb_rmbg')) document.getElementById('thumb_rmbg').checked = false;
+            document.getElementById('thumbModal').classList.add('hidden');
+        }
+
+        let currentPreviewUrl = null;
+        async function updateThumbPreview() {
+            if (currentEditIdx === null) return;
+            const v = videos[currentEditIdx];
+
+            const fd = new FormData();
+            fd.append('keyword', v.keyword);
+            if (selectedBgFile) fd.append('selected_bg', selectedBgFile);
+            if (removeCustomBgFlag) fd.append('remove_custom_bg', 'true');
+            if (removeCustomProdFlag) fd.append('remove_custom_prod', 'true');
+
+            // Collect all control values
+            const controls = {
+                'bg_overlay_color': document.getElementById('thumb_overlay_color').value,
+                'bg_overlay_opacity': document.getElementById('thumb_overlay_opacity').value,
+                'bg_blur': document.getElementById('thumb_bg_blur').value,
+                'custom_title': document.getElementById('thumb_text_content').value,
+                'text_bg_color': document.getElementById('thumb_text_bg_color').value,
+                'text_bg_opacity': document.getElementById('thumb_text_bg_opacity').value,
+                'glow_color': document.getElementById('thumb_glow_color').value,
+                'glow_radius_mult': document.getElementById('thumb_glow_radius').value,
+                'glow_opacity': document.getElementById('thumb_glow_opacity').value,
+                'product_x_offset': document.getElementById('thumb_product_x').value,
+                'product_y_offset': document.getElementById('thumb_product_y').value,
+                'product_scale_mult': document.getElementById('thumb_product_scale').value,
+                'font_name': document.getElementById('thumb_font').value
+            };
+
+            for (const [key, val] of Object.entries(controls)) {
+                fd.append(key, val);
+            }
+
+            const colors = [document.getElementById('thumb_text_top').value, document.getElementById('thumb_text_bot').value];
+            fd.append('text_colors', JSON.stringify(colors));
+
+            let bgUploaded = false;
+            let prodUploaded = false;
+            if (document.getElementById('thumb_bg_file').files[0]) {
+                fd.append('bg_file', document.getElementById('thumb_bg_file').files[0]);
+                bgUploaded = true;
+            }
+            if (document.getElementById('thumb_prod_file').files[0]) {
+                fd.append('prod_file', document.getElementById('thumb_prod_file').files[0]);
+                fd.append('rmbg', document.getElementById('thumb_rmbg').checked ? 'true' : 'false');
+                prodUploaded = true;
+            }
+
+            document.getElementById('thumb_loading').classList.remove('opacity-0');
+
+            try {
+                const resp = await fetch('/edit_thumbnail', {
+                    method: 'POST',
+                    body: fd
+                });
+
+                if (!resp.ok) {
+                    const errText = await resp.text();
+                    throw new Error(errText);
+                }
+
+                const blob = await resp.blob();
+                if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
+                currentPreviewUrl = URL.createObjectURL(blob);
+                document.getElementById('thumb_preview').src = currentPreviewUrl;
+
+                if (bgUploaded) {
+                    document.getElementById('thumb_bg_file').value = '';
+                    if (v) v.has_custom_bg = true;
+                    updateRemoveBgButtonState();
+                }
+                if (prodUploaded) {
+                    document.getElementById('thumb_prod_file').value = '';
+                    document.getElementById('thumb_rmbg').checked = false;
+                    if (v) v.has_custom_prod = true;
+                    updateRemoveProdButtonState();
+                }
+                if (removeCustomBgFlag) removeCustomBgFlag = false;
+                if (removeCustomProdFlag) removeCustomProdFlag = false;
+            } catch (e) {
+                console.error("Preview failed:", e);
+            } finally {
+                document.getElementById('thumb_loading').classList.add('opacity-0');
+            }
+        }
+
+        // Initialize event listeners for the Studio Editor
+        document.addEventListener('DOMContentLoaded', async () => {
+            checkAuth();
+
+            // Fetch global settings for defaults
+            try {
+                const sResp = await fetch('/get_settings');
+                appSettings = await sResp.json();
+            } catch (e) { console.error("Could not fetch settings", e); }
+
+            ['thumb_overlay_opacity', 'thumb_overlay_color', 'thumb_bg_blur', 'thumb_glow_color', 'thumb_glow_radius', 'thumb_glow_opacity', 'thumb_text_top', 'thumb_text_bot', 'thumb_text_bg_color', 'thumb_text_bg_opacity', 'thumb_product_x', 'thumb_product_y', 'thumb_product_scale', 'thumb_text_content', 'thumb_font'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('input', (e) => {
+                        const valEl = document.getElementById('val_' + id.replace('thumb_', ''));
+                        if (valEl) {
+                            valEl.innerText = id === 'thumb_bg_blur' ? e.target.value + 'px' : e.target.value;
+                        }
+
+                        clearTimeout(thumbDebounce);
+                        thumbDebounce = setTimeout(updateThumbPreview, 500);
+                    });
+                }
+            });
+
+            // Add listeners for file inputs
+            document.getElementById('thumb_bg_file')?.addEventListener('change', () => {
+                removeCustomBgFlag = false;
+                if (currentEditIdx !== null && videos[currentEditIdx]) {
+                    videos[currentEditIdx].has_custom_bg = true;
+                }
+                updateRemoveBgButtonState();
+                updateThumbPreview();
+            });
+            document.getElementById('thumb_prod_file')?.addEventListener('change', () => {
+                removeCustomProdFlag = false;
+                if (currentEditIdx !== null && videos[currentEditIdx]) {
+                    videos[currentEditIdx].has_custom_prod = true;
+                }
+                updateRemoveProdButtonState();
+                updateThumbPreview();
+            });
+        });
+
+        async function saveThumbChanges() {
+            if (currentEditIdx === null) return;
+            const v = videos[currentEditIdx];
+
+            const params = {
+                keyword: v.keyword,
+                bg_overlay_color: document.getElementById('thumb_overlay_color').value,
+                bg_overlay_opacity: parseFloat(document.getElementById('thumb_overlay_opacity').value),
+                bg_blur: parseFloat(document.getElementById('thumb_bg_blur').value),
+                text_colors: [document.getElementById('thumb_text_top').value, document.getElementById('thumb_text_bot').value],
+                text_bg_color: document.getElementById('thumb_text_bg_color').value,
+                text_bg_opacity: parseFloat(document.getElementById('thumb_text_bg_opacity').value),
+                glow_color: document.getElementById('thumb_glow_color').value,
+                glow_radius_mult: parseFloat(document.getElementById('thumb_glow_radius').value),
+                glow_opacity: parseFloat(document.getElementById('thumb_glow_opacity').value),
+                product_x_offset: parseFloat(document.getElementById('thumb_product_x').value),
+                product_y_offset: parseFloat(document.getElementById('thumb_product_y').value),
+                product_scale_mult: parseFloat(document.getElementById('thumb_product_scale').value)
+            };
+            if (selectedBgFile) params.selected_bg = selectedBgFile;
+
+            const resp = await fetch('/save_thumbnail', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(params)
+            });
+            const res = await resp.json();
+            if (res.success) {
+                // Update the thumbnail on the main page
+                const masterNodes = document.querySelectorAll(`img[data-keyword="${v.keyword}"]`);
+                masterNodes.forEach(img => {
+                    const kw = encodeURIComponent(v.keyword);
+                    img.src = `/thumbnail/${kw}?t=${Date.now()}`;
+                });
+                closeThumbModal();
+            } else {
+                showModal("Error", "Error saving thumbnail", "error");
+            }
+        }
+
+        function toggleSchedule(id) {
+            const globalPrivacy = document.getElementById('globalPrivacy').value;
+
+            if (id === 'global') {
+                const adv = document.getElementById('advancedSchedule');
+                const startField = document.getElementById('globalSchedule');
+                const endField = document.getElementById('globalEndTime');
+                if (globalPrivacy === 'scheduled') {
+                    adv.classList.remove('hidden');
+                    if (!startField.value) {
+                        const d = new Date(); d.setHours(d.getHours() + 1);
+                        startField.value = d.toISOString().slice(0, 16);
+                    }
+                    if (!endField.value) {
+                        const d = new Date(); d.setHours(23); d.setMinutes(59);
+                        endField.value = d.toISOString().slice(0, 16);
+                    }
+                } else {
+                    adv.classList.add('hidden');
+                }
+                // Also update all individual items that are set to "Follow Bulk"
+                videos.forEach((_, idx) => {
+                    const indPrivacy = document.getElementById(`privacy_${idx}`).value;
+                    if (indPrivacy === 'bulk') toggleSchedule(idx);
+                });
+            } else {
+                const indPrivacy = document.getElementById(`privacy_${id}`).value;
+                const activePrivacy = (indPrivacy === 'bulk') ? globalPrivacy : indPrivacy;
+                const input = document.getElementById(`schedule_${id}`);
+
+                if (activePrivacy === 'scheduled') {
+                    input.classList.remove('hidden');
+                } else {
+                    input.classList.add('hidden');
+                }
+            }
+        }
+
+        async function uploadOne(idx) {
+            const v = videos[idx];
+            let privacy = document.getElementById(`privacy_${idx}`).value;
+            let pl = document.getElementById(`playlist_${idx}`).value;
+            let schedule = document.getElementById(`schedule_${idx}`).value;
+            const statusEl = document.getElementById(`status_${idx}`);
+
+            // Priority logic
+            if (privacy === 'bulk') privacy = document.getElementById('globalPrivacy').value;
+            if (pl === 'none') pl = document.getElementById('globalPlaylist').value;
+            if (privacy === 'scheduled' && !schedule) schedule = document.getElementById('globalSchedule').value;
+
+            // Date validation
+            let isoDate = null;
+            if (privacy === 'scheduled') {
+                if (!schedule) {
+                    statusEl.innerText = "Set Date!";
+                    return;
+                }
+                isoDate = new Date(schedule).toISOString();
+            }
+
+            statusEl.innerText = "";
+            const pubBtn = document.getElementById(`publish_btn_${idx}`);
+            const originalText = pubBtn.innerText;
+
+            pubBtn.innerHTML = `
+                <div class="flex items-center gap-1.5">
+                    <div class="w-3.5 h-3.5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin"></div>
+                    <span>Uploading...</span>
+                </div>
+            `;
+            pubBtn.disabled = true;
+            pubBtn.classList.add('opacity-60', 'cursor-not-allowed');
+
+            // Set up polling for progress
+            const progressInterval = setInterval(async () => {
+                try {
+                    const progressResp = await fetch(`/upload_progress/${encodeURIComponent(v.keyword)}`);
+                    const progressData = await progressResp.json();
+                    if (progressData.progress > 0 && progressData.progress < 100) {
+                        pubBtn.innerHTML = `
+                            <div class="flex items-center gap-1.5">
+                                <div class="w-3.5 h-3.5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin"></div>
+                                <span>${progressData.progress}%...</span>
+                            </div>
+                        `;
+                    }
+                } catch (pe) { console.error("Progress poll error:", pe); }
+            }, 1000);
+
+            try {
+                const resp = await fetch('/upload_video', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        keyword: v.keyword,
+                        privacy: privacy === 'scheduled' ? 'private' : privacy,
+                        playlist_id: pl,
+                        publish_at: isoDate
+                    })
+                });
+                clearInterval(progressInterval);
+                const res = await resp.json();
+                if (res.success) {
+                    pubBtn.innerHTML = `
+                        <div class="flex items-center gap-1.5">
+                            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                            <span>Republish</span>
+                        </div>
+                    `;
+                    pubBtn.disabled = false;
+                    pubBtn.className = 'w-full shadcn-btn shadcn-btn-outline text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 h-9 text-xs font-medium gap-1.5';
+                    if (window.lucide) lucide.createIcons();
+
+                    uploadedKeywords.add(idx);
+                    document.getElementById('deleteAllBtn').classList.remove('hidden');
+                    statusEl.innerText = "SUCCESS";
+                    statusEl.className = 'text-[11px] text-emerald-500 font-semibold uppercase';
+                } else {
+                    statusEl.innerText = "Failed";
+                    statusEl.className = 'text-[11px] text-destructive font-semibold uppercase';
+                    pubBtn.innerText = "Try Again";
+                    pubBtn.disabled = false;
+                    pubBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                }
+            } catch (e) {
+                statusEl.innerText = "Error";
+                statusEl.className = 'text-[11px] text-destructive font-semibold uppercase';
+                pubBtn.innerText = "Error";
+                pubBtn.disabled = false;
+                pubBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+            }
+        }
+
+        async function uploadAll() {
+            const globalPrivacy = document.getElementById('globalPrivacy').value;
+            const globalPl = document.getElementById('globalPlaylist').value;
+            const globalScheduleInput = document.getElementById('globalSchedule').value;
+            const globalEndTimeInput = document.getElementById('globalEndTime').value;
+            const vidsPerDay = parseInt(document.getElementById('vidsPerDay').value) || 3;
+
+            showModal("Bulk Upload", "Starting process...", "loading");
+            let success = 0;
+            let total = videos.length;
+
+            // Pre-calculate schedules if using global scheduled mode
+            let calculatedSchedules = [];
+            if (globalPrivacy === 'scheduled' && globalScheduleInput && globalEndTimeInput) {
+                const globalStart = new Date(globalScheduleInput);
+                const globalEnd = new Date(globalEndTimeInput);
+
+                let scheduleCursor = new Date(globalStart);
+                let vidsProcessed = 0;
+
+                while (vidsProcessed < total) {
+                    let vidsForToday = [];
+                    for (let i = 0; i < total; i++) {
+                        if (calculatedSchedules[i] !== undefined) continue;
+
+                        const indPriv = document.getElementById(`privacy_${i}`).value;
+                        if (indPriv === 'bulk' || indPriv === 'scheduled') {
+                            vidsForToday.push(i);
+                            if (vidsForToday.length === vidsPerDay) break;
+                        } else {
+                            calculatedSchedules[i] = null;
+                            vidsProcessed++;
+                        }
+                    }
+
+                    if (vidsForToday.length > 0) {
+                        // Current day's start is scheduleCursor
+                        // Current day's end must have same time as globalEnd
+                        let currentDayEnd = new Date(scheduleCursor);
+                        currentDayEnd.setHours(globalEnd.getHours(), globalEnd.getMinutes(), 0, 0);
+
+                        // Handle potential day-wrap (e.g. 11 PM to 2 AM)
+                        if (currentDayEnd <= scheduleCursor) {
+                            currentDayEnd.setDate(currentDayEnd.getDate() + 1);
+                        }
+
+                        let timePool = currentDayEnd.getTime() - scheduleCursor.getTime();
+                        if (timePool < 0) timePool = 3600000;
+
+                        let interval = vidsForToday.length > 1 ? timePool / (vidsForToday.length - 1) : 0;
+                        vidsForToday.forEach((vidIdx, offset) => {
+                            let time = new Date(scheduleCursor.getTime() + (interval * offset));
+                            calculatedSchedules[vidIdx] = time.toISOString();
+                        });
+
+                        vidsProcessed += vidsForToday.length;
+
+                        // Move cursor to next day same as globalStart
+                        let nextDayStart = new Date(scheduleCursor);
+                        nextDayStart.setDate(nextDayStart.getDate() + 1);
+                        nextDayStart.setHours(globalStart.getHours(), globalStart.getMinutes(), 0, 0);
+                        scheduleCursor = nextDayStart;
+                    } else {
+                        break;
+                    }
+                }
+            }
+
+            for (let i = 0; i < total; i++) {
+                const v = videos[i];
+                let privacy = document.getElementById(`privacy_${i}`).value;
+                let pl = document.getElementById(`playlist_${i}`).value;
+                let schedule = document.getElementById(`schedule_${i}`).value;
+                const statusEl = document.getElementById(`status_${i}`);
+
+                showModal("Bulk Upload", `Uploading (${i + 1}/${total}): ${v.yt_title}`, "loading");
+
+                // Priority logic
+                if (privacy === 'bulk') privacy = globalPrivacy;
+                if (pl === 'none') pl = globalPl;
+
+                // Use calculated schedule if available
+                if (privacy === 'scheduled') {
+                    if (calculatedSchedules[i]) {
+                        schedule = calculatedSchedules[i];
+                    } else if (!schedule) {
+                        schedule = globalScheduleInput;
+                    }
+                }
+
+                // Date validation
+                let isoDate = null;
+                if (privacy === 'scheduled') {
+                    if (!schedule) {
+                        statusEl.innerText = "No Date";
+                        continue;
+                    }
+                    try { isoDate = new Date(schedule).toISOString(); } catch (e) { statusEl.innerText = "Date Error"; continue; }
+                }
+
+                const pubBtn = document.getElementById(`publish_btn_${i}`);
+                pubBtn.innerHTML = `
+                    <div class="flex items-center gap-1.5">
+                        <div class="w-3.5 h-3.5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin"></div>
+                        <span>Uploading...</span>
+                    </div>
+                `;
+                pubBtn.disabled = true;
+                pubBtn.classList.add('opacity-60', 'cursor-not-allowed');
+
+                // Set up polling for progress
+                const progressInterval = setInterval(async () => {
+                    try {
+                        const progressResp = await fetch(`/upload_progress/${encodeURIComponent(v.keyword)}`);
+                        const progressData = await progressResp.json();
+                        if (progressData.progress > 0 && progressData.progress < 100) {
+                            pubBtn.innerHTML = `
+                                <div class="flex items-center gap-1.5">
+                                    <div class="w-3.5 h-3.5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin"></div>
+                                    <span>${progressData.progress}%...</span>
+                                </div>
+                            `;
+                            // Update modal if it's visible
+                            const modalMsg = document.getElementById('modalMsg');
+                            if (modalMsg) {
+                                modalMsg.innerText = `Uploading (${i + 1}/${total}): ${v.yt_title} - ${progressData.progress}%`;
+                            }
+                        }
+                    } catch (pe) { console.error("Progress poll error:", pe); }
+                }, 1000);
+
+                try {
+                    const resp = await fetch('/upload_video', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            keyword: v.keyword,
+                            privacy: privacy === 'scheduled' ? 'private' : privacy,
+                            playlist_id: pl,
+                            publish_at: isoDate
+                        })
+                    });
+                    clearInterval(progressInterval);
+                    const res = await resp.json();
+                    if (res.success) {
+                        success++;
+                        const pubBtn = document.getElementById(`publish_btn_${i}`);
+                        pubBtn.innerHTML = `
+                            <div class="flex items-center gap-1.5">
+                                <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                                <span>Republish</span>
+                            </div>
+                        `;
+                        pubBtn.disabled = false;
+                        pubBtn.className = 'w-full shadcn-btn shadcn-btn-outline text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 h-9 text-xs font-medium gap-1.5';
+                        if (window.lucide) lucide.createIcons();
+
+                        uploadedKeywords.add(i);
+                        statusEl.innerText = "SUCCESS";
+                        statusEl.className = 'text-[11px] text-emerald-500 font-semibold uppercase';
+                    } else {
+                        const pubBtn = document.getElementById(`publish_btn_${i}`);
+                        pubBtn.innerText = "Try Again";
+                        pubBtn.disabled = false;
+                        pubBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                        statusEl.innerText = res.error || "Failed";
+                        statusEl.className = 'text-[11px] text-destructive font-semibold uppercase';
+                        console.error("Upload failed for index", i, res.error);
+                    }
+                } catch (e) {
+                    const pubBtn = document.getElementById(`publish_btn_${i}`);
+                    pubBtn.innerText = "Error";
+                    pubBtn.disabled = false;
+                    pubBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                    statusEl.innerText = "Fetch Error";
+                    statusEl.className = 'text-[11px] text-destructive font-semibold uppercase';
+                }
+
+                // Add a small delay between uploads for stability
+                if (i < total - 1) await new Promise(r => setTimeout(r, 2000));
+            }
+
+            if (success > 0) document.getElementById('deleteAllBtn').classList.remove('hidden');
+
+            if (success === total) {
+                showModal("All Success!", `Successfully uploaded all ${total} videos.`, "success");
+            } else if (success > 0) {
+                showModal("Partial Result", `Uploaded ${success} of ${total} videos. Check red labels for errors.`, "warning");
+            } else {
+                showModal("Upload Failed", `Could not upload any videos. Check connection/quota.`, "error");
+            }
+        }
+
+        async function deleteFiles(idx) {
+            const v = videos[idx];
+            showModal("Confirm Delete", `Are you sure you want to delete all files for: ${v.keyword}?`, "warning", () => {
+                actualDelete(idx);
+            });
+        }
+
+        async function actualDelete(idx) {
+            const v = videos[idx];
+            closeModal();
+            showModal("Deleting...", `Removing folder: ${v.keyword}`, "loading");
+
+            try {
+                const resp = await fetch('/delete_folder', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ keyword: v.keyword })
+                });
+                const res = await resp.json();
+                if (res.success) {
+                    const card = document.getElementById(`card_${idx}`);
+                    const delBtn = document.getElementById(`delete_btn_${idx}`);
+                    if (card) card.classList.add('opacity-30', 'pointer-events-none');
+                    if (delBtn) delBtn.innerHTML = "Deleted";
+
+                    showModal("Deleted", `Folder for ${v.keyword} has been removed.`, "success");
+                    setTimeout(closeModal, 1500);
+                } else {
+                    showModal("Delete Failed", res.error || "Unknown error occurred", "error");
+                }
+            } catch (err) {
+                console.error("Delete Error:", err);
+                showModal("Delete Error", "Failed to connect to server.", "error");
+            }
+        }
+
+        async function deleteAllUploaded() {
+            showModal("Confirm Bulk Delete", "Delete all files for all successfully uploaded videos?", "warning", () => {
+                actualDeleteAllUploaded();
+            });
+        }
+
+        async function actualDeleteAllUploaded() {
+            closeModal();
+            let count = 0;
+            showModal("Deleting...", "Removing files for uploaded videos", "loading");
+
+            try {
+                for (let idx of uploadedKeywords) {
+                    const v = videos[idx];
+                    const resp = await fetch('/delete_folder', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ keyword: v.keyword })
+                    });
+                    const res = await resp.json();
+                    if (res.success) {
+                        const card = document.getElementById(`card_${idx}`);
+                        const delBtn = document.getElementById(`delete_btn_${idx}`);
+                        if (card) card.classList.add('opacity-30', 'pointer-events-none');
+                        if (delBtn) delBtn.innerHTML = "Deleted";
+                        count++;
+                    }
+                }
+                showModal("Cleanup Finished", `Deleted files for ${count} uploaded keywords.`, "success");
+                setTimeout(closeModal, 2000);
+                document.getElementById('deleteAllBtn').classList.add('hidden');
+            } catch (err) {
+                console.error("Bulk Delete Error:", err);
+                showModal("Cleanup Error", "An error occurred during bulk deletion.", "error");
+            }
+        }
+
+        function showModal(title, msg, type, onConfirm = null) {
+            const m = document.getElementById('modal');
+            m.classList.remove('hidden');
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalMsg').innerText = msg;
+
+            const icon = document.getElementById('modalIcon');
+            const confirmBtn = document.getElementById('modalConfirmBtn');
+
+            if (onConfirm) {
+                confirmBtn.classList.remove('hidden');
+                confirmBtn.onclick = onConfirm;
+            } else {
+                confirmBtn.classList.add('hidden');
+            }
+
+            if (type === 'loading') {
+                icon.innerHTML = '<div class="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2"></div>';
+            } else if (type === 'success') {
+                icon.innerHTML = '<div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center mx-auto mb-2"><i data-lucide="check-circle-2" class="w-6 h-6"></i></div>';
+            } else if (type === 'warning') {
+                icon.innerHTML = '<div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto mb-2"><i data-lucide="alert-triangle" class="w-6 h-6"></i></div>';
+            } else {
+                icon.innerHTML = '<div class="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mx-auto mb-2"><i data-lucide="alert-circle" class="w-6 h-6"></i></div>';
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // Theme Management (System, Light, Dark)
+        function getStoredTheme() {
+            return localStorage.getItem('theme') || 'system';
+        }
+
+        function applyTheme(theme) {
+            const currentTheme = theme || getStoredTheme();
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = currentTheme === 'dark' || (currentTheme === 'system' && prefersDark);
+
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+
+            // Update Trigger Icons
+            document.querySelectorAll('.theme-icon-sun').forEach(el => el.classList.toggle('hidden', currentTheme !== 'light'));
+            document.querySelectorAll('.theme-icon-moon').forEach(el => el.classList.toggle('hidden', currentTheme !== 'dark'));
+            document.querySelectorAll('.theme-icon-system').forEach(el => el.classList.toggle('hidden', currentTheme !== 'system'));
+
+            // Update Active Menu Options & Checkmarks
+            document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+                const btnTheme = btn.getAttribute('data-theme');
+                const isSelected = (btnTheme === currentTheme);
+                const check = btn.querySelector('.theme-check-icon');
+                if (check) check.classList.toggle('hidden', !isSelected);
+                btn.classList.toggle('bg-accent/60', isSelected);
+            });
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function setAppTheme(theme) {
+            localStorage.setItem('theme', theme);
+            applyTheme(theme);
+            closeThemeDropdown();
+        }
+
+        function toggleThemeDropdown(e) {
+            if (e) e.stopPropagation();
+            document.querySelectorAll('.theme-dropdown-menu').forEach(m => m.classList.toggle('hidden'));
+        }
+
+        function closeThemeDropdown() {
+            document.querySelectorAll('.theme-dropdown-menu').forEach(m => m.classList.add('hidden'));
+        }
+
+        function toggleTheme(e) {
+            toggleThemeDropdown(e);
+        }
+
+        window.addEventListener('click', (e) => {
+            if (!e.target.closest('.theme-dropdown-container')) {
+                closeThemeDropdown();
+            }
+        });
+
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+            if (getStoredTheme() === 'system') {
+                applyTheme('system');
+            }
+        });
+
+        function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+        window.onload = () => {
+            applyTheme();
+            // Initial render of global selects
+            initShadcnSelect(document.getElementById('globalPlaylist'), { searchable: true, searchPlaceholder: 'Search playlist...', wrapperClass: 'min-w-[200px]', dropUp: true });
+            initShadcnSelect(document.getElementById('globalPrivacy'), { searchable: false, wrapperClass: 'min-w-[130px]' });
+
+            checkAuth();
+            const yrEl = document.getElementById('currentYear');
+            if (yrEl) yrEl.innerText = new Date().getFullYear();
+
+            if (window.lucide) lucide.createIcons();
+
+            // Navbar scroll effect
+            const navbar = document.getElementById('navbar');
+            const navbarInner = document.getElementById('navbar_inner');
+            if (navbar && navbarInner) {
+                window.addEventListener('scroll', () => {
+                    if (window.scrollY > 20) {
+                        navbar.classList.add('navbar-scrolled');
+                        navbarInner.classList.remove('py-4');
+                        navbarInner.classList.add('py-2');
+                    } else {
+                        navbar.classList.remove('navbar-scrolled');
+                        navbarInner.classList.remove('py-2');
+                        navbarInner.classList.add('py-4');
+                    }
+                });
+            }
+        };
+    </script>
+</body>
+
+</html>

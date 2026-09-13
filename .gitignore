@@ -1,0 +1,116 @@
+# ==========================================
+# Embedded Python & Virtual Environments
+# ==========================================
+python-*/
+python-3.13.11-embed/
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# ==========================================
+# Byte-compiled / optimized / cache files
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ==========================================
+# Credentials, Secrets & API Tokens (CRITICAL)
+# ==========================================
+# Google Service Account private key
+web_app/config.json
+
+# Live settings containing personal API keys (Gemini, OpenAI, LongCat, ElevenLabs, Cartesia, DeepSeek, etc.)
+web_app/settings.json
+
+# Google OAuth Client Secrets
+app_files/client_secrets*.json
+client_secrets*.json
+
+# YouTube OAuth access & refresh tokens
+web_app/token*.json
+token*.json
+
+# Flask session persistent secret key & local activation info
+web_app/.secret_key
+web_app/.activated
+.activated
+
+# Environment variables & Private Keys
+.env
+.env.*
+*.pem
+*.key
+*.cert
+*.pfx
+
+# ==========================================
+# Generated Files & Media Outputs
+# ==========================================
+files_created/*
+!files_created/.gitkeep
+
+web_app/static/previews/*
+!web_app/static/previews/.gitkeep
+
+# Uploaded video tracking log
+web_app/uploaded_videos.json
+
+# ==========================================
+# Browser & Automation Cache
+# ==========================================
+app_files/playwright_user_data/
+.playwright/
+
+# Backup folders & Archives
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+app_files/*copy*/
+app_files/*backup*/
+
+# ==========================================
+# Operating System Files
+# ==========================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# ==========================================
+# IDE & Code Editors
+# ==========================================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.sublime-workspace
+*.sublime-project
+
+# ==========================================
+# Logs & Databases
+# ==========================================
+*.log
+*.sqlite
+*.sqlite3
+*.db

@@ -1,0 +1,63 @@
+Create ONE premium high-CTR YouTube thumbnail in 1920×1080 resolution (16:9).
+
+TITLE: [TITLE]
+
+Style:
+Create a modern, elegant, clean, premium commercial-quality thumbnail that instantly grabs attention while maintaining a professional look. The design should feel like a top-performing YouTube thumbnail from a successful product review channel.
+
+Layout:
+• Left 45%: TITLE only.
+• Right 55%: ONE large hero product image only.
+• Do NOT create a collage or multiple products.
+• Leave comfortable safe margins around all edges to prevent YouTube cropping and timestamp overlap.
+• Keep the overall composition balanced and uncluttered.
+
+Text:
+• Convert TITLE to ALL UPPERCASE.
+• Display ONLY the TITLE.
+• Keep all three text lines exactly the same font size, weight, and spacing for a clean, balanced appearance.
+• Use bright, highly saturated colors with strong contrast to the background, ensuring maximum readability and visual impact.
+• Do NOT add any other text, numbers, badges, labels, logos, icons, stars, ribbons, stickers, or watermarks.
+• Arrange the TITLE in exactly 3 lines.
+• Use three different vibrant colors (one color per line).
+• Use a bold, condensed, premium sans-serif font with excellent readability on mobile devices.
+• Apply a subtle soft shadow or glow for depth without reducing clarity.
+• Make the TITLE the strongest visual element.
+
+Product:
+• Show ONLY ONE realistic premium product relevant to the TITLE.
+• No branding, logos, packaging text, labels, or watermarks.
+• Studio-quality lighting with realistic reflections and crisp details.
+• Keep the product large, sharp, and visually dominant on the right side.
+
+Background:
+Create an immersive environment based on the TITLE keyword.
+
+Example:
+If TITLE is "TOP 10 BEST TRAIL SHOES FOR MEN", use a rugged mountain hiking trail with rocks, forest paths, and warm golden-hour lighting.
+
+The background should remain intentionally subtle with approximately 20–35% visual prominence. Apply soft depth of field, slight blur, atmospheric haze, reduced contrast, and slightly muted saturation so it supports the composition without competing for attention. The background should provide context while allowing the TITLE and product to remain the clear focal points.
+
+Lighting & Color:
+• High contrast between foreground and background.
+• Premium cinematic lighting.
+• Vibrant but elegant color grading.
+• Strong separation between text, product, and background.
+• Rich depth with soft shadows and realistic highlights.
+
+Visual Hierarchy:
+The viewer's eyes should naturally follow this order:
+1. TITLE
+2. Hero Product
+3. Background
+
+Composition:
+• Clean and minimal.
+• Plenty of negative space.
+• No clutter.
+• Optimized for maximum click-through rate (CTR).
+• Highly readable on both desktop and mobile.
+• Sharp, premium, commercial advertising quality.
+
+Output:
+Generate ONLY ONE thumbnail.

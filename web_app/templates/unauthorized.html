@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invalid License - Amazon Tube Pro</title>
+    <link rel="icon" type="image/x-icon" href="/static/icons/favicon.ico">
+
+    <!-- Theme Flash Prevention Script -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'system';
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'dark' || (savedTheme === 'system' && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        })();
+    </script>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        border: 'hsl(var(--border))',
+                        input: 'hsl(var(--input))',
+                        ring: 'hsl(var(--ring))',
+                        background: 'hsl(var(--background))',
+                        foreground: 'hsl(var(--foreground))',
+                        primary: {
+                            DEFAULT: 'hsl(var(--primary))',
+                            foreground: 'hsl(var(--primary-foreground))'
+                        },
+                        secondary: {
+                            DEFAULT: 'hsl(var(--secondary))',
+                            foreground: 'hsl(var(--secondary-foreground))'
+                        },
+                        muted: {
+                            DEFAULT: 'hsl(var(--muted))',
+                            foreground: 'hsl(var(--muted-foreground))'
+                        },
+                        card: {
+                            DEFAULT: 'hsl(var(--card))',
+                            foreground: 'hsl(var(--card-foreground))'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter & Hind Siliguri -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- shadcn/ui Custom Stylesheet & Unauthorized Stylesheet -->
+    <link rel="stylesheet" href="/static/styles/index.style.css">
+    <link rel="stylesheet" href="/static/styles/unauthorized.style.css">
+</head>
+
+<body class="min-h-screen bg-background text-foreground flex flex-col justify-between p-4 sm:p-6 bn-font">
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-6 right-6 shadcn-card px-4 py-2.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 opacity-0 transition-opacity duration-300 pointer-events-none z-50 flex items-center gap-2 shadow-lg">
+        <i data-lucide="check" class="w-4 h-4"></i>
+        <span>মেশিন আইডি ক্লিপবোর্ডে কপি করা হয়েছে!</span>
+    </div>
+
+    <!-- Top Right Theme Toggle -->
+    <div class="w-full max-w-lg mx-auto flex justify-end">
+        <div class="relative inline-block text-left theme-dropdown-container">
+            <button type="button" onclick="toggleThemeDropdown(event)"
+                class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0 relative"
+                title="Theme Mode (System, Light, Dark)" aria-label="Theme Mode" aria-haspopup="true">
+                <i data-lucide="sun" class="theme-icon-sun w-4 h-4 hidden"></i>
+                <i data-lucide="moon" class="theme-icon-moon w-4 h-4 hidden"></i>
+                <i data-lucide="laptop" class="theme-icon-system w-4 h-4 hidden"></i>
+            </button>
+            <div class="theme-dropdown-menu hidden absolute right-0 mt-1.5 w-32 rounded-lg border border-border bg-card p-1 text-card-foreground shadow-xl z-[100] animate-in fade-in zoom-in-95 duration-100">
+                <button type="button" onclick="setAppTheme('light')"
+                    class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="light">
+                    <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+                    <span>Light</span>
+                    <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                </button>
+                <button type="button" onclick="setAppTheme('dark')"
+                    class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="dark">
+                    <i data-lucide="moon" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i>
+                    <span>Dark</span>
+                    <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                </button>
+                <button type="button" onclick="setAppTheme('system')"
+                    class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="system">
+                    <i data-lucide="laptop" class="w-3.5 h-3.5 text-muted-foreground shrink-0"></i>
+                    <span>System</span>
+                    <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Centered Card -->
+    <div class="w-full max-w-lg mx-auto my-auto">
+        <div class="shadcn-card p-6 sm:p-8 space-y-6 shadow-lg text-center">
+            <!-- Alert Icon -->
+            <div class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-destructive/10 text-destructive mx-auto">
+                <i data-lucide="shield-alert" class="w-6 h-6"></i>
+            </div>
+
+            <div class="space-y-2">
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                    প্রিয় গ্রাহক, আপনাকে এখনো অনুমোদন দেওয়া হয়নি
+                </h1>
+                <p class="text-xs text-muted-foreground leading-relaxed">
+                    আপনার ইমেইলটি আমাদের অনুমোদিত তালিকায় নেই অথবা আপনি বর্তমানে লগইন অবস্থায় নেই। সার্ভিসটি সচল করতে আপনার ডিভাইস/মেশিন আইডি দিয়ে সহায়তার সাথে যোগাযোগ করুন।
+                </p>
+            </div>
+
+            <!-- System Message & Machine ID Box -->
+            <div class="space-y-3 text-left">
+                {% if message %}
+                <div class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-destructive text-xs">
+                    <span class="text-[10px] font-bold uppercase tracking-wider block mb-0.5 text-destructive/80">সিস্টেম বার্তা</span>
+                    <p class="font-medium">{{ message }}</p>
+                </div>
+                {% endif %}
+
+                {% if machine_id %}
+                <div class="p-3.5 rounded-md border border-border bg-secondary/50 space-y-2">
+                    <span class="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">আপনার মেশিন আইডি (Machine ID)</span>
+                    <div class="flex items-center justify-between gap-2 bg-background p-2 rounded border border-border">
+                        <code class="text-xs font-mono text-foreground break-all select-all">{{ machine_id }}</code>
+                        <button type="button" onclick="copyId('{{ machine_id }}')"
+                            class="shadcn-btn shadcn-btn-outline h-7 px-2.5 text-xs gap-1.5 flex-shrink-0"
+                            title="Copy Machine ID">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>কপি করুন</span>
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="space-y-2.5 pt-2">
+                <button type="button" onclick="authenticate(event)"
+                    class="w-full h-10 shadcn-btn shadcn-btn-primary text-xs font-semibold gap-2 shadow-sm">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>লগইন করুন</span>
+                </button>
+
+                <a href="/activate"
+                    class="w-full h-10 shadcn-btn shadcn-btn-outline text-xs font-medium gap-2">
+                    <i data-lucide="key" class="w-4 h-4"></i>
+                    <span>লাইসেন্স অ্যাক্টিভেশন পেজে যান</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center text-xs text-muted-foreground py-2">
+        <p>সহায়তার জন্য যোগাযোগ করুন: <span class="font-medium text-foreground">Ez Nova Support</span></p>
+    </div>
+
+    <script>
+        // Theme Management (System, Light, Dark)
+        function getStoredTheme() {
+            return localStorage.getItem('theme') || 'system';
+        }
+
+        function applyTheme(theme) {
+            const currentTheme = theme || getStoredTheme();
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = currentTheme === 'dark' || (currentTheme === 'system' && prefersDark);
+
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+
+            // Update Trigger Icons
+            document.querySelectorAll('.theme-icon-sun').forEach(el => el.classList.toggle('hidden', currentTheme !== 'light'));
+            document.querySelectorAll('.theme-icon-moon').forEach(el => el.classList.toggle('hidden', currentTheme !== 'dark'));
+            document.querySelectorAll('.theme-icon-system').forEach(el => el.classList.toggle('hidden', currentTheme !== 'system'));
+
+            // Update Active Menu Options & Checkmarks
+            document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+                const btnTheme = btn.getAttribute('data-theme');
+                const isSelected = (btnTheme === currentTheme);
+                const check = btn.querySelector('.theme-check-icon');
+                if (check) check.classList.toggle('hidden', !isSelected);
+                btn.classList.toggle('bg-accent/60', isSelected);
+            });
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function setAppTheme(theme) {
+            localStorage.setItem('theme', theme);
+            applyTheme(theme);
+            closeThemeDropdown();
+        }
+
+        function toggleThemeDropdown(e) {
+            if (e) e.stopPropagation();
+            document.querySelectorAll('.theme-dropdown-menu').forEach(m => m.classList.toggle('hidden'));
+        }
+
+        function closeThemeDropdown() {
+            document.querySelectorAll('.theme-dropdown-menu').forEach(m => m.classList.add('hidden'));
+        }
+
+        function toggleTheme(e) {
+            toggleThemeDropdown(e);
+        }
+
+        window.addEventListener('click', (e) => {
+            if (!e.target.closest('.theme-dropdown-container')) {
+                closeThemeDropdown();
+            }
+        });
+
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+            if (getStoredTheme() === 'system') {
+                applyTheme('system');
+            }
+        });
+
+        applyTheme();
+
+        function copyId(id) {
+            navigator.clipboard.writeText(id).then(() => {
+                const t = document.getElementById('toast');
+                t.style.opacity = '1';
+                setTimeout(() => t.style.opacity = '0', 3000);
+            });
+        }
+
+        async function authenticate(e) {
+            const btn = e.currentTarget;
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> <span>চেক করা হচ্ছে...</span>';
+            btn.disabled = true;
+            if (window.lucide) lucide.createIcons();
+
+            try {
+                const response = await fetch('/login');
+                const data = await response.json();
+                if (data.authenticated) {
+                    window.location.reload();
+                } else if (data.url) {
+                    window.location.href = data.url;
+                } else if (data.error) {
+                    alert("লগইন ব্যর্থ: " + data.error);
+                }
+            } catch (err) {
+                console.error(err);
+                alert("সার্ভার সংযোগে সমস্যা!");
+            } finally {
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        window.onload = () => {
+            if (window.lucide) lucide.createIcons();
+        };
+    </script>
+</body>
+</html>

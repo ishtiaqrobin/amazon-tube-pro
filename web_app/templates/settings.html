@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - Amazon Tube Pro</title>
+    <link rel="icon" type="image/x-icon" href="/static/icons/favicon.ico">
+
+    <!-- Theme Flash Prevention Script -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'system';
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'dark' || (savedTheme === 'system' && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        })();
+    </script>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        border: 'hsl(var(--border))',
+                        input: 'hsl(var(--input))',
+                        ring: 'hsl(var(--ring))',
+                        background: 'hsl(var(--background))',
+                        foreground: 'hsl(var(--foreground))',
+                        primary: {
+                            DEFAULT: 'hsl(var(--primary))',
+                            foreground: 'hsl(var(--primary-foreground))'
+                        },
+                        secondary: {
+                            DEFAULT: 'hsl(var(--secondary))',
+                            foreground: 'hsl(var(--secondary-foreground))'
+                        },
+                        muted: {
+                            DEFAULT: 'hsl(var(--muted))',
+                            foreground: 'hsl(var(--muted-foreground))'
+                        },
+                        card: {
+                            DEFAULT: 'hsl(var(--card))',
+                            foreground: 'hsl(var(--card-foreground))'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- shadcn/ui Custom Stylesheet & Settings Stylesheet -->
+    <link rel="stylesheet" href="/static/styles/index.style.css?v=6.7.4">
+    <link rel="stylesheet" href="/static/styles/settings.style.css?v=6.7.4">
+</head>
+
+<body class="min-h-screen bg-background text-foreground pb-12">
+    <!-- Navbar -->
+    <header class="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60 mb-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5" id="navbar_inner">
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
+                        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-semibold text-base tracking-tight text-foreground">
+                                System Settings
+                            </h1>
+                            <span class="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border">v6.7b</span>
+                        </div>
+                        <p class="text-xs text-muted-foreground">Configure AI Engines, Voiceover, Branding & Visual Styling</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                    <a href="/"
+                        class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        <span>Creator</span>
+                    </a>
+                    
+                    <!-- Youtube Studio Link -->
+                    <a href="/upload" target="_blank"
+                        class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5">
+                        <svg class="w-4 h-4 text-red-500 fill-current" viewBox="0 0 24 24">
+                            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                        </svg>
+                        <span>Studio</span>
+                    </a>
+
+                    <!-- Reload Button -->
+                    <button type="button" onclick="window.location.reload()"
+                        class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0"
+                        title="Reload Page" aria-label="Reload Page">
+                        <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- Theme Selector Dropdown (System / Light / Dark) -->
+                    <div class="relative inline-block text-left theme-dropdown-container">
+                        <button type="button" onclick="toggleThemeDropdown(event)"
+                            class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0 relative"
+                            title="Theme Mode (System, Light, Dark)" aria-label="Theme Mode" aria-haspopup="true">
+                            <i data-lucide="sun" class="theme-icon-sun w-4 h-4 hidden"></i>
+                            <i data-lucide="moon" class="theme-icon-moon w-4 h-4 hidden"></i>
+                            <i data-lucide="laptop" class="theme-icon-system w-4 h-4 hidden"></i>
+                        </button>
+                        <div class="theme-dropdown-menu hidden absolute right-0 mt-1.5 w-32 rounded-lg border border-border bg-card p-1 text-card-foreground shadow-xl z-[100] animate-in fade-in zoom-in-95 duration-100">
+                            <button type="button" onclick="setAppTheme('light')"
+                                class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="light">
+                                <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+                                <span>Light</span>
+                                <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                            </button>
+                            <button type="button" onclick="setAppTheme('dark')"
+                                class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="dark">
+                                <i data-lucide="moon" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i>
+                                <span>Dark</span>
+                                <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                            </button>
+                            <button type="button" onclick="setAppTheme('system')"
+                                class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="system">
+                                <i data-lucide="laptop" class="w-3.5 h-3.5 text-muted-foreground shrink-0"></i>
+                                <span>System</span>
+                                <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="saveAllSettings()"
+                        class="shadcn-btn shadcn-btn-primary text-xs h-9 gap-1.5 shadow-sm">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Save Changes</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab Navigation Bar (shadcn/ui TabsList) -->
+            <div class="mt-3.5 pt-3 border-t border-border overflow-x-auto no-scrollbar">
+                <div class="tab-nav-container">
+                    <button type="button" onclick="switchSettingsTab('ai_tab')" id="tab_btn_ai_tab"
+                        class="tab-btn active">
+                        <i data-lucide="cpu" class="w-4 h-4"></i>
+                        <span>AI & Content APIs</span>
+                    </button>
+                    <button type="button" onclick="switchSettingsTab('voice_tab')" id="tab_btn_voice_tab"
+                        class="tab-btn">
+                        <i data-lucide="mic" class="w-4 h-4"></i>
+                        <span>Voiceover (TTS)</span>
+                    </button>
+                    <button type="button" onclick="switchSettingsTab('design_tab')" id="tab_btn_design_tab"
+                        class="tab-btn">
+                        <i data-lucide="palette" class="w-4 h-4"></i>
+                        <span>Video Design & Overlays</span>
+                    </button>
+                    <button type="button" onclick="switchSettingsTab('thumb_tab')" id="tab_btn_thumb_tab"
+                        class="tab-btn">
+                        <i data-lucide="image" class="w-4 h-4"></i>
+                        <span>Thumbnail Studio</span>
+                    </button>
+                    <button type="button" onclick="switchSettingsTab('transition_tab')" id="tab_btn_transition_tab"
+                        class="tab-btn">
+                        <i data-lucide="film" class="w-4 h-4"></i>
+                        <span>Transitions & Templates</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        <!-- ================= TAB 1: AI & CONTENT APIS ================= -->
+        <div id="ai_tab" class="tab-pane space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- AI Engine Card -->
+                <div class="lg:col-span-2 glass-card p-6 space-y-5">
+                    <div class="flex items-center justify-between border-b border-border pb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                                <i data-lucide="cpu" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-semibold tracking-tight text-foreground">Large Language Model (LLM) Engine</h3>
+                                <p class="text-xs text-muted-foreground">Select and configure the AI provider for video script & description generation</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">Select AI Provider</label>
+                            <select id="llm_service" class="w-full text-xs font-medium"
+                                onchange="toggleLLMSettings()">
+                                <option value="deepseek">DeepSeek AI (Recommended)</option>
+                                <option value="gemini">Google Gemini AI</option>
+                                <option value="longcat">LongCat AI</option>
+                                <option value="openai">OpenAI</option>
+                                <option value="openrouter">OpenRouter AI</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">Background Removal Model</label>
+                            <select id="rembg_model" class="w-full text-xs font-medium">
+                                <option value="birefnet-general">BiRefNet General (High accuracy, recommended)</option>
+                                <option value="birefnet-general-lite">BiRefNet General Lite (Faster)</option>
+                                <option value="u2netp">U2Netp (Fastest, low accuracy)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- DeepSeek Settings -->
+                    <div id="deepseek_settings" class="space-y-4 pt-2 hidden">
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">DeepSeek API Keys (One per line for rotation)</label>
+                            <textarea id="deepseek_api_key" class="w-full p-3 text-xs font-mono"
+                                rows="3" placeholder="sk-..."></textarea>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label class="block text-xs font-semibold text-foreground">Model</label>
+                                    <span class="text-[10px] text-muted-foreground font-medium">Manage list</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <select id="deepseek_model" class="flex-1 text-xs font-mono"
+                                        onchange="saveAllSettings()"></select>
+                                    <button type="button" onclick="addNewModel('deepseek')"
+                                        class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1" title="Add Model">
+                                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                        <span>Add</span>
+                                    </button>
+                                    <button type="button" onclick="editSelectedModel('deepseek')"
+                                        class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1" title="Edit Model">
+                                        <i data-lucide="edit-2" class="w-3 h-3"></i>
+                                    </button>
+                                    <button type="button" onclick="deleteSelectedModel('deepseek')"
+                                        class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-9 px-2.5 text-xs gap-1" title="Delete Model">
+                                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-foreground mb-1.5">API Endpoint</label>
+                                <input type="text" id="deepseek_endpoint" class="w-full p-2 text-xs font-mono"
+                                    placeholder="https://api.deepseek.com/chat/completions">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gemini Settings -->
+                    <div id="gemini_settings" class="space-y-4 pt-2 hidden">
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">Gemini API Keys (One per line)</label>
+                            <textarea id="gemini_api_key" class="w-full p-3 text-xs font-mono" rows="3"
+                                placeholder="AIzaSy..."></textarea>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-xs font-semibold text-foreground">Gemini Model</label>
+                                <span class="text-[10px] text-muted-foreground font-medium">Manage list</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <select id="gemini_model" class="flex-1 text-xs font-mono"
+                                    onchange="saveAllSettings()"></select>
+                                <button type="button" onclick="addNewModel('gemini')"
+                                    class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1" title="Add Model">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                    <span>Add</span>
+                                </button>
+                                <button type="button" onclick="editSelectedModel('gemini')"
+                                    class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1" title="Edit Model">
+                                    <i data-lucide="edit-2" class="w-3 h-3"></i>
+                                </button>
+                                <button type="button" onclick="deleteSelectedModel('gemini')"
+                                    class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-9 px-2.5 text-xs gap-1" title="Delete Model">
+                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- LongCat Settings -->
+                    <div id="longcat_settings" class="space-y-4 pt-2 hidden">
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">LongCat API Keys (One per line)</label>
+                            <textarea id="longcat_api_key" class="w-full p-3 text-xs font-mono" rows="3"
+                                placeholder="sk-..."></textarea>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label class="block text-xs font-semibold text-foreground">LongCat Model</label>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <select id="longcat_model" class="flex-1 text-xs font-mono"
+                                        onchange="saveAllSettings()"></select>
+                                    <button type="button" onclick="addNewModel('longcat')"
+                                        class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1" title="Add Model">
+                                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                        <span>Add</span>
+                                    </button>
+                                    <button type="button" onclick="editSelectedModel('longcat')"
+                                        class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1" title="Edit Model">
+                                        <i data-lucide="edit-2" class="w-3 h-3"></i>
+                                    </button>
+                                    <button type="button" onclick="deleteSelectedModel('longcat')"
+                                        class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-9 px-2.5 text-xs gap-1" title="Delete Model">
+                                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-foreground mb-1.5">Endpoint</label>
+                                <input type="text" id="longcat_endpoint" class="w-full p-2 text-xs font-mono"
+                                    placeholder="https://api.longcat.chat/...">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- OpenAI Settings -->
+                    <div id="openai_settings" class="space-y-4 pt-2 hidden">
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">OpenAI API Keys (One per line)</label>
+                            <textarea id="openai_api_key" class="w-full p-3 text-xs font-mono" rows="3"
+                                placeholder="sk-..."></textarea>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-xs font-semibold text-foreground">OpenAI Model</label>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <select id="openai_model" class="flex-1 text-xs font-mono"
+                                    onchange="saveAllSettings()"></select>
+                                <button type="button" onclick="addNewModel('openai')"
+                                    class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1" title="Add Model">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                    <span>Add</span>
+                                </button>
+                                <button type="button" onclick="editSelectedModel('openai')"
+                                    class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1" title="Edit Model">
+                                    <i data-lucide="edit-2" class="w-3 h-3"></i>
+                                </button>
+                                <button type="button" onclick="deleteSelectedModel('openai')"
+                                    class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-9 px-2.5 text-xs gap-1" title="Delete Model">
+                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- OpenRouter Settings -->
+                    <div id="openrouter_settings" class="space-y-4 pt-2 hidden">
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">OpenRouter API Keys (One per line)</label>
+                            <textarea id="openrouter_api_key" class="w-full p-3 text-xs font-mono"
+                                rows="3" placeholder="sk-or-v1-..."></textarea>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-xs font-semibold text-foreground">OpenRouter Model</label>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <select id="openrouter_model" class="flex-1 text-xs font-mono"
+                                    onchange="saveAllSettings()"></select>
+                                <button type="button" onclick="addNewModel('openrouter')"
+                                    class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1" title="Add Model">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                    <span>Add</span>
+                                </button>
+                                <button type="button" onclick="editSelectedModel('openrouter')"
+                                    class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1" title="Edit Model">
+                                    <i data-lucide="edit-2" class="w-3 h-3"></i>
+                                </button>
+                                <!-- Delete model button -->
+                                <button type="button" onclick="deleteSelectedModel('openrouter')"
+                                    class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-9 px-2.5 text-xs gap-1" title="Delete Model">
+                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Side Integrations & Mode Card -->
+                <div class="space-y-6">
+                    <!-- TikTok/Reels Mode -->
+                    <div class="glass-card p-5">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                                    <i data-lucide="smartphone" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-semibold text-foreground">Shorts / Reels Mode (9:16)</h4>
+                                    <p class="text-[11px] text-muted-foreground">Vertical 9:16 layout, 60-80s fast pacing</p>
+                                </div>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="shorts_mode">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Affiliate & YouTube Search Card -->
+                    <div class="glass-card p-6 space-y-4">
+                        <div class="flex items-center gap-2.5 border-b border-border pb-3">
+                            <i data-lucide="link-2" class="w-4 h-4 text-primary"></i>
+                            <h4 class="text-sm font-semibold text-foreground">Partner & Channels</h4>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1">Amazon Partner Tag</label>
+                            <input type="text" id="partner_tag" class="w-full p-2.5 text-xs" placeholder="your-tag-20">
+                            <p class="text-[10px] text-muted-foreground mt-1">All generated affiliate links will use this tag</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1">Default YouTube Channel URL</label>
+                            <input type="text" id="channel_url" class="w-full p-2.5 text-xs"
+                                placeholder="https://youtube.com/@channel">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1">YouTube Data API Key (Optional)</label>
+                            <input type="password" id="youtube_api_key" class="w-full p-2.5 text-xs font-mono"
+                                placeholder="AIzaSy...">
+                            <p class="text-[10px] text-muted-foreground mt-1">Used to discover related tags & videos automatically</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB 2: VOICEOVER (TTS) ================= -->
+        <div id="voice_tab" class="tab-pane hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- TTS Provider Card -->
+                <div class="lg:col-span-2 glass-card p-6 space-y-5">
+                    <div class="flex items-center justify-between border-b border-border pb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                                <i data-lucide="mic" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-semibold tracking-tight text-foreground">Text-to-Speech (TTS) Voice Engine</h3>
+                                <p class="text-xs text-muted-foreground">Configure realistic human voiceover & speech rates for narration</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-foreground mb-1.5">Active Voice Service</label>
+                        <select id="tts_service" class="w-full text-xs font-medium"
+                            onchange="toggleTTSSettings()">
+                            <option value="edge">Edge TTS (Free & Ultra-Fast)</option>
+                            {% if enable_elevenlabs %}
+                            <option value="elevenlabs">ElevenLabs TTS (Paid / API)</option>
+                            {% endif %}
+                            {% if enable_cartesia %}
+                            <option value="cartesia">Cartesia AI (Ultra-Low Latency)</option>
+                            {% endif %}
+                            {% if enable_ai33pro %}
+                            <option value="ai33pro">AI33 Pro TTS (Paid / API)</option>
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    <!-- Edge Settings -->
+                    <div id="edge_settings" class="space-y-5 pt-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">Voice Model</label>
+                            <div class="flex gap-2">
+                                <select id="edge_voice" class="w-full text-xs">
+                                    <optgroup label="English (US) - Strict US Accent (Recommended)">
+                                        <option value="en-US-AndrewNeural">Andrew (US Male - Recommended)</option>
+                                        <option value="en-US-GuyNeural">Guy (US Male)</option>
+                                        <option value="en-US-JennyNeural">Jenny (US Female)</option>
+                                        <option value="en-US-AriaNeural">Aria (US Female)</option>
+                                        <option value="en-US-AvaNeural">Ava (US Female)</option>
+                                        <option value="en-US-BrianNeural">Brian (US Male)</option>
+                                        <option value="en-US-ChristopherNeural">Christopher (US Male)</option>
+                                        <option value="en-US-EmmaNeural">Emma (US Female)</option>
+                                        <option value="en-US-EricNeural">Eric (US Male)</option>
+                                        <option value="en-US-MichelleNeural">Michelle (US Female)</option>
+                                        <option value="en-US-RogerNeural">Roger (US Male)</option>
+                                        <option value="en-US-SteffanNeural">Steffan (US Male)</option>
+                                        <option value="en-US-AnaNeural">Ana (US Female)</option>
+                                    </optgroup>
+                                    <optgroup label="Multilingual (Auto-Detects)">
+                                        <option value="en-US-AndrewMultilingualNeural">Andrew Multilingual (US Male)</option>
+                                        <option value="en-US-AvaMultilingualNeural">Ava Multilingual (US Female)</option>
+                                        <option value="en-US-BrianMultilingualNeural">Brian Multilingual (US Male)</option>
+                                        <option value="en-US-EmmaMultilingualNeural">Emma Multilingual (US Female)</option>
+                                    </optgroup>
+                                </select>
+                                <button type="button" onclick="previewVoice()"
+                                    class="shadcn-btn shadcn-btn-primary h-9 px-4 text-xs font-medium gap-1.5 shadow-sm whitespace-nowrap">
+                                    <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                    <span>Preview</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 p-4 glass-card-sub">
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-semibold text-foreground">Speech Rate (Speed)</label>
+                                    <span id="rate_val"
+                                        class="text-xs font-semibold px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border">+0%</span>
+                                </div>
+                                <input type="range" id="edge_rate_slider" min="-50" max="50" value="0" step="5"
+                                    class="w-full" oninput="updateTTSValues()">
+                                <input type="hidden" id="edge_rate" value="+0%">
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-semibold text-foreground">Pitch Tuning</label>
+                                    <span id="pitch_val"
+                                        class="text-xs font-semibold px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border">+0Hz</span>
+                                </div>
+                                <input type="range" id="edge_pitch_slider" min="-20" max="20" value="0" step="1"
+                                    class="w-full" oninput="updateTTSValues()">
+                                <input type="hidden" id="edge_pitch" value="+0Hz">
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if enable_elevenlabs %}
+                    <div id="elevenlabs_settings" class="space-y-4 pt-2 hidden">
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">ElevenLabs API Key</label>
+                            <input type="password" id="elevenlabs_api_key" class="w-full p-2.5 text-xs font-mono"
+                                placeholder="xi-api-key">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">Voice ID</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="elevenlabs_voice_id" class="w-full p-2.5 text-xs font-mono"
+                                    placeholder="pNInz6obpgnuMvYJZZ7t">
+                                <button type="button" onclick="previewVoice()"
+                                    class="shadcn-btn shadcn-btn-primary h-9 px-4 text-xs font-medium gap-1.5">
+                                    <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                    <span>Preview</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if enable_cartesia %}
+                    <div id="cartesia_settings" class="space-y-4 pt-2 hidden">
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">Cartesia API Key</label>
+                            <input type="password" id="cartesia_api_key" class="w-full p-2.5 text-xs font-mono"
+                                placeholder="Cartesia API Key">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-foreground mb-1.5">Voice ID</label>
+                                <input type="text" id="cartesia_voice_id" class="w-full p-2.5 text-xs font-mono"
+                                    placeholder="a0e9987c-...">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-foreground mb-1.5">Model ID</label>
+                                <input type="text" id="cartesia_model_id" class="w-full p-2.5 text-xs font-mono"
+                                    placeholder="sonic-english">
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if enable_ai33pro %}
+                    <div id="ai33pro_settings" class="space-y-4 pt-2 hidden">
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">AI33 Pro API Key</label>
+                            <input type="password" id="ai33pro_api_key" class="w-full p-2.5 text-xs font-mono"
+                                placeholder="AI33 Pro API Key">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-foreground mb-1.5">Voice ID</label>
+                                <input type="text" id="ai33pro_voice_id" class="w-full p-2.5 text-xs font-mono"
+                                    placeholder="Xb7hH8MSUJpSbSDYk0k2">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-foreground mb-1.5">Model ID</label>
+                                <input type="text" id="ai33pro_model_id" class="w-full p-2.5 text-xs font-mono"
+                                    placeholder="eleven_multilingual_v2">
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Voice Tips & Preview Card -->
+                <div class="glass-card p-6 space-y-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 border-b border-border pb-3">
+                            <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500"></i>
+                            <h4 class="text-sm font-semibold text-foreground">Voice Quality Tips</h4>
+                        </div>
+                        <ul class="text-xs text-muted-foreground space-y-3 mt-3 leading-relaxed">
+                            <li class="flex items-start gap-2">
+                                <span class="text-primary font-bold">•</span>
+                                <span><strong class="text-foreground">Andrew (US Male)</strong> provides the cleanest clarity for commercial tech reviews.</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="text-primary font-bold">•</span>
+                                <span>Keep speech rate between <strong class="text-foreground">+0% to +10%</strong> for optimal viewer retention on YouTube.</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="text-primary font-bold">•</span>
+                                <span>Use the <strong class="text-foreground">Preview</strong> button anytime to test voice pacing before video rendering.</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="p-3.5 bg-muted/40 border border-border rounded-lg">
+                        <span class="text-[10px] font-semibold text-primary uppercase tracking-wider block mb-1">Status</span>
+                        <p class="text-xs text-muted-foreground">All voices are generated in parallel during video rendering for maximum speed.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB 3: VIDEO DESIGN & OVERLAYS ================= -->
+        <div id="design_tab" class="tab-pane hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+                <!-- 1. Intro Slide Card -->
+                <div class="glass-card p-5 space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-border pb-3.5">
+                        <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                            <i data-lucide="clapperboard" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-semibold text-foreground">Intro Slide</h4>
+                            <span class="text-[11px] text-muted-foreground">Opening title screen</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-medium text-foreground">Title Color</span>
+                            <input type="color" id="intro_title_color" class="cursor-pointer">
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-medium text-muted-foreground mb-1">Intro Font</label>
+                            <input type="text" id="intro_font" class="w-full p-2 text-xs font-mono"
+                                value="Roboto-Regular.ttf">
+                        </div>
+
+                        <!-- Box BG Container -->
+                        <div class="p-3.5 bg-muted/40 border border-border rounded-lg space-y-2.5">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-foreground">Title Box BG</span>
+                                <label class="switch scale-90">
+                                    <input type="checkbox" id="intro_title_bg_enable">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Box Color</span>
+                                <input type="color" id="intro_title_bg_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Box Opacity</span>
+                                <input type="range" id="intro_title_bg_opacity" min="0" max="1" step="0.1"
+                                    class="w-20">
+                            </div>
+                        </div>
+
+                        <!-- Video BG Overlay Container -->
+                        <div class="p-3.5 bg-muted/40 border border-border rounded-lg space-y-2.5">
+                            <span class="text-[10px] font-semibold text-primary uppercase tracking-wider block">Video BG Overlay</span>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Overlay Color</span>
+                                <input type="color" id="intro_overlay_bg_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Opacity</span>
+                                <input type="range" id="intro_overlay_opacity" min="0" max="1" step="0.1"
+                                    class="w-20">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Product Review & Number Slide Card -->
+                <div class="glass-card p-5 space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-border pb-3.5">
+                        <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-semibold text-foreground">Product Review</h4>
+                            <span class="text-[11px] text-muted-foreground">Main product segments</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <!-- Product Number Slide Switch -->
+                        <div class="p-3.5 bg-muted/40 border border-border rounded-lg space-y-1.5">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-semibold text-foreground">Number Slide</span>
+                                <label class="switch scale-90">
+                                    <input type="checkbox" id="enable_rank_slide" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <p class="text-[10px] text-muted-foreground leading-tight">If off, number voiceover plays with 0 gap without separate slide</p>
+                        </div>
+
+                        <!-- Product Number Badge Switch -->
+                        <div class="p-3.5 bg-muted/40 border border-border rounded-lg space-y-1.5">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-semibold text-foreground">Number Badge</span>
+                                <label class="switch scale-90">
+                                    <input type="checkbox" id="enable_rank_badge" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <p class="text-[10px] text-muted-foreground leading-tight">Smooth sliding serial number badge over product when Number Slide is off</p>
+                        </div>
+
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-foreground font-medium">Number Badge BG</span>
+                            <input type="color" id="rank_bg_color">
+                        </div>
+
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-foreground font-medium">Number Badge Text</span>
+                            <input type="color" id="rank_text_color">
+                        </div>
+
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-foreground font-medium">Product Title Color</span>
+                            <input type="color" id="product_title_color">
+                        </div>
+
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-foreground font-medium">Title Box BG</span>
+                            <input type="color" id="product_bg_color">
+                        </div>
+
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-muted-foreground font-medium">Box Opacity</span>
+                            <input type="range" id="product_bg_opacity" min="0" max="1" step="0.1"
+                                class="w-20">
+                        </div>
+
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-foreground font-medium">Accent Blue Bar</span>
+                            <input type="color" id="bluebar_color">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Outro Slide Card -->
+                <div class="glass-card p-5 space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-border pb-3.5">
+                        <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                            <i data-lucide="flag" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-semibold text-foreground">Outro Slide</h4>
+                            <span class="text-[11px] text-muted-foreground">Ending screen & CTA</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-medium text-foreground">Title Color</span>
+                            <input type="color" id="outro_title_color" class="cursor-pointer">
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-medium text-muted-foreground mb-1">Outro Font</label>
+                            <input type="text" id="outro_font" class="w-full p-2 text-xs font-mono"
+                                value="Roboto-Regular.ttf">
+                        </div>
+
+                        <!-- Box BG Container -->
+                        <div class="p-3.5 bg-muted/40 border border-border rounded-lg space-y-2.5">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-foreground">Title Box BG</span>
+                                <label class="switch scale-90">
+                                    <input type="checkbox" id="outro_title_bg_enable">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Box Color</span>
+                                <input type="color" id="outro_title_bg_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Box Opacity</span>
+                                <input type="range" id="outro_title_bg_opacity" min="0" max="1" step="0.1"
+                                    class="w-20">
+                            </div>
+                        </div>
+
+                        <!-- Video BG Overlay Container -->
+                        <div class="p-3.5 bg-muted/40 border border-border rounded-lg space-y-2.5">
+                            <span class="text-[10px] font-semibold text-primary uppercase tracking-wider block">Video BG Overlay</span>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Overlay Color</span>
+                                <input type="color" id="outro_overlay_bg_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Opacity</span>
+                                <input type="range" id="outro_overlay_opacity" min="0" max="1" step="0.1"
+                                    class="w-20">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Branding & Badges Card -->
+                <div class="glass-card p-5 space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-border pb-3.5">
+                        <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-semibold text-foreground">Branding & Logo</h4>
+                            <span class="text-[11px] text-muted-foreground">Watermark badge & link text</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-[11px] font-medium text-muted-foreground mb-1">Logo / Channel Name</label>
+                            <input type="text" id="logo_text" class="w-full p-2 text-xs" placeholder="YOUR BRAND">
+                        </div>
+
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-medium text-foreground">Logo Text Color</span>
+                            <input type="color" id="logo_text_color">
+                        </div>
+
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-medium text-foreground">Logo BG Color</span>
+                            <input type="color" id="logo_bg_color">
+                        </div>
+
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-medium text-muted-foreground">Logo BG Opacity</span>
+                            <input type="range" id="logo_bg_opacity" min="0" max="1" step="0.1"
+                                class="w-20">
+                        </div>
+
+                        <div class="pt-3 border-t border-border space-y-2">
+                            <span class="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Link Status Check</span>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Status Text</span>
+                                <input type="color" id="link_check_text_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Status BG</span>
+                                <input type="color" id="link_check_bg_color">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ================= TAB 4: THUMBNAIL STUDIO ================= -->
+        <div id="thumb_tab" class="tab-pane hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                <!-- Left: Method & Content Rules -->
+                <div class="glass-card p-6 space-y-5">
+                    <div class="flex items-center gap-3 border-b border-border pb-4">
+                        <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                            <i data-lucide="image" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold tracking-tight text-foreground">Thumbnail Engine</h3>
+                            <p class="text-xs text-muted-foreground">Choose generation method & title elements</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-foreground mb-1.5">YouTube Thumbnail Method</label>
+                        <select id="thumbnail_method" class="w-full text-xs font-medium">
+                            <option value="avatar_canvas">Avatar Canvas Generator (Person Avatar & Product Cutouts)</option>
+                            <option value="standard">Standard Canvas Generator (PIL Product & Text)</option>
+                            <option value="google_labs">Google Labs AI Generator (Playwright Browser)</option>
+                        </select>
+                        <p class="text-[11px] text-muted-foreground mt-2.5 leading-relaxed bg-muted/40 p-3 rounded-lg border border-border">
+                            <strong class="text-foreground font-semibold">Avatar Canvas:</strong> Randomly selects 1 of 8 reviewer avatar poses with blurred niche background & glowing product cutouts.
+                        </p>
+                    </div>
+
+                    <!-- Top & Year Toggles -->
+                    <div class="space-y-3 pt-2">
+                        <label class="block text-xs font-semibold text-foreground">Content Inclusions</label>
+                        <div class="flex items-center justify-between p-3.5 bg-muted/40 border border-border rounded-lg">
+                            <div>
+                                <span class="text-xs font-medium text-foreground block">Include "TOP {N}" in Thumbnail</span>
+                                <span class="text-[10px] text-muted-foreground">e.g. "Top 5 Best Running Shoes" vs "Best Running Shoes"</span>
+                            </div>
+                            <label class="switch scale-90">
+                                <input type="checkbox" id="thumb_use_top" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="flex items-center justify-between p-3.5 bg-muted/40 border border-border rounded-lg">
+                            <div>
+                                <span class="text-xs font-medium text-foreground block">Include Year in Thumbnail</span>
+                                <span class="text-[10px] text-muted-foreground">Displays year pill badge in Avatar Canvas</span>
+                            </div>
+                            <label class="switch scale-90">
+                                <input type="checkbox" id="thumb_use_year" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-foreground mb-1.5">Thumbnail Font</label>
+                        <input type="text" id="thumb_font" class="w-full p-2 text-xs font-mono"
+                            value="Roboto_Condensed-Bold.ttf">
+                    </div>
+                </div>
+
+                <!-- Right: Typography, Backdrop & Glow Styling -->
+                <div class="lg:col-span-2 glass-card p-6 space-y-5">
+                    <div class="flex items-center gap-3 border-b border-border pb-4">
+                        <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                            <i data-lucide="palette" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold tracking-tight text-foreground">Thumbnail Styling & Glow Effects</h3>
+                            <p class="text-xs text-muted-foreground">Colors, glow radius, dimming and blur controls</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <!-- Typography Colors -->
+                        <div class="p-4 bg-muted/40 border border-border rounded-lg space-y-3">
+                            <span class="text-xs font-semibold text-primary uppercase tracking-wider block">Typography & Backdrop</span>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-foreground">Top Line Color</span>
+                                <input type="color" id="thumb_text_top">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-foreground">Bottom Line Color</span>
+                                <input type="color" id="thumb_text_bot">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-foreground">Text Box BG Color</span>
+                                <input type="color" id="thumb_text_bg_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-muted-foreground">Text Box Opacity</span>
+                                <input type="range" id="thumb_text_bg_opacity" min="0" max="1" step="0.05"
+                                    class="w-24">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-foreground">Year Badge BG Color</span>
+                                <input type="color" id="thumb_year_bg_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-foreground">Year Badge Text Color</span>
+                                <input type="color" id="thumb_year_text_color">
+                            </div>
+                        </div>
+
+                        <!-- Glow & Overlay -->
+                        <div class="p-4 bg-muted/40 border border-border rounded-lg space-y-3">
+                            <span class="text-xs font-semibold text-primary uppercase tracking-wider block">Lighting & Atmosphere</span>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-foreground">Product Glow Color</span>
+                                <input type="color" id="thumb_glow_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-muted-foreground">Glow Intensity</span>
+                                <input type="range" id="thumb_glow_radius" min="0" max="3" step="0.1"
+                                    class="w-24">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-muted-foreground">Glow Opacity</span>
+                                <input type="range" id="thumb_glow_opacity" min="0" max="1" step="0.05"
+                                    class="w-24">
+                            </div>
+                            <div class="flex justify-between items-center pt-2 border-t border-border">
+                                <span class="text-xs font-medium text-foreground">Background Overlay Color</span>
+                                <input type="color" id="thumb_overlay_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-muted-foreground">Background Dimming</span>
+                                <input type="range" id="thumb_overlay_opacity" min="0" max="1" step="0.05"
+                                    class="w-24">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-medium text-muted-foreground">Background Blur</span>
+                                    <span id="val_thumb_bg_blur"
+                                        class="text-[10px] font-mono text-primary font-semibold">15px</span>
+                                </div>
+                                <input type="range" id="thumb_bg_blur" min="0" max="40" step="1" value="15"
+                                    class="w-24"
+                                    oninput="document.getElementById('val_thumb_bg_blur').innerText = this.value + 'px'">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ================= TAB 5: TRANSITIONS & TEMPLATES ================= -->
+        <div id="transition_tab" class="tab-pane hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                <!-- Video Transitions -->
+                <div class="glass-card p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-border pb-3.5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                                <i data-lucide="shuffle" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-semibold tracking-tight text-foreground">Video Transitions</h3>
+                                <p class="text-xs text-muted-foreground">Active transitions picked randomly between clips</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="selectTransitions('all')"
+                                class="px-2.5 py-1 bg-muted hover:bg-accent text-foreground text-xs font-medium rounded-md border border-border transition">Select All</button>
+                            <button type="button" onclick="selectTransitions('random')"
+                                class="px-2.5 py-1 bg-primary text-primary-foreground text-xs font-medium rounded-md transition shadow-sm hover:opacity-90">Random 10</button>
+                            <button type="button" onclick="selectTransitions('none')"
+                                class="px-2.5 py-1 bg-muted hover:bg-accent text-muted-foreground hover:text-foreground text-xs font-medium rounded-md border border-border transition">Clear</button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 max-h-[380px] overflow-y-auto pr-1" id="transitions_container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Intro & Outro Script Templates -->
+                <div class="glass-card p-6 space-y-5">
+                    <div class="flex items-center gap-2.5 border-b border-border pb-3.5">
+                        <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold tracking-tight text-foreground">Default Script Templates</h3>
+                            <p class="text-xs text-muted-foreground">Auto-generated intro and outro narrative copy</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">Intro Script Template (Use {keyword} variable)</label>
+                            <textarea id="intro_text" rows="4" class="w-full p-3 text-xs leading-relaxed"
+                                placeholder="Welcome to our review of the best {keyword}..."></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">Outro Script Template (Use {keyword} variable)</label>
+                            <textarea id="outro_text" rows="4" class="w-full p-3 text-xs leading-relaxed"
+                                placeholder="Thanks for watching! Don't forget to like, subscribe and check links in description..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Floating Audio Preview Box -->
+    <div id="audioPreviewContainer"
+        class="fixed bottom-6 right-6 bg-card border border-border p-4 rounded-xl transition-all duration-300 z-50 translate-y-20 opacity-0 flex flex-col gap-2.5 min-w-[320px] shadow-2xl">
+        <div class="flex justify-between items-center mb-1">
+            <span class="text-xs uppercase tracking-wider font-semibold text-primary flex items-center gap-1.5">
+                <i data-lucide="volume-2" class="w-4 h-4"></i> Voice Sample Preview
+            </span>
+            <button
+                onclick="document.getElementById('audioPreviewContainer').classList.add('translate-y-20', 'opacity-0')"
+                class="text-muted-foreground hover:text-foreground p-1 rounded-md hover:bg-muted transition">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+        </div>
+        <audio id="previewAudio" controls class="w-full h-8 rounded"></audio>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast"
+        class="fixed top-8 left-1/2 -translate-x-1/2 px-5 py-2.5 rounded-lg bg-card text-foreground font-medium text-xs opacity-0 -translate-y-4 pointer-events-none transition-all duration-300 shadow-xl z-[100] flex items-center gap-2 border border-border">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+        <span>Settings Saved Successfully!</span>
+    </div>
+
+    <!-- Custom Model Action Modal -->
+    <div id="modelModal"
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4 z-[70]"
+        onclick="if(event.target===this) closeModelModal()">
+        <div class="bg-card border border-border rounded-xl p-6 w-full max-w-md shadow-2xl space-y-4">
+            <div class="flex items-center gap-2.5 border-b border-border pb-3.5">
+                <div class="h-8 w-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+                    <i data-lucide="bot" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h3 id="modelModalTitle" class="text-sm font-semibold text-foreground">
+                        <span id="modelModalTitleText">Add Model</span>
+                    </h3>
+                    <p id="modelModalSubtitle" class="text-xs text-muted-foreground">Enter the model name or ID for this AI service.</p>
+                </div>
+            </div>
+            <div>
+                <input type="text" id="modelModalInput"
+                    class="w-full p-2.5 text-xs font-mono rounded-md"
+                    placeholder="e.g. gemini-2.5-flash"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();submitModelModal();}">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModelModal()"
+                    class="px-3.5 py-1.5 bg-muted hover:bg-accent text-foreground rounded-md text-xs font-medium border border-border transition">Cancel</button>
+                <button type="button" id="modelModalSubmitBtn" onclick="submitModelModal()"
+                    class="px-4 py-1.5 bg-primary text-primary-foreground hover:opacity-90 rounded-md text-xs font-semibold transition shadow-sm">Save Model</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Model Confirmation Dialog (shadcn AlertDialog) -->
+    <div id="deleteModelModal"
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4 z-[80]"
+        onclick="if(event.target===this) closeDeleteModelModal()">
+        <div class="bg-card border border-border rounded-xl p-6 w-full max-w-md shadow-2xl space-y-4">
+            <div class="flex items-start gap-3.5">
+                <div class="h-10 w-10 rounded-full bg-destructive/10 text-destructive border border-destructive/20 flex items-center justify-center shrink-0 mt-0.5">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div class="space-y-1.5 flex-1">
+                    <h3 class="text-sm font-semibold text-foreground">Delete AI Model</h3>
+                    <p class="text-xs text-muted-foreground leading-relaxed">
+                        Are you sure you want to remove <span id="deleteModelTargetName" class="font-mono text-foreground font-semibold px-1.5 py-0.5 bg-muted rounded border border-border"></span> from <span id="deleteModelTargetService" class="font-semibold text-foreground"></span>?
+                    </p>
+                    <p class="text-[11px] text-muted-foreground">This model will be permanently removed from your saved models dropdown list.</p>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-border">
+                <button type="button" onclick="closeDeleteModelModal()"
+                    class="px-3.5 py-1.5 bg-muted hover:bg-accent text-foreground rounded-md text-xs font-medium border border-border transition">
+                    Cancel
+                </button>
+                <button type="button" id="confirmDeleteModelBtn" onclick="confirmDeleteModel()"
+                    class="px-4 py-1.5 bg-muted hover:bg-accent text-foreground rounded-md text-xs font-semibold border border-border transition flex items-center gap-1.5">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>Delete Model</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        const FFMPEG_TRANSITIONS = [
+            "fade", "wipeleft", "wiperight", "wipeup", "wipedown", "slideleft", "slideright", "slideup", "slidedown",
+            "circlecrop", "rectcrop", "distance", "fadeblack", "fadewhite", "radial", "smoothleft", "smoothright",
+            "smoothup", "smoothdown", "circleopen", "circleclose", "vertopen", "vertclose", "horzopen", "horzclose",
+            "dissolve", "pixelize", "diagtl", "diagtr", "diagbl", "diagbr", "hlslice"
+        ];
+
+        // Theme Management (System, Light, Dark)
+        function getStoredTheme() {
+            return localStorage.getItem('theme') || 'system';
+        }
+
+        function applyTheme(theme) {
+            const currentTheme = theme || getStoredTheme();
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = currentTheme === 'dark' || (currentTheme === 'system' && prefersDark);
+
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+
+            // Update Trigger Icons
+            document.querySelectorAll('.theme-icon-sun').forEach(el => el.classList.toggle('hidden', currentTheme !== 'light'));
+            document.querySelectorAll('.theme-icon-moon').forEach(el => el.classList.toggle('hidden', currentTheme !== 'dark'));
+            document.querySelectorAll('.theme-icon-system').forEach(el => el.classList.toggle('hidden', currentTheme !== 'system'));
+
+            // Update Active Menu Options & Checkmarks
+            document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+                const btnTheme = btn.getAttribute('data-theme');
+                const isSelected = (btnTheme === currentTheme);
+                const check = btn.querySelector('.theme-check-icon');
+                if (check) check.classList.toggle('hidden', !isSelected);
+                btn.classList.toggle('bg-accent/60', isSelected);
+            });
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function setAppTheme(theme) {
+            localStorage.setItem('theme', theme);
+            applyTheme(theme);
+            closeThemeDropdown();
+        }
+
+        function toggleThemeDropdown(e) {
+            if (e) e.stopPropagation();
+            document.querySelectorAll('.theme-dropdown-menu').forEach(m => m.classList.toggle('hidden'));
+        }
+
+        function closeThemeDropdown() {
+            document.querySelectorAll('.theme-dropdown-menu').forEach(m => m.classList.add('hidden'));
+        }
+
+        function toggleTheme(e) {
+            toggleThemeDropdown(e);
+        }
+
+        window.addEventListener('click', (e) => {
+            if (!e.target.closest('.theme-dropdown-container')) {
+                closeThemeDropdown();
+            }
+        });
+
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+            if (getStoredTheme() === 'system') {
+                applyTheme('system');
+            }
+        });
+
+        // Initialize Theme on Load
+        document.addEventListener('DOMContentLoaded', () => {
+            applyTheme();
+        });
+        applyTheme();
+
+        function switchSettingsTab(tabId) {
+            document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+            const targetPane = document.getElementById(tabId);
+            const targetBtn = document.getElementById('tab_btn_' + tabId);
+
+            if (targetPane) targetPane.classList.remove('hidden');
+            if (targetBtn) targetBtn.classList.add('active');
+
+            localStorage.setItem('active_settings_tab', tabId);
+        }
+
+        // Custom shadcn UI Select Implementation
+        function initShadcnSelect(selectEl, options = {}) {
+            if (!selectEl) return;
+            const isSearchable = options.searchable || false;
+            const searchPlaceholder = options.searchPlaceholder || 'Search...';
+
+            selectEl.style.setProperty('display', 'none', 'important');
+            let wrapper = selectEl.nextElementSibling;
+            if (!wrapper || !wrapper.classList.contains('shadcn-custom-select-wrapper')) {
+                wrapper = document.createElement('div');
+                wrapper.className = 'shadcn-custom-select-wrapper';
+                selectEl.parentNode.insertBefore(wrapper, selectEl.nextSibling);
+            }
+
+            function render() {
+                const selectedOpt = selectEl.selectedOptions[0] || selectEl.options[0];
+                const selectedText = selectedOpt ? selectedOpt.text : 'Select an option';
+                const selectedVal = selectedOpt ? selectedOpt.value : '';
+
+                wrapper.innerHTML = `
+                    <button type="button" class="shadcn-custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+                        <span class="select-label truncate text-left flex-1">${selectedText}</span>
+                        <i data-lucide="${isSearchable ? 'chevrons-up-down' : 'chevron-down'}" class="chevron-icon w-3.5 h-3.5 shrink-0 ml-2 text-muted-foreground"></i>
+                    </button>
+                    <div class="shadcn-custom-select-content">
+                        ${isSearchable ? `
+                        <div class="shadcn-custom-select-search">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-muted-foreground shrink-0"></i>
+                            <input type="text" class="search-input" placeholder="${searchPlaceholder}" autocomplete="off">
+                        </div>
+                        ` : ''}
+                        <div class="shadcn-custom-select-items scrollbar-thin">
+                            ${Array.from(selectEl.options).map(opt => `
+                                <div class="shadcn-custom-select-item ${opt.value === selectedVal ? 'selected' : ''}" data-value="${opt.value}" data-label="${opt.text.replace(/"/g, '&quot;')}">
+                                    <span class="truncate">${opt.text}</span>
+                                    <i data-lucide="check" class="check-icon w-3.5 h-3.5 shrink-0 ml-2"></i>
+                                </div>
+                            `).join('')}
+                            ${isSearchable ? `<div class="shadcn-custom-select-empty hidden">No matching options found.</div>` : ''}
+                        </div>
+                    </div>
+                `;
+
+                if (window.lucide) lucide.createIcons({ root: wrapper });
+
+                const trigger = wrapper.querySelector('.shadcn-custom-select-trigger');
+                const searchInput = wrapper.querySelector('.search-input');
+                const items = wrapper.querySelectorAll('.shadcn-custom-select-item');
+                const emptyEl = wrapper.querySelector('.shadcn-custom-select-empty');
+                const parentCard = wrapper.closest('.glass-card') || wrapper.closest('.shadcn-card');
+
+                trigger.onclick = (e) => {
+                    e.stopPropagation();
+                    const isOpen = wrapper.classList.contains('open');
+
+                    // Close any other open dropdowns
+                    document.querySelectorAll('.shadcn-custom-select-wrapper.open').forEach(w => {
+                        if (w !== wrapper) {
+                            w.classList.remove('open');
+                            w.querySelector('.shadcn-custom-select-trigger')?.setAttribute('aria-expanded', 'false');
+                            const pc = w.closest('.glass-card') || w.closest('.shadcn-card');
+                            if (pc) pc.style.zIndex = '';
+                        }
+                    });
+
+                    if (isOpen) {
+                        wrapper.classList.remove('open');
+                        trigger.setAttribute('aria-expanded', 'false');
+                        if (parentCard) parentCard.style.zIndex = '';
+                    } else {
+                        wrapper.classList.add('open');
+                        trigger.setAttribute('aria-expanded', 'true');
+                        if (parentCard) parentCard.style.zIndex = '50';
+                        if (searchInput) {
+                            searchInput.value = '';
+                            filterItems('');
+                            setTimeout(() => searchInput.focus(), 60);
+                        }
+                    }
+                };
+
+                if (searchInput) {
+                    searchInput.onclick = (e) => e.stopPropagation();
+                    searchInput.oninput = (e) => {
+                        filterItems(e.target.value.trim().toLowerCase());
+                    };
+                    searchInput.onkeydown = (e) => {
+                        if (e.key === 'Escape') {
+                            wrapper.classList.remove('open');
+                            trigger.setAttribute('aria-expanded', 'false');
+                            if (parentCard) parentCard.style.zIndex = '';
+                            trigger.focus();
+                        } else if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const visibleItems = Array.from(items).filter(it => it.style.display !== 'none');
+                            if (visibleItems.length > 0) {
+                                visibleItems[0].click();
+                            }
+                        }
+                    };
+                }
+
+                function filterItems(query) {
+                    let count = 0;
+                    items.forEach(item => {
+                        const text = (item.getAttribute('data-label') || '').toLowerCase();
+                        if (!query || text.includes(query)) {
+                            item.style.display = 'flex';
+                            count++;
+                        } else {
+                            item.style.display = 'none';
+                        }
+                    });
+                    if (emptyEl) {
+                        if (count === 0) {
+                            emptyEl.classList.remove('hidden');
+                        } else {
+                            emptyEl.classList.add('hidden');
+                        }
+                    }
+                }
+
+                items.forEach(item => {
+                    item.onclick = (e) => {
+                        e.stopPropagation();
+                        const val = item.getAttribute('data-value');
+                        selectEl.value = val;
+
+                        items.forEach(i => i.classList.remove('selected'));
+                        item.classList.add('selected');
+                        wrapper.querySelector('.select-label').textContent = item.getAttribute('data-label');
+
+                        wrapper.classList.remove('open');
+                        trigger.setAttribute('aria-expanded', 'false');
+                        if (parentCard) parentCard.style.zIndex = '';
+
+                        // Dispatch change event to trigger native onchange handlers
+                        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                    };
+                });
+            }
+
+            render();
+            selectEl._syncCustomSelect = render;
+        }
+
+        // Global dismiss listeners
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.shadcn-custom-select-wrapper')) {
+                document.querySelectorAll('.shadcn-custom-select-wrapper.open').forEach(w => {
+                    w.classList.remove('open');
+                    w.querySelector('.shadcn-custom-select-trigger')?.setAttribute('aria-expanded', 'false');
+                    const pc = w.closest('.glass-card') || w.closest('.shadcn-card');
+                    if (pc) pc.style.zIndex = '';
+                });
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.shadcn-custom-select-wrapper.open').forEach(w => {
+                    w.classList.remove('open');
+                    w.querySelector('.shadcn-custom-select-trigger')?.setAttribute('aria-expanded', 'false');
+                    const pc = w.closest('.glass-card') || w.closest('.shadcn-card');
+                    if (pc) pc.style.zIndex = '';
+                });
+                closeModelModal();
+                closeDeleteModelModal();
+            } else if (e.key === 'Enter') {
+                const delModal = document.getElementById('deleteModelModal');
+                if (delModal && !delModal.classList.contains('hidden')) {
+                    e.preventDefault();
+                    confirmDeleteModel();
+                }
+            }
+        });
+
+        function populateTransitions() {
+            const container = document.getElementById('transitions_container');
+            if (!container) return;
+            container.innerHTML = '';
+            FFMPEG_TRANSITIONS.forEach(t => {
+                const div = document.createElement('div');
+                div.className = 'transition-item';
+                div.id = 'trans_item_' + t;
+                div.innerHTML = `
+                    <input type="checkbox" id="trans_${t}" class="transition-checkbox sr-only">
+                    <svg class="check-indicator w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span class="text-xs font-mono select-none">${t}</span>
+                `;
+                div.onclick = (e) => {
+                    const input = div.querySelector('input');
+                    if (e.target !== input) {
+                        input.checked = !input.checked;
+                    }
+                    div.classList.toggle('active', input.checked);
+                    div.classList.toggle('checked', input.checked);
+                };
+                container.appendChild(div);
+            });
+        }
+
+        function selectTransitions(mode) {
+            const checks = document.querySelectorAll('.transition-checkbox');
+            if (mode === 'all') {
+                checks.forEach(c => {
+                    c.checked = true;
+                    c.closest('.transition-item')?.classList.add('active', 'checked');
+                });
+            } else if (mode === 'none') {
+                checks.forEach(c => {
+                    c.checked = false;
+                    c.closest('.transition-item')?.classList.remove('active', 'checked');
+                });
+            } else if (mode === 'random') {
+                checks.forEach(c => {
+                    c.checked = false;
+                    c.closest('.transition-item')?.classList.remove('active', 'checked');
+                });
+                const shuffled = Array.from(checks).sort(() => 0.5 - Math.random());
+                shuffled.slice(0, 10).forEach(c => {
+                    c.checked = true;
+                    c.closest('.transition-item')?.classList.add('active', 'checked');
+                });
+            }
+        }
+
+        const defaultModels = {
+            longcat: ['LongCat-Flash-Chat', 'LongCat-Pro-Chat'],
+            openrouter: ['inclusionai/ling-2.6-flash', 'google/gemini-2.0-flash-exp:free', 'deepseek/deepseek-chat', 'meta-llama/llama-3.3-70b-instruct'],
+            gemini: ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'],
+            openai: ['x-ai/grok-4.1-fast', 'gpt-4o-mini', 'gpt-4o', 'gpt-4.5-preview'],
+            deepseek: ['deepseek-v4-flash', 'deepseek-chat', 'deepseek-reasoner']
+        };
+
+        let modelsState = JSON.parse(JSON.stringify(defaultModels));
+        let currentModelModalService = null;
+        let currentModelModalMode = null;
+        let currentModelModalTargetVal = null;
+
+        // Load settings on startup
+        window.addEventListener('DOMContentLoaded', async () => {
+            populateTransitions();
+
+            // Restore saved tab or default to AI tab
+            const savedTab = localStorage.getItem('active_settings_tab') || 'ai_tab';
+            switchSettingsTab(savedTab);
+
+            // Fetch current settings
+            try {
+                const resp = await fetch('/get_settings');
+                const settings = await resp.json();
+
+                // Populate AI Service Model dropdowns from settings or defaults
+                for (const service of ['longcat', 'openrouter', 'gemini', 'openai', 'deepseek']) {
+                    const listKey = service + '_models_list';
+                    const singleKey = service + '_model';
+
+                    if (Array.isArray(settings[listKey]) && settings[listKey].length > 0) {
+                        modelsState[service] = [...settings[listKey]];
+                    }
+
+                    const activeVal = settings[singleKey];
+                    if (activeVal && !modelsState[service].includes(activeVal)) {
+                        modelsState[service].unshift(activeVal);
+                    }
+
+                    renderModelDropdown(service, activeVal);
+                }
+
+                // Populate fields
+                for (const [id, val] of Object.entries(settings)) {
+                    if (id === 'active_transitions' && Array.isArray(val)) {
+                        val.forEach(t => {
+                            const el = document.getElementById('trans_' + t);
+                            if (el) {
+                                el.checked = true;
+                                el.closest('.transition-item')?.classList.add('active', 'checked');
+                            }
+                        });
+                        continue;
+                    }
+                    const el = document.getElementById(id);
+                    if (el) {
+                        if (el.type === 'checkbox') el.checked = val;
+                        else el.value = val;
+                    }
+                }
+
+                // Initialize shadcn selects for core dropdowns
+                initShadcnSelect(document.getElementById('llm_service'));
+                initShadcnSelect(document.getElementById('rembg_model'));
+                initShadcnSelect(document.getElementById('tts_service'));
+                initShadcnSelect(document.getElementById('edge_voice'), {
+                    searchable: true,
+                    searchPlaceholder: 'Search voices (e.g. US, Guy, Jenny)...'
+                });
+                initShadcnSelect(document.getElementById('thumbnail_method'));
+
+                // Synchronize custom dropdowns with loaded values
+                document.querySelectorAll('select').forEach(sel => {
+                    if (sel._syncCustomSelect) sel._syncCustomSelect();
+                });
+
+                toggleLLMSettings();
+                toggleTTSSettings();
+                syncSlidersFromHidden();
+                if (window.lucide) lucide.createIcons();
+            } catch (err) {
+                console.error("Failed to load settings:", err);
+            }
+        });
+
+        function renderModelDropdown(service, selectedVal) {
+            const select = document.getElementById(service + '_model');
+            if (!select) return;
+            const list = modelsState[service] || [];
+            select.innerHTML = '';
+            list.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = m;
+                select.appendChild(opt);
+            });
+            if (selectedVal && list.includes(selectedVal)) {
+                select.value = selectedVal;
+            } else if (list.length > 0) {
+                select.value = list[0];
+            }
+            initShadcnSelect(select);
+        }
+
+        function addNewModel(service) {
+            currentModelModalService = service;
+            currentModelModalMode = 'add';
+            currentModelModalTargetVal = null;
+
+            document.getElementById('modelModalTitleText').innerText = `Add New ${service.toUpperCase()} Model`;
+            document.getElementById('modelModalSubtitle').innerText = `Enter a model ID to add to your ${service} list.`;
+            document.getElementById('modelModalInput').value = '';
+            document.getElementById('modelModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+            setTimeout(() => document.getElementById('modelModalInput').focus(), 100);
+        }
+
+        function editSelectedModel(service) {
+            const select = document.getElementById(service + '_model');
+            if (!select || !select.value) return;
+
+            currentModelModalService = service;
+            currentModelModalMode = 'edit';
+            currentModelModalTargetVal = select.value;
+
+            document.getElementById('modelModalTitleText').innerText = `Edit ${service.toUpperCase()} Model`;
+            document.getElementById('modelModalSubtitle').innerText = `Rename or update model ID '${select.value}'.`;
+            document.getElementById('modelModalInput').value = select.value;
+            document.getElementById('modelModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+            setTimeout(() => document.getElementById('modelModalInput').focus(), 100);
+        }
+
+        let pendingDeleteModelService = null;
+        let pendingDeleteModelValue = null;
+
+        function deleteSelectedModel(service) {
+            const select = document.getElementById(service + '_model');
+            if (!select || !select.value) return;
+            const valToDelete = select.value;
+
+            const list = modelsState[service] || [];
+            if (list.length <= 1) {
+                showToast("You must keep at least one model in the list for " + service.toUpperCase() + ".", true);
+                return;
+            }
+
+            pendingDeleteModelService = service;
+            pendingDeleteModelValue = valToDelete;
+
+            document.getElementById('deleteModelTargetName').textContent = valToDelete;
+            document.getElementById('deleteModelTargetService').textContent = service.toUpperCase();
+            document.getElementById('deleteModelModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+            setTimeout(() => document.getElementById('confirmDeleteModelBtn')?.focus(), 80);
+        }
+
+        function closeDeleteModelModal() {
+            document.getElementById('deleteModelModal').classList.add('hidden');
+            pendingDeleteModelService = null;
+            pendingDeleteModelValue = null;
+        }
+
+        function confirmDeleteModel() {
+            if (!pendingDeleteModelService || !pendingDeleteModelValue) return;
+            const service = pendingDeleteModelService;
+            const valToDelete = pendingDeleteModelValue;
+
+            const list = modelsState[service] || [];
+            modelsState[service] = list.filter(m => m !== valToDelete);
+            renderModelDropdown(service, modelsState[service][0]);
+            closeDeleteModelModal();
+            saveAllSettings();
+            showToast(`Model '${valToDelete}' removed successfully.`);
+        }
+
+        function closeModelModal() {
+            document.getElementById('modelModal').classList.add('hidden');
+        }
+
+        function submitModelModal() {
+            const inputVal = document.getElementById('modelModalInput').value.trim();
+            if (!inputVal) {
+                alert("Model name cannot be empty.");
+                return;
+            }
+
+            const service = currentModelModalService;
+            if (!service || !modelsState[service]) return;
+
+            if (currentModelModalMode === 'add') {
+                if (!modelsState[service].includes(inputVal)) {
+                    modelsState[service].push(inputVal);
+                }
+                renderModelDropdown(service, inputVal);
+            } else if (currentModelModalMode === 'edit') {
+                const oldVal = currentModelModalTargetVal;
+                const idx = modelsState[service].indexOf(oldVal);
+                if (idx !== -1) {
+                    modelsState[service][idx] = inputVal;
+                } else if (!modelsState[service].includes(inputVal)) {
+                    modelsState[service].push(inputVal);
+                }
+                renderModelDropdown(service, inputVal);
+            }
+
+            closeModelModal();
+            saveAllSettings();
+        }
+
+        function syncSlidersFromHidden() {
+            const rateStr = document.getElementById('edge_rate')?.value || "+0%";
+            const rateVal = parseInt(rateStr.replace('%', '')) || 0;
+            const rateSlider = document.getElementById('edge_rate_slider');
+            if (rateSlider) rateSlider.value = rateVal;
+            const rateDisplay = document.getElementById('rate_val');
+            if (rateDisplay) rateDisplay.innerText = (rateVal >= 0 ? "+" : "") + rateVal + "%";
+
+            const pitchStr = document.getElementById('edge_pitch')?.value || "+0Hz";
+            const pitchVal = parseInt(pitchStr.replace('Hz', '')) || 0;
+            const pitchSlider = document.getElementById('edge_pitch_slider');
+            if (pitchSlider) pitchSlider.value = pitchVal;
+            const pitchDisplay = document.getElementById('pitch_val');
+            if (pitchDisplay) pitchDisplay.innerText = (pitchVal >= 0 ? "+" : "") + pitchVal + "Hz";
+
+            const blurVal = document.getElementById('thumb_bg_blur')?.value || "15";
+            const blurDisplay = document.getElementById('val_thumb_bg_blur');
+            if (blurDisplay) blurDisplay.innerText = blurVal + "px";
+        }
+
+        function updateTTSValues() {
+            const r = document.getElementById('edge_rate_slider').value;
+            const p = document.getElementById('edge_pitch_slider').value;
+
+            const rStr = (r >= 0 ? "+" : "") + r + "%";
+            const pStr = (p >= 0 ? "+" : "") + p + "Hz";
+
+            const rHidden = document.getElementById('edge_rate');
+            const pHidden = document.getElementById('edge_pitch');
+            if (rHidden) rHidden.value = rStr;
+            if (pHidden) pHidden.value = pStr;
+
+            const rateDisplay = document.getElementById('rate_val');
+            const pitchDisplay = document.getElementById('pitch_val');
+            if (rateDisplay) rateDisplay.innerText = rStr;
+            if (pitchDisplay) pitchDisplay.innerText = pStr;
+        }
+
+        function toggleLLMSettings() {
+            const service = document.getElementById('llm_service').value;
+            const configs = ['longcat', 'gemini', 'deepseek', 'openai', 'openrouter'];
+            configs.forEach(s => {
+                const el = document.getElementById(s + '_settings');
+                if (el) el.classList.toggle('hidden', s !== service);
+            });
+        }
+
+        function toggleTTSSettings() {
+            const service = document.getElementById('tts_service').value;
+            const edgeSettings = document.getElementById('edge_settings');
+            const elevenLabsSettings = document.getElementById('elevenlabs_settings');
+            const cartesiaSettings = document.getElementById('cartesia_settings');
+            const ai33proSettings = document.getElementById('ai33pro_settings');
+
+            if (edgeSettings) edgeSettings.classList.toggle('hidden', service !== 'edge');
+            if (elevenLabsSettings) elevenLabsSettings.classList.toggle('hidden', service !== 'elevenlabs');
+            if (cartesiaSettings) cartesiaSettings.classList.toggle('hidden', service !== 'cartesia');
+            if (ai33proSettings) ai33proSettings.classList.toggle('hidden', service !== 'ai33pro');
+        }
+
+        async function saveAllSettings() {
+            const inputs = document.querySelectorAll('input, textarea, select');
+            const data = {};
+            inputs.forEach(el => {
+                if (el.id) {
+                    if (el.id.startsWith('trans_')) {
+                        if (!data['active_transitions']) data['active_transitions'] = [];
+                        if (el.checked) data['active_transitions'].push(el.id.replace('trans_', ''));
+                    } else {
+                        data[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+                    }
+                }
+            });
+
+            // Persist model lists for all AI services
+            for (const service of ['longcat', 'openrouter', 'gemini', 'openai', 'deepseek']) {
+                data[service + '_models_list'] = modelsState[service] || [];
+            }
+
+            try {
+                const resp = await fetch('/save_settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const res = await resp.json();
+
+                if (res.success) {
+                    showToast();
+                } else {
+                    alert("Error: " + (res.error || "Could not save settings"));
+                }
+            } catch (err) {
+                alert("Failed to save settings: " + err.message);
+            }
+        }
+
+        function showToast(msg = 'Settings Saved Successfully!', isError = false) {
+            const t = document.getElementById('toast');
+            if (!t) return;
+            const textEl = t.querySelector('span');
+            if (textEl) textEl.textContent = msg;
+            const iconEl = t.querySelector('i, svg');
+            if (iconEl) {
+                iconEl.outerHTML = isError 
+                    ? '<i data-lucide="alert-circle" class="w-4 h-4 text-destructive shrink-0"></i>' 
+                    : '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 shrink-0"></i>';
+            }
+            if (window.lucide) lucide.createIcons();
+            t.classList.remove('opacity-0', '-translate-y-4');
+            t.classList.add('opacity-100', 'translate-y-0');
+            if (window._toastTimer) clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                t.classList.remove('opacity-100', 'translate-y-0');
+                t.classList.add('opacity-0', '-translate-y-4');
+            }, 2500);
+        }
+
+        async function previewVoice() {
+            const service = document.getElementById('tts_service').value;
+            const btn = event.currentTarget;
+            const originalContent = btn.innerHTML;
+
+            let payload = { service: service };
+
+            if (service === 'edge') {
+                payload.voice = document.getElementById('edge_voice').value;
+                payload.edge_rate = document.getElementById('edge_rate').value;
+                payload.edge_pitch = document.getElementById('edge_pitch').value;
+            } else if (service === 'elevenlabs') {
+                payload.elevenlabs_api_key = document.getElementById('elevenlabs_api_key').value;
+                payload.elevenlabs_voice_id = document.getElementById('elevenlabs_voice_id').value;
+            } else if (service === 'cartesia') {
+                payload.cartesia_api_key = document.getElementById('cartesia_api_key').value;
+                payload.cartesia_voice_id = document.getElementById('cartesia_voice_id').value;
+                payload.cartesia_model_id = document.getElementById('cartesia_model_id').value;
+            } else if (service === 'ai33pro') {
+                payload.ai33pro_api_key = document.getElementById('ai33pro_api_key').value;
+                payload.ai33pro_voice_id = document.getElementById('ai33pro_voice_id').value;
+                payload.ai33pro_model_id = document.getElementById('ai33pro_model_id').value;
+            }
+
+            payload.text = "Welcome to Amazon Tube pro. This is how I sound with these settings.";
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="animate-spin inline-block mr-1">⏳</span> Loading...';
+
+            try {
+                const resp = await fetch('/preview_tts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!resp.ok) {
+                    throw new Error(`Server error: ${resp.status}`);
+                }
+
+                const res = await resp.json();
+
+                if (res.success) {
+                    const audio = document.getElementById('previewAudio');
+                    const container = document.getElementById('audioPreviewContainer');
+
+                    audio.src = res.audio_url + "?t=" + new Date().getTime();
+                    audio.load();
+
+                    container.classList.remove('translate-y-20', 'opacity-0');
+                    if (window.lucide) lucide.createIcons();
+                    audio.play().catch(e => console.log("Auto-play prevented", e));
+                } else {
+                    alert("Preview Error: " + res.error);
+                }
+            } catch (e) {
+                alert("Request failed: " + e.message);
+                console.error(e);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalContent;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+    </script>
+</body>
+
+</html>
