@@ -39,8 +39,8 @@
 }
 
 .dark .shadcn-btn-outline:hover {
-    background-color: #616161 !important;
-    color: #ffffff !important;
-    border-color: #616161 !important;
+    background-color: #727272;
+    border-color: #727272;
+    color: #ffffff;
 }
 

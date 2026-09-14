@@ -483,7 +483,27 @@ select option:checked {
     color: #ffffff;
 }
 
-/* Terminal / Console Window */
+/* Terminal / Console Window (Base / Light Mode) */
+.shadcn-terminal {
+    background-color: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    color: hsl(var(--card-foreground));
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+.shadcn-terminal-header {
+    background-color: hsl(var(--muted) / 0.6);
+    border-bottom: 1px solid hsl(var(--border));
+    padding: 0.5rem 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Terminal / Console Window (Dark Mode Overrides) */
 .dark .shadcn-terminal {
     background-color: #141414;
     border: 1px solid #2b2b2b;

@@ -95,7 +95,7 @@
                 </div>
 
                 <!-- Navigation Controls & Actions -->
-                <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex items-center gap-2">
                     {% if user_email %}
                     <div class="hidden lg:flex flex-col items-end pr-2 text-right">
                         <span class="text-xs font-medium text-foreground">{{ user_name }}</span>
@@ -451,7 +451,7 @@
             <!-- Real-time Activity Log (shadcn Terminal Window) -->
             <div class="shadcn-card overflow-hidden">
                 <!-- Terminal Header Bar -->
-                <div class="shadcn-terminal-header">
+                <div class="shadcn-terminal-header flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <div class="flex items-center gap-1.5 mr-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-red-500/80 inline-block"></span>
