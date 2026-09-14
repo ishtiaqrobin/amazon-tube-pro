@@ -76,102 +76,118 @@
     <link rel="stylesheet" href="/static/styles/upload.style.css?v=6.7.5">
 </head>
 
-<body class="min-h-screen bg-background text-foreground">
+<body class="min-h-screen bg-background text-foreground flex flex-col justify-between">
     <div class="w-full">
-        <!-- Navigation Bar -->
-        <header class="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60 mb-6">
-            <div class="max-w-6xl mx-auto px-4 md:px-8 py-3.5" id="navbar_inner">
-                <div class="flex flex-col md:flex-row justify-between items-center gap-4">
-                    <div class="flex items-center gap-3">
-                        <div class="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
+        <!-- Modern shadcn Navigation Bar -->
+        <header class="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+                <!-- Brand / Logo -->
+                <div class="flex items-center gap-3">
+                    <div class="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
                         <i data-lucide="clapperboard" class="w-5 h-5"></i>
                     </div>
-                        <!-- <div>
-                            <div class="flex items-center gap-2">
-                                <h1 class="font-semibold text-base tracking-tight text-foreground">
-                                    YouTube Studio
-                                </h1>
-                                <span class="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border">v6.7b</span>
-                            </div>
-                            <p id="channelNameDisplay" class="text-red-500 dark:text-red-400 text-[10px] font-semibold uppercase tracking-wider mt-0.5"></p>
-                        </div> -->
-
-                        <div>
+                    <div>
                         <div class="flex items-center gap-2">
                             <span class="font-semibold text-base tracking-tight">YouTube Studio</span>
                             <span class="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border">v6.7b</span>
                         </div>
                         <p class="text-xs text-muted-foreground hidden sm:block">Professional AI Video Maker for Amazon Affiliates</p>
                     </div>
+                </div>
+
+                <!-- Navigation Controls & Actions -->
+                <div class="flex items-center gap-2">
+                    {% if user_email %}
+                    <div class="hidden lg:flex flex-col items-end pr-2 text-right">
+                        <span class="text-xs font-medium text-foreground">{{ user_name }}</span>
+                        <span class="text-[11px] text-muted-foreground">{{ user_email }}</span>
+                    </div>
+                    {% endif %}
+
+                    <!-- YouTube Auth Status Badge -->
+                    <div id="authStatusHeader"
+                        class="hidden flex items-center gap-2 px-3 py-2 h-9 bg-emerald-500/10 rounded-md border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+                        <div class="status-dot bg-ok"></div>
+                        <span id="authenticatedAsText" class="text-xs font-semibold">Authenticated</span>
+                        <!-- <button onclick="logoutYouTube()"
+                            class="p-1 hover:bg-destructive/10 text-muted-foreground hover:text-destructive rounded transition ml-1"
+                            title="Logout from YouTube">
+                            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        </button> -->
                     </div>
 
-                    <div class="flex items-center gap-2">
-                        <a href="/"
-                            class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5">
-                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                            <span>Creator</span>
-                        </a>
+                    <!-- Creator Link -->
+                    <a href="/"
+                        class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5"
+                        title="Back to Creator Dashboard">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Creator</span>
+                    </a>
 
-                        <a href="/settings"
-                            class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5">
-                            <i data-lucide="settings" class="w-4 h-4"></i>
-                            <span>Settings</span>
-                        </a>
+                    <!-- Settings Link -->
+                    <a href="/settings" target="_blank"
+                        class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5"
+                        title="AI & Visual Settings">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Settings</span>
+                    </a>
 
-                        <!-- Reload Button -->
-                        <button type="button" onclick="window.location.reload()"
-                            class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0"
-                            title="Reload Page" aria-label="Reload Page">
-                            <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                    <!-- Reload Button -->
+                    <button type="button" onclick="window.location.reload()"
+                        class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0"
+                        title="Reload Page" aria-label="Reload Page">
+                        <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- Theme Selector Dropdown (System / Light / Dark) -->
+                    <div class="relative inline-block text-left theme-dropdown-container">
+                        <button type="button" onclick="toggleThemeDropdown(event)"
+                            class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0 relative"
+                            title="Theme Mode (System, Light, Dark)" aria-label="Theme Mode" aria-haspopup="true">
+                            <i data-lucide="sun" class="theme-icon-sun w-4 h-4 hidden"></i>
+                            <i data-lucide="moon" class="theme-icon-moon w-4 h-4 hidden"></i>
+                            <i data-lucide="laptop" class="theme-icon-system w-4 h-4 hidden"></i>
                         </button>
-
-                        <!-- Theme Selector Dropdown (System / Light / Dark) -->
-                        <div class="relative inline-block text-left theme-dropdown-container">
-                            <button type="button" onclick="toggleThemeDropdown(event)"
-                                class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0 relative"
-                                title="Theme Mode (System, Light, Dark)" aria-label="Theme Mode" aria-haspopup="true">
-                                <i data-lucide="sun" class="theme-icon-sun w-4 h-4 hidden"></i>
-                                <i data-lucide="moon" class="theme-icon-moon w-4 h-4 hidden"></i>
-                                <i data-lucide="laptop" class="theme-icon-system w-4 h-4 hidden"></i>
+                        <div class="theme-dropdown-menu hidden absolute right-0 mt-1.5 w-32 rounded-lg border border-border bg-card p-1 text-card-foreground shadow-xl z-[100] animate-in fade-in zoom-in-95 duration-100">
+                            <button type="button" onclick="setAppTheme('light')"
+                                class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="light">
+                                <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+                                <span>Light</span>
+                                <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
                             </button>
-                            <div class="theme-dropdown-menu hidden absolute right-0 mt-1.5 w-32 rounded-lg border border-border bg-card p-1 text-card-foreground shadow-xl z-[100] animate-in fade-in zoom-in-95 duration-100">
-                                <button type="button" onclick="setAppTheme('light')"
-                                    class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="light">
-                                    <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
-                                    <span>Light</span>
-                                    <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
-                                </button>
-                                <button type="button" onclick="setAppTheme('dark')"
-                                    class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="dark">
-                                    <i data-lucide="moon" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i>
-                                    <span>Dark</span>
-                                    <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
-                                </button>
-                                <button type="button" onclick="setAppTheme('system')"
-                                    class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="system">
-                                    <i data-lucide="laptop" class="w-3.5 h-3.5 text-muted-foreground shrink-0"></i>
-                                    <span>System</span>
-                                    <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div id="authStatusHeader"
-                            class="hidden flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 rounded-md border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
-                            <div class="status-dot bg-ok"></div>
-                            <span id="authenticatedAsText" class="text-xs font-semibold">Authenticated</span>
-                            <button onclick="logoutYouTube()"
-                                class="p-1 hover:bg-destructive/10 text-muted-foreground hover:text-destructive rounded transition ml-1"
-                                title="Logout from YouTube">
-                                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                            <button type="button" onclick="setAppTheme('dark')"
+                                class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="dark">
+                                <i data-lucide="moon" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i>
+                                <span>Dark</span>
+                                <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                            </button>
+                            <button type="button" onclick="setAppTheme('system')"
+                                class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="system">
+                                <i data-lucide="laptop" class="w-3.5 h-3.5 text-muted-foreground shrink-0"></i>
+                                <span>System</span>
+                                <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
                             </button>
                         </div>
                     </div>
+
+                    <!-- Logout Button -->
+                    <button onclick="logoutYouTube()"
+                        class="shadcn-btn shadcn-btn-outline text-xs h-9 w-9 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                        title="Logout from YouTube">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </button>
+
+                     <!-- <button onclick="logoutYouTube()"
+                            class="p-1 hover:bg-destructive/10 text-muted-foreground hover:text-destructive rounded transition ml-1"
+                            title="Logout from YouTube">
+                            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        </button> -->
                 </div>
             </div>
         </header>
 
-        <div class="max-w-6xl mx-auto px-4 md:px-8 pb-8">
+        <!-- Main Content Container -->
+        <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex-1">
             <div id="videoList" class="space-y-4">
                 <div class="shadcn-card p-12 text-center text-muted-foreground flex flex-col items-center justify-center gap-3">
                     <div class="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mb-1"></div>
@@ -234,16 +250,17 @@
                 </div>
             </div>
 
-            <!-- Minimalist Footer -->
+        </main>
+
+        <!-- Minimalist Footer -->
         <footer class="border-t border-border mt-12 py-6 text-center text-xs text-muted-foreground">
-            <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
                 <p>&copy; <span id="currentYear"></span> Amazon Tube Pro. All rights reserved.</p>
                 <p class="flex items-center gap-1">
                     Powered by <span class="font-medium text-foreground">Ez Nova</span>
                 </p>
             </div>
         </footer>
-        </div>
     </div>
 
     <!-- YouTube Authentication Modal -->
