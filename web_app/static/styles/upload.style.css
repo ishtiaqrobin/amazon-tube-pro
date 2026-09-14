@@ -496,3 +496,165 @@ input:checked + .slider:before {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground) / 0.45);
 }
+
+/* ==========================================================================
+   Dark Mode Custom Overrides (Palette: #393939, #1a1a1a, #616161)
+   ========================================================================== */
+.dark body {
+    background-color: #393939 !important;
+    color: #fafafa !important;
+}
+
+.dark .shadcn-card,
+.dark .glass-card,
+.dark .studio-card {
+    background-color: #1a1a1a !important;
+    border-color: #2b2b2b !important;
+}
+
+.dark .card-sub,
+.dark .glass-card-sub {
+    background-color: #242424 !important;
+    border-color: #333333 !important;
+}
+
+.dark select,
+.dark .shadcn-select {
+    background-color: #141414 !important;
+    border-color: #2e2e2e !important;
+    color: #fafafa !important;
+}
+
+.dark select:hover,
+.dark .shadcn-select:hover {
+    border-color: #616161 !important;
+}
+
+.dark select:focus,
+.dark .shadcn-select:focus {
+    border-color: #616161 !important;
+    box-shadow: 0 0 0 1px #616161 !important;
+}
+
+.dark select option {
+    background-color: #1a1a1a !important;
+    color: #fafafa !important;
+}
+
+.dark .shadcn-custom-select-trigger {
+    background-color: #141414 !important;
+    border-color: #2e2e2e !important;
+    color: #fafafa !important;
+}
+
+.dark .shadcn-custom-select-trigger:hover {
+    border-color: #616161 !important;
+    background-color: #242424 !important;
+}
+
+.dark .shadcn-custom-select-wrapper.open .shadcn-custom-select-trigger,
+.dark .shadcn-custom-select-trigger:focus {
+    border-color: #616161 !important;
+    box-shadow: 0 0 0 1px #616161 !important;
+}
+
+.dark .shadcn-custom-select-content {
+    background-color: #1a1a1a !important;
+    border-color: #2b2b2b !important;
+}
+
+.dark .shadcn-custom-select-search {
+    border-bottom-color: #2b2b2b !important;
+    background-color: #141414 !important;
+}
+
+.dark .shadcn-custom-select-item {
+    color: #fafafa !important;
+}
+
+.dark .shadcn-custom-select-item:hover {
+    background-color: #616161 !important;
+    color: #ffffff !important;
+}
+
+.dark .shadcn-custom-select-item.selected {
+    background-color: #484848 !important;
+    color: #ffffff !important;
+}
+
+.dark input[type="datetime-local"],
+.dark input[type="number"],
+.dark input[type="text"],
+.dark textarea,
+.dark .title-input {
+    background-color: #141414 !important;
+    border-color: #2e2e2e !important;
+    color: #fafafa !important;
+}
+
+.dark input[type="datetime-local"]:focus,
+.dark input[type="number"]:focus,
+.dark input[type="text"]:focus,
+.dark textarea:focus,
+.dark .title-input:focus {
+    border-color: #616161 !important;
+    box-shadow: 0 0 0 1px #616161 !important;
+}
+
+.dark .switch .slider {
+    background-color: #484848 !important;
+    border-color: #383838 !important;
+}
+
+.dark .switch .slider:before {
+    background-color: #fafafa !important;
+}
+
+.dark .switch input:checked + .slider {
+    background-color: #616161 !important;
+    border-color: #616161 !important;
+}
+
+.dark .switch input:checked + .slider:before {
+    background-color: #ffffff !important;
+}
+
+.dark input[type="range"] {
+    background: #484848 !important;
+}
+
+.dark input[type="range"]::-webkit-slider-thumb {
+    background: #616161 !important;
+    border-color: #fafafa !important;
+}
+
+.dark input[type="file"]::file-selector-button {
+    background-color: #616161 !important;
+    border-color: #616161 !important;
+    color: #ffffff !important;
+}
+
+.dark input[type="file"]::file-selector-button:hover {
+    background-color: #727272 !important;
+}
+
+.dark .shadcn-btn-outline {
+    border-color: #484848 !important;
+    color: #e4e4e7 !important;
+}
+
+.dark .shadcn-btn-outline:hover {
+    background-color: #616161 !important;
+    color: #ffffff !important;
+    border-color: #616161 !important;
+}
+
+.dark .shadcn-btn-secondary {
+    background-color: #616161 !important;
+    color: #ffffff !important;
+}
+
+.dark .shadcn-btn-secondary:hover {
+    background-color: #727272 !important;
+}
+

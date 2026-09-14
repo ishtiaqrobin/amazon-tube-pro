@@ -40,34 +40,37 @@
 }
 
 .dark {
-    /* Matte Charcoal / Material You Dark Theme (Matches user reference screenshot) */
-    --background: 240 2% 23%;            /* #38383a - Matte warm charcoal canvas */
-    --foreground: 0 0% 96%;              /* #f5f5f7 - Crisp primary text */
+    /* Exact User Requested Color Scheme:
+       - Main Background: #393939 (0 0% 22.4%)
+       - Card Component: #1a1a1a (0 0% 10.2%)
+       - Buttons / Accents: #616161 (0 0% 38%) */
+    --background: 0 0% 22.4%;             /* #393939 */
+    --foreground: 0 0% 98%;               /* #fafafa */
 
-    --card: 240 3% 13.5%;                /* #212123 - Deep charcoal widget/card surface */
-    --card-foreground: 0 0% 96%;         /* #f5f5f7 */
+    --card: 0 0% 10.2%;                   /* #1a1a1a */
+    --card-foreground: 0 0% 98%;          /* #fafafa */
 
-    --popover: 240 3% 13.5%;             /* #212123 */
-    --popover-foreground: 0 0% 96%;
+    --popover: 0 0% 10.2%;                /* #1a1a1a */
+    --popover-foreground: 0 0% 98%;
 
-    --primary: 0 0% 96%;                 /* #f5f5f7 - Crisp high-contrast primary */
-    --primary-foreground: 240 3% 13.5%;  /* #212123 */
+    --primary: 0 0% 98%;                  /* #fafafa */
+    --primary-foreground: 0 0% 10.2%;     /* #1a1a1a */
 
-    --secondary: 240 2% 35%;             /* #545458 - Sleek pill buttons & badges */
-    --secondary-foreground: 0 0% 98%;
+    --secondary: 0 0% 38%;                /* #616161 */
+    --secondary-foreground: 0 0% 100%;    /* #ffffff */
 
-    --muted: 240 3% 17.5%;               /* #2a2a2d - Inner control & tile background */
-    --muted-foreground: 240 3% 68%;      /* #a8a8af - Soft readable muted text */
+    --muted: 0 0% 15%;                    /* #262626 */
+    --muted-foreground: 0 0% 72%;         /* #b8b8b8 */
 
-    --accent: 240 2% 30%;                /* #4a4a4e - Hover states & chips */
-    --accent-foreground: 0 0% 98%;
+    --accent: 0 0% 38%;                   /* #616161 */
+    --accent-foreground: 0 0% 100%;       /* #ffffff */
 
-    --destructive: 0 84.2% 60.2%;        /* #ef4444 */
+    --destructive: 0 84.2% 60.2%;         /* #ef4444 */
     --destructive-foreground: 0 0% 98%;
 
-    --border: 240 3% 19%;                /* #2f2f33 - Soft, seamless borders */
-    --input: 240 3% 22%;                 /* #353539 - Form control borders */
-    --ring: 240 2% 65%;                  /* #a4a4aa */
+    --border: 0 0% 18%;                   /* #2e2e2e */
+    --input: 0 0% 24%;                    /* #3d3d3d */
+    --ring: 0 0% 38%;                     /* #616161 */
 }
 
 /* ==========================================================================
@@ -371,86 +374,119 @@ select option:checked {
     background-color: hsl(var(--primary-foreground));
 }
 
-/* Dark Mode Component Enhancements */
-.dark .shadcn-card {
-    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35);
+/* Dark Mode Component Enhancements - Exact Palette (#393939, #1a1a1a, #616161) */
+.dark body {
+    background-color: #393939;
+    color: #fafafa;
 }
 
-/* Inner control boxes (like the toggle boxes in the settings grid) */
+.dark .shadcn-card {
+    background-color: #1a1a1a;
+    border-color: #2b2b2b;
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.45);
+}
+
+/* Inner control boxes (like toggle tiles in settings grid) */
 .dark .shadcn-card .bg-card {
-    background-color: hsl(var(--muted));
-    border-color: hsl(var(--border));
+    background-color: #242424;
+    border-color: #2e2e2e;
 }
 
 .dark .shadcn-card .bg-card:hover {
-    border-color: hsl(var(--input));
+    border-color: #616161;
 }
 
+/* Inputs, Textareas, and Selects */
 .dark .shadcn-input,
 .dark .shadcn-textarea {
-    background-color: hsl(240 3% 16% / 0.85);
-    border-color: hsl(var(--input));
-    color: hsl(var(--foreground));
+    background-color: #141414;
+    border-color: #333333;
+    color: #fafafa;
 }
 
 .dark .shadcn-input:focus,
 .dark .shadcn-textarea:focus {
-    background-color: hsl(240 3% 16%);
-    border-color: hsl(var(--ring));
+    background-color: #141414;
+    border-color: #616161;
+    box-shadow: 0 0 0 1px #616161;
 }
 
 .dark select,
 .dark .shadcn-select {
-    background-color: hsl(240 3% 16% / 0.85);
-    border-color: hsl(var(--input));
-    color: hsl(var(--foreground));
+    background-color: #141414;
+    border-color: #333333;
+    color: #fafafa;
 }
 
 .dark select:hover,
 .dark .shadcn-select:hover {
-    background-color: hsl(240 3% 20%);
-    border-color: hsl(var(--ring));
+    border-color: #616161;
+    background-color: #1e1e1e;
 }
 
+/* Switches */
 .dark .shadcn-switch {
-    background-color: hsl(240 2% 30%);
+    background-color: #484848;
 }
 
 .dark .shadcn-switch .slider:before {
-    background-color: hsl(var(--foreground));
+    background-color: #fafafa;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
 .dark .shadcn-switch input:checked + .slider {
-    background-color: hsl(var(--primary));
+    background-color: #616161;
 }
 
 .dark .shadcn-switch input:checked + .slider:before {
-    background-color: hsl(var(--primary-foreground));
+    background-color: #ffffff;
 }
 
+/* Buttons - #616161 */
 .dark .shadcn-btn-outline {
-    background-color: hsl(var(--muted));
-    border-color: hsl(var(--border));
-    color: hsl(var(--foreground));
+    background-color: #616161;
+    border-color: #616161;
+    color: #ffffff;
 }
 
 .dark .shadcn-btn-outline:hover {
-    background-color: hsl(var(--accent));
-    color: hsl(var(--foreground));
-    border-color: hsl(var(--input));
+    background-color: #727272;
+    border-color: #727272;
+    color: #ffffff;
 }
 
+.dark .shadcn-btn-secondary {
+    background-color: #616161;
+    border-color: #616161;
+    color: #ffffff;
+}
+
+.dark .shadcn-btn-secondary:hover {
+    background-color: #727272;
+}
+
+/* Badges & Action Buttons */
 .dark .shadcn-badge-secondary {
-    background-color: hsl(var(--secondary));
-    color: hsl(var(--secondary-foreground));
-    border: 1px solid hsl(var(--border));
+    background-color: #616161;
+    color: #ffffff;
+    border: 1px solid #616161;
+}
+
+/* Theme selector dropdown */
+.dark .theme-dropdown-menu {
+    background-color: #1a1a1a;
+    border-color: #2b2b2b;
+}
+
+.dark .theme-dropdown-menu .theme-opt-btn:hover {
+    background-color: #616161;
+    color: #ffffff;
 }
 
 /* Terminal / Console Window */
-.shadcn-terminal {
-    background-color: #19191b;
-    border: 1px solid hsl(var(--border));
+.dark .shadcn-terminal {
+    background-color: #141414;
+    border: 1px solid #2b2b2b;
     border-radius: var(--radius);
     color: #e4e4e7;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -458,9 +494,9 @@ select option:checked {
     line-height: 1.5;
 }
 
-.shadcn-terminal-header {
-    background-color: #212123;
-    border-bottom: 1px solid hsl(var(--border));
+.dark .shadcn-terminal-header {
+    background-color: #1a1a1a;
+    border-bottom: 1px solid #2b2b2b;
     padding: 0.5rem 0.75rem;
     display: flex;
     align-items: center;

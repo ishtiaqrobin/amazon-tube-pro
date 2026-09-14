@@ -1,5 +1,46 @@
 /* ==========================================================================
    Activation Page Stylesheet (activation.style.css)
+   Palette: #393939, #1a1a1a, #616161
    ========================================================================== */
 
-/* Page-specific overrides for activation if needed in future */
+.dark body {
+    background-color: #393939 !important;
+    color: #fafafa !important;
+}
+
+.dark .shadcn-card {
+    background-color: #1a1a1a !important;
+    border-color: #2b2b2b !important;
+}
+
+.dark .shadcn-input {
+    background-color: #141414 !important;
+    border-color: #2e2e2e !important;
+    color: #fafafa !important;
+}
+
+.dark .shadcn-input:focus {
+    border-color: #616161 !important;
+    box-shadow: 0 0 0 1px #616161 !important;
+}
+
+.dark .shadcn-btn-primary {
+    background-color: #616161 !important;
+    color: #ffffff !important;
+}
+
+.dark .shadcn-btn-primary:hover {
+    background-color: #727272 !important;
+}
+
+.dark .shadcn-btn-outline {
+    border-color: #484848 !important;
+    color: #e4e4e7 !important;
+}
+
+.dark .shadcn-btn-outline:hover {
+    background-color: #616161 !important;
+    color: #ffffff !important;
+    border-color: #616161 !important;
+}
+
