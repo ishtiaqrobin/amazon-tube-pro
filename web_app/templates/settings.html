@@ -78,9 +78,9 @@
 
 <body class="min-h-screen bg-background text-foreground pb-12">
     <!-- Navbar -->
-    <header class="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60 mb-6">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5" id="navbar_inner">
-            <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+    <header class="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between" id="navbar_inner">
+                <!-- Brand / Logo -->
                 <div class="flex items-center gap-3">
                     <div class="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
                         <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
@@ -96,6 +96,7 @@
                     </div>
                 </div>
 
+                <!-- Navigation Controls & Actions -->
                 <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
                     <a href="/"
                         class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5">
@@ -157,9 +158,13 @@
                     </button>
                 </div>
             </div>
+        </div>
+    </header>
 
-            <!-- Tab Navigation Bar (shadcn/ui TabsList) -->
-            <div class="mt-3.5 pt-3 border-t border-border overflow-x-auto no-scrollbar">
+    <!-- Sub Navbar -->
+      <!-- Tab Navigation Bar (shadcn/ui TabsList) -->
+    <div class="sticky top-16 z-40 max-w-7xl mx-auto px-4 sm:px-6 mb-4">
+            <div class="border-b border-border overflow-x-auto no-scrollbar py-2">
                 <div class="tab-nav-container">
                     <button type="button" onclick="switchSettingsTab('ai_tab')" id="tab_btn_ai_tab"
                         class="tab-btn active">
@@ -188,11 +193,10 @@
                     </button>
                 </div>
             </div>
-        </div>
-    </header>
+    </div>
 
     <!-- Main Container -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
 
         <!-- ================= TAB 1: AI & CONTENT APIS ================= -->
         <div id="ai_tab" class="tab-pane space-y-6">
