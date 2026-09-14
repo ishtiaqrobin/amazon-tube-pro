@@ -1082,6 +1082,19 @@ def get_thumbnail(keyword):
         
     return "Not Found", 404
 
+@app.route('/video/<keyword>')
+def get_video(keyword):
+    """ভিডিও ফাইল স্ট্রিম/প্লে করার জন্য সার্ভ করে"""
+    k_path = os.path.join(CREATED_FILES_DIR, keyword)
+    if not os.path.exists(k_path):
+        return "Not Found", 404
+    video_files = [f for f in os.listdir(k_path) if f.lower().endswith(('.mp4', '.mkv', '.mov', '.webm'))]
+    if not video_files:
+        return "Video Not Found", 404
+    exact_name = f"{keyword}.mp4"
+    selected_video = exact_name if exact_name in video_files else video_files[0]
+    return send_from_directory(k_path, selected_video)
+
 @app.route('/get_metadata')
 def get_metadata():
     keyword = request.args.get('keyword')

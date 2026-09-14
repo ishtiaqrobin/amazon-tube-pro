@@ -263,6 +263,142 @@
         </footer>
     </div>
 
+    <!-- Video Player Modal (Lightbox Player) -->
+    <div id="videoModal" class="fixed inset-0 bg-black/85 backdrop-blur-md hidden flex items-center justify-center z-[100] p-2 sm:p-6 animate-in fade-in duration-200">
+        <div class="shadcn-card max-w-4xl w-full flex flex-col overflow-hidden shadow-2xl border border-border bg-[#141414] text-white rounded-xl">
+            
+            <!-- Header Bar -->
+            <div class="flex items-center justify-between px-4 py-3 border-b border-border/80 bg-[#1a1a1a]">
+                <div class="flex items-center gap-2.5 min-w-0 pr-4">
+                    <div class="w-7 h-7 rounded-lg bg-primary/20 text-primary flex items-center justify-center shrink-0">
+                        <i data-lucide="film" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 id="videoModalTitle" class="text-xs sm:text-sm font-semibold text-white truncate max-w-md sm:max-w-xl">Video Preview</h3>
+                        <div class="flex items-center gap-2 mt-0.5 text-[10px] text-muted-foreground">
+                            <span id="videoModalKeyword" class="font-mono bg-[#242424] px-1.5 py-0.5 rounded border border-border"></span>
+                            <span id="videoModalMeta"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <a id="videoModalDownloadBtn" href="#" download class="p-1.5 rounded-md hover:bg-[#2e2e2e] text-muted-foreground hover:text-white transition" title="Download Video">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                    </a>
+                    <a id="videoModalNewTabBtn" href="#" target="_blank" class="p-1.5 rounded-md hover:bg-[#2e2e2e] text-muted-foreground hover:text-white transition" title="Open in New Tab">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                    </a>
+                    <button type="button" onclick="closeVideoPlayer()" class="p-1.5 rounded-md hover:bg-[#2e2e2e] text-muted-foreground hover:text-white transition ml-1" title="Close (Esc)">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Video Viewport -->
+            <div id="playerContainer" class="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden group select-none">
+                <video id="mainVideoPlayer" class="w-full h-full object-contain" preload="metadata" playsinline></video>
+
+                <!-- Big Center Play / Pause Indicator (shows on click) -->
+                <div id="centerPlayIndicator" onclick="togglePlayPause()" class="absolute inset-0 flex items-center justify-center pointer-events-auto cursor-pointer">
+                    <div id="centerPlayIcon" class="w-16 h-16 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center text-white opacity-0 transition-opacity duration-200 border border-white/20 shadow-2xl">
+                        <i data-lucide="play" class="w-8 h-8 fill-current ml-1"></i>
+                    </div>
+                </div>
+
+                <!-- Bottom Floating Control Bar -->
+                <div id="playerControlBar" class="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent flex flex-col gap-2 transition-opacity duration-300">
+                    
+                    <!-- Seek / Timeline Progress Bar -->
+                    <div class="relative flex items-center group/timeline cursor-pointer py-1" id="timelineContainer">
+                        <div class="w-full h-1 group-hover/timeline:h-2 bg-white/25 rounded-full relative overflow-hidden transition-all">
+                            <div id="videoBufferBar" class="absolute top-0 bottom-0 left-0 bg-white/30 rounded-full w-0 transition-all"></div>
+                            <div id="videoProgressBar" class="absolute top-0 bottom-0 left-0 bg-primary rounded-full w-0 transition-all"></div>
+                        </div>
+                        <!-- Scrubber knob -->
+                        <div id="videoScrubberKnob" class="absolute w-3.5 h-3.5 bg-white rounded-full shadow-md -translate-x-1/2 scale-0 group-hover/timeline:scale-100 transition-transform pointer-events-none" style="left: 0%;"></div>
+                        <!-- Hover Time Tooltip -->
+                        <div id="timelineTooltip" class="absolute bottom-6 -translate-x-1/2 px-1.5 py-0.5 rounded bg-black/90 text-[10px] text-white font-mono pointer-events-none opacity-0 transition-opacity border border-white/10">00:00</div>
+                    </div>
+
+                    <!-- Controls Row -->
+                    <div class="flex items-center justify-between text-xs text-white">
+                        <div class="flex items-center gap-2 sm:gap-3">
+                            <!-- Play / Pause -->
+                            <button type="button" onclick="togglePlayPause()" class="p-1.5 hover:text-primary transition" title="Play/Pause (Space)" id="btnPlayPause">
+                                <i data-lucide="play" class="w-4 h-4 fill-current" id="iconPlayPause"></i>
+                            </button>
+
+                            <!-- Backward 10s -->
+                            <button type="button" onclick="seekRelative(-10)" class="p-1.5 hover:text-primary transition flex items-center gap-0.5" title="Rewind 10s (Left Arrow / J)">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                <span class="text-[9px] font-mono font-bold">-10s</span>
+                            </button>
+
+                            <!-- Forward 10s -->
+                            <button type="button" onclick="seekRelative(10)" class="p-1.5 hover:text-primary transition flex items-center gap-0.5" title="Forward 10s (Right Arrow / L)">
+                                <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                                <span class="text-[9px] font-mono font-bold">+10s</span>
+                            </button>
+
+                            <!-- Volume & Slider -->
+                            <div class="flex items-center gap-1.5 group/vol">
+                                <button type="button" onclick="toggleMute()" class="p-1.5 hover:text-primary transition" title="Mute/Unmute (M)" id="btnVolume">
+                                    <i data-lucide="volume-2" class="w-4 h-4" id="iconVolume"></i>
+                                </button>
+                                <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="1" class="w-14 sm:w-20 h-1 accent-primary cursor-pointer transition-all">
+                            </div>
+
+                            <!-- Time Display -->
+                            <div class="text-[11px] font-mono text-muted-foreground select-none pl-1">
+                                <span id="timeCurrent" class="text-white font-medium">00:00</span>
+                                <span> / </span>
+                                <span id="timeTotal">00:00</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <!-- Playback Speed Selector -->
+                            <div class="relative">
+                                <button type="button" onclick="toggleSpeedMenu(event)" id="btnSpeed" class="px-2 py-1 rounded bg-[#242424] hover:bg-[#333] border border-border text-[11px] font-mono font-semibold transition" title="Playback Speed">
+                                    1.0x
+                                </button>
+                                <div id="speedMenu" class="hidden absolute bottom-full mb-2 right-0 bg-[#1c1c1c] border border-border rounded-lg shadow-xl p-1 w-20 flex flex-col gap-0.5 text-[11px] z-50">
+                                    <button type="button" onclick="setPlaybackSpeed(0.5)" class="speed-opt px-2 py-1 text-left rounded hover:bg-[#333] transition" data-speed="0.5">0.5x</button>
+                                    <button type="button" onclick="setPlaybackSpeed(0.75)" class="speed-opt px-2 py-1 text-left rounded hover:bg-[#333] transition" data-speed="0.75">0.75x</button>
+                                    <button type="button" onclick="setPlaybackSpeed(1.0)" class="speed-opt px-2 py-1 text-left rounded hover:bg-[#333] transition font-bold text-primary" data-speed="1.0">1.0x</button>
+                                    <button type="button" onclick="setPlaybackSpeed(1.25)" class="speed-opt px-2 py-1 text-left rounded hover:bg-[#333] transition" data-speed="1.25">1.25x</button>
+                                    <button type="button" onclick="setPlaybackSpeed(1.5)" class="speed-opt px-2 py-1 text-left rounded hover:bg-[#333] transition" data-speed="1.5">1.5x</button>
+                                    <button type="button" onclick="setPlaybackSpeed(2.0)" class="speed-opt px-2 py-1 text-left rounded hover:bg-[#333] transition" data-speed="2.0">2.0x</button>
+                                </div>
+                            </div>
+
+                            <!-- Picture-in-Picture -->
+                            <button type="button" onclick="togglePiP()" class="p-1.5 hover:text-primary transition hidden sm:inline-block" title="Picture in Picture">
+                                <i data-lucide="picture-in-picture-2" class="w-4 h-4"></i>
+                            </button>
+
+                            <!-- Fullscreen -->
+                            <button type="button" onclick="toggleFullscreen()" class="p-1.5 hover:text-primary transition" title="Fullscreen (F)" id="btnFullscreen">
+                                <i data-lucide="maximize" class="w-4 h-4" id="iconFullscreen"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Keyboard shortcut tips footer bar -->
+            <div class="px-4 py-2 bg-[#171717] border-t border-border/70 flex flex-wrap items-center justify-between text-[11px] text-muted-foreground gap-2">
+                <div class="flex items-center gap-3">
+                    <span><kbd class="px-1.5 py-0.5 rounded bg-[#242424] border border-border text-[10px] text-foreground font-mono">Space</kbd> Play/Pause</span>
+                    <span><kbd class="px-1.5 py-0.5 rounded bg-[#242424] border border-border text-[10px] text-foreground font-mono">← / →</kbd> ±10s</span>
+                    <span><kbd class="px-1.5 py-0.5 rounded bg-[#242424] border border-border text-[10px] text-foreground font-mono">M</kbd> Mute</span>
+                    <span><kbd class="px-1.5 py-0.5 rounded bg-[#242424] border border-border text-[10px] text-foreground font-mono">F</kbd> Fullscreen</span>
+                </div>
+                <span class="text-[10px] text-muted-foreground font-mono">Amz Tube Pro Player</span>
+            </div>
+        </div>
+    </div>
+
     <!-- YouTube Authentication Modal -->
     <div id="authModal"
         class="fixed inset-0 bg-background/80 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
@@ -911,7 +1047,12 @@
                             <div class="relative w-full lg:w-[280px] aspect-video flex-shrink-0 bg-muted rounded-xl overflow-hidden group border border-border shadow-sm">
                                 <img data-keyword="${v.keyword}" src="/thumbnail/${encodeURIComponent(v.keyword)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" 
                                     onerror="this.src='https://placehold.co/1280x720/27272a/71717a?text=No+Thumbnail'">
-                                <div class="absolute inset-0 bg-background/60 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <div class="absolute inset-0 bg-background/60 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                                     ${v.has_video ? `
+                                     <button onclick="openVideoPlayer(${idx})" class="p-2.5 bg-primary text-primary-foreground hover:scale-110 rounded-full shadow-md transition transform" title="Play Video">
+                                        <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                                     </button>
+                                     ` : ''}
                                      <button onclick="openThumbEditor(${idx})" class="p-2.5 bg-background text-foreground hover:bg-accent rounded-full border border-border shadow-md transition transform" title="Edit in Studio Editor">
                                         <i data-lucide="sparkles" class="w-4 h-4 text-primary"></i>
                                      </button>
@@ -957,6 +1098,10 @@
                                 </div>
 
                                 <div class="flex items-center gap-2 mt-4">
+                                    <button onclick="openVideoPlayer(${idx})" class="shadcn-btn ${v.has_video ? 'shadcn-btn-outline hover:bg-primary hover:text-primary-foreground border-border' : 'opacity-40 cursor-not-allowed border-dashed'} text-xs h-8 px-3 gap-1.5 flex-1 font-medium transition-colors" ${v.has_video ? '' : 'disabled'} title="${v.has_video ? 'Play & Preview Video' : 'Video not generated yet'}">
+                                        <i data-lucide="play" class="w-3.5 h-3.5 ${v.has_video ? 'fill-current text-primary' : ''}"></i>
+                                        <span>Play Video</span>
+                                    </button>
                                     <button onclick="editMetadata(${idx})" class="shadcn-btn shadcn-btn-outline text-xs h-8 px-3 gap-1.5 flex-1">
                                         <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                                         <span>Metadata</span>
@@ -1022,6 +1167,292 @@
 
             if (window.lucide) lucide.createIcons();
         }
+
+        // ==========================================
+        // Advanced Lightbox Video Player Engine
+        // ==========================================
+        let activePlayerIdx = null;
+        const videoModal = document.getElementById('videoModal');
+        const mainVideoPlayer = document.getElementById('mainVideoPlayer');
+        const btnPlayPause = document.getElementById('btnPlayPause');
+        const iconPlayPause = document.getElementById('iconPlayPause');
+        const videoProgressBar = document.getElementById('videoProgressBar');
+        const videoBufferBar = document.getElementById('videoBufferBar');
+        const videoScrubberKnob = document.getElementById('videoScrubberKnob');
+        const timelineContainer = document.getElementById('timelineContainer');
+        const timelineTooltip = document.getElementById('timelineTooltip');
+        const timeCurrent = document.getElementById('timeCurrent');
+        const timeTotal = document.getElementById('timeTotal');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const btnVolume = document.getElementById('btnVolume');
+        const iconVolume = document.getElementById('iconVolume');
+        const btnSpeed = document.getElementById('btnSpeed');
+        const speedMenu = document.getElementById('speedMenu');
+        const centerPlayIndicator = document.getElementById('centerPlayIndicator');
+        const centerPlayIcon = document.getElementById('centerPlayIcon');
+
+        function formatPlayerTime(seconds) {
+            if (isNaN(seconds) || seconds < 0) return "00:00";
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function openVideoPlayer(idx) {
+            const v = videos[idx];
+            if (!v || !v.has_video) return;
+
+            activePlayerIdx = idx;
+            document.getElementById('videoModalTitle').innerText = v.yt_title || v.video_name || v.keyword;
+            document.getElementById('videoModalKeyword').innerText = v.keyword;
+            document.getElementById('videoModalMeta').innerText = `• ${v.duration || '00:00'} • ${v.file_size || '0 MB'}`;
+
+            const videoUrl = `/video/${encodeURIComponent(v.keyword)}`;
+            document.getElementById('videoModalDownloadBtn').href = videoUrl;
+            document.getElementById('videoModalDownloadBtn').download = v.video_name || `${v.keyword}.mp4`;
+            document.getElementById('videoModalNewTabBtn').href = videoUrl;
+
+            mainVideoPlayer.src = videoUrl;
+            mainVideoPlayer.playbackRate = 1.0;
+            btnSpeed.innerText = '1.0x';
+
+            // Reset UI
+            videoProgressBar.style.width = '0%';
+            videoBufferBar.style.width = '0%';
+            videoScrubberKnob.style.left = '0%';
+            timeCurrent.innerText = '00:00';
+            timeTotal.innerText = v.duration || '00:00';
+
+            videoModal.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+
+            mainVideoPlayer.play().then(() => {
+                updatePlayState(true);
+            }).catch(() => {
+                updatePlayState(false);
+            });
+        }
+
+        function closeVideoPlayer() {
+            if (!mainVideoPlayer) return;
+            mainVideoPlayer.pause();
+            mainVideoPlayer.removeAttribute('src');
+            mainVideoPlayer.load();
+            videoModal.classList.add('hidden');
+            speedMenu?.classList.add('hidden');
+            activePlayerIdx = null;
+        }
+
+        function togglePlayPause() {
+            if (!mainVideoPlayer) return;
+            if (mainVideoPlayer.paused || mainVideoPlayer.ended) {
+                mainVideoPlayer.play();
+                updatePlayState(true);
+                showCenterIndicator('play');
+            } else {
+                mainVideoPlayer.pause();
+                updatePlayState(false);
+                showCenterIndicator('pause');
+            }
+        }
+
+        function updatePlayState(isPlaying) {
+            if (iconPlayPause) {
+                iconPlayPause.setAttribute('data-lucide', isPlaying ? 'pause' : 'play');
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function showCenterIndicator(type) {
+            if (!centerPlayIcon) return;
+            centerPlayIcon.innerHTML = `<i data-lucide="${type}" class="w-8 h-8 fill-current ${type === 'play' ? 'ml-1' : ''}"></i>`;
+            if (window.lucide) lucide.createIcons();
+            centerPlayIcon.classList.remove('opacity-0');
+            setTimeout(() => {
+                centerPlayIcon.classList.add('opacity-0');
+            }, 500);
+        }
+
+        function seekRelative(seconds) {
+            if (!mainVideoPlayer) return;
+            mainVideoPlayer.currentTime = Math.max(0, Math.min(mainVideoPlayer.duration || 0, mainVideoPlayer.currentTime + seconds));
+            showCenterIndicator(seconds > 0 ? 'rotate-cw' : 'rotate-ccw');
+        }
+
+        function toggleMute() {
+            if (!mainVideoPlayer) return;
+            mainVideoPlayer.muted = !mainVideoPlayer.muted;
+            updateVolumeUI();
+        }
+
+        function updateVolumeUI() {
+            const isMuted = mainVideoPlayer.muted || mainVideoPlayer.volume === 0;
+            if (iconVolume) {
+                let iconName = 'volume-2';
+                if (isMuted) iconName = 'volume-x';
+                else if (mainVideoPlayer.volume < 0.5) iconName = 'volume-1';
+                iconVolume.setAttribute('data-lucide', iconName);
+                if (window.lucide) lucide.createIcons();
+            }
+            if (volumeSlider) {
+                volumeSlider.value = isMuted ? 0 : mainVideoPlayer.volume;
+            }
+        }
+
+        function toggleSpeedMenu(e) {
+            if (e) e.stopPropagation();
+            speedMenu.classList.toggle('hidden');
+        }
+
+        function setPlaybackSpeed(speed) {
+            if (!mainVideoPlayer) return;
+            mainVideoPlayer.playbackRate = speed;
+            btnSpeed.innerText = speed + 'x';
+            document.querySelectorAll('.speed-opt').forEach(b => {
+                const isSel = parseFloat(b.dataset.speed) === speed;
+                b.classList.toggle('text-primary', isSel);
+                b.classList.toggle('font-bold', isSel);
+            });
+            speedMenu.classList.add('hidden');
+        }
+
+        async function togglePiP() {
+            if (!mainVideoPlayer) return;
+            try {
+                if (document.pictureInPictureElement) {
+                    await document.exitPictureInPicture();
+                } else if (document.pictureInPictureEnabled) {
+                    await mainVideoPlayer.requestPictureInPicture();
+                }
+            } catch (err) {
+                console.error("PiP failed", err);
+            }
+        }
+
+        function toggleFullscreen() {
+            const container = document.getElementById('playerContainer');
+            if (!container) return;
+            if (!document.fullscreenElement) {
+                container.requestFullscreen().catch(err => console.error(err));
+            } else {
+                document.exitFullscreen().catch(err => console.error(err));
+            }
+        }
+
+        // Event Listeners for Video Player
+        if (mainVideoPlayer) {
+            mainVideoPlayer.addEventListener('timeupdate', () => {
+                const current = mainVideoPlayer.currentTime;
+                const duration = mainVideoPlayer.duration || 0;
+                timeCurrent.innerText = formatPlayerTime(current);
+                if (duration > 0) {
+                    timeTotal.innerText = formatPlayerTime(duration);
+                    const pct = (current / duration) * 100;
+                    videoProgressBar.style.width = pct + '%';
+                    videoScrubberKnob.style.left = pct + '%';
+                }
+
+                // Buffer update
+                if (mainVideoPlayer.buffered.length > 0 && duration > 0) {
+                    const bufferedEnd = mainVideoPlayer.buffered.end(mainVideoPlayer.buffered.length - 1);
+                    videoBufferBar.style.width = ((bufferedEnd / duration) * 100) + '%';
+                }
+            });
+
+            mainVideoPlayer.addEventListener('play', () => updatePlayState(true));
+            mainVideoPlayer.addEventListener('pause', () => updatePlayState(false));
+            mainVideoPlayer.addEventListener('ended', () => {
+                updatePlayState(false);
+                videoProgressBar.style.width = '100%';
+            });
+
+            // Timeline Seeking
+            let isSeeking = false;
+            function seekFromEvent(e) {
+                const rect = timelineContainer.getBoundingClientRect();
+                const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                if (mainVideoPlayer.duration) {
+                    mainVideoPlayer.currentTime = pos * mainVideoPlayer.duration;
+                }
+            }
+
+            timelineContainer.addEventListener('mousedown', (e) => {
+                isSeeking = true;
+                seekFromEvent(e);
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (isSeeking) {
+                    seekFromEvent(e);
+                }
+                // Update hover tooltip when over timelineContainer
+                if (timelineContainer && timelineContainer.matches(':hover') && mainVideoPlayer.duration) {
+                    const rect = timelineContainer.getBoundingClientRect();
+                    const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                    timelineTooltip.style.left = (pos * 100) + '%';
+                    timelineTooltip.innerText = formatPlayerTime(pos * mainVideoPlayer.duration);
+                    timelineTooltip.classList.remove('opacity-0');
+                } else if (timelineTooltip) {
+                    timelineTooltip.classList.add('opacity-0');
+                }
+            });
+
+            window.addEventListener('mouseup', () => {
+                isSeeking = false;
+            });
+
+            // Volume Slider
+            volumeSlider.addEventListener('input', (e) => {
+                mainVideoPlayer.volume = parseFloat(e.target.value);
+                mainVideoPlayer.muted = false;
+                updateVolumeUI();
+            });
+        }
+
+        // Close Speed dropdown on outside click
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#btnSpeed') && !e.target.closest('#speedMenu')) {
+                speedMenu?.classList.add('hidden');
+            }
+        });
+
+        // Global Keyboard Hotkeys for Player
+        window.addEventListener('keydown', (e) => {
+            if (!videoModal || videoModal.classList.contains('hidden')) return;
+
+            // Don't trigger if user is typing in an input/textarea
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+            if (e.key === 'Escape') {
+                closeVideoPlayer();
+            } else if (e.key === ' ' || e.key === 'k') {
+                e.preventDefault();
+                togglePlayPause();
+            } else if (e.key === 'ArrowLeft' || e.key === 'j') {
+                e.preventDefault();
+                seekRelative(-10);
+            } else if (e.key === 'ArrowRight' || e.key === 'l') {
+                e.preventDefault();
+                seekRelative(10);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (mainVideoPlayer) {
+                    mainVideoPlayer.volume = Math.min(1, mainVideoPlayer.volume + 0.1);
+                    mainVideoPlayer.muted = false;
+                    updateVolumeUI();
+                }
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (mainVideoPlayer) {
+                    mainVideoPlayer.volume = Math.max(0, mainVideoPlayer.volume - 0.1);
+                    updateVolumeUI();
+                }
+            } else if (e.key === 'm' || e.key === 'M') {
+                toggleMute();
+            } else if (e.key === 'f' || e.key === 'F') {
+                toggleFullscreen();
+            }
+        });
 
         async function saveTitle(idx) {
             const v = videos[idx];
