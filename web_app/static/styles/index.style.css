@@ -40,34 +40,34 @@
 }
 
 .dark {
-    /* Dark Theme (Pure Deep Zinc Black & Crisp Off-White) */
-    --background: 240 10% 3.9%;          /* #09090b */
-    --foreground: 0 0% 98%;              /* #fafafa */
+    /* Matte Charcoal / Material You Dark Theme (Matches user reference screenshot) */
+    --background: 240 2% 23%;            /* #38383a - Matte warm charcoal canvas */
+    --foreground: 0 0% 96%;              /* #f5f5f7 - Crisp primary text */
 
-    --card: 240 10% 3.9%;                /* #09090b */
-    --card-foreground: 0 0% 98%;         /* #fafafa */
+    --card: 240 3% 13.5%;                /* #212123 - Deep charcoal widget/card surface */
+    --card-foreground: 0 0% 96%;         /* #f5f5f7 */
 
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
+    --popover: 240 3% 13.5%;             /* #212123 */
+    --popover-foreground: 0 0% 96%;
 
-    --primary: 0 0% 98%;                 /* #fafafa */
-    --primary-foreground: 240 5.9% 10%;  /* #18181b */
+    --primary: 0 0% 96%;                 /* #f5f5f7 - Crisp high-contrast primary */
+    --primary-foreground: 240 3% 13.5%;  /* #212123 */
 
-    --secondary: 240 3.7% 15.9%;         /* #27272a */
+    --secondary: 240 2% 35%;             /* #545458 - Sleek pill buttons & badges */
     --secondary-foreground: 0 0% 98%;
 
-    --muted: 240 3.7% 15.9%;             /* #27272a */
-    --muted-foreground: 240 5% 64.9%;    /* #a1a1aa */
+    --muted: 240 3% 17.5%;               /* #2a2a2d - Inner control & tile background */
+    --muted-foreground: 240 3% 68%;      /* #a8a8af - Soft readable muted text */
 
-    --accent: 240 3.7% 15.9%;            /* #27272a */
+    --accent: 240 2% 30%;                /* #4a4a4e - Hover states & chips */
     --accent-foreground: 0 0% 98%;
 
-    --destructive: 0 62.8% 30.6%;        /* #7f1d1d */
+    --destructive: 0 84.2% 60.2%;        /* #ef4444 */
     --destructive-foreground: 0 0% 98%;
 
-    --border: 240 3.7% 15.9%;            /* #27272a */
-    --input: 240 3.7% 15.9%;             /* #27272a */
-    --ring: 240 4.9% 83.9%;              /* #d4d4d8 */
+    --border: 240 3% 19%;                /* #2f2f33 - Soft, seamless borders */
+    --input: 240 3% 22%;                 /* #353539 - Form control borders */
+    --ring: 240 2% 65%;                  /* #a4a4aa */
 }
 
 /* ==========================================================================
@@ -371,10 +371,86 @@ select option:checked {
     background-color: hsl(var(--primary-foreground));
 }
 
+/* Dark Mode Component Enhancements */
+.dark .shadcn-card {
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35);
+}
+
+/* Inner control boxes (like the toggle boxes in the settings grid) */
+.dark .shadcn-card .bg-card {
+    background-color: hsl(var(--muted));
+    border-color: hsl(var(--border));
+}
+
+.dark .shadcn-card .bg-card:hover {
+    border-color: hsl(var(--input));
+}
+
+.dark .shadcn-input,
+.dark .shadcn-textarea {
+    background-color: hsl(240 3% 16% / 0.85);
+    border-color: hsl(var(--input));
+    color: hsl(var(--foreground));
+}
+
+.dark .shadcn-input:focus,
+.dark .shadcn-textarea:focus {
+    background-color: hsl(240 3% 16%);
+    border-color: hsl(var(--ring));
+}
+
+.dark select,
+.dark .shadcn-select {
+    background-color: hsl(240 3% 16% / 0.85);
+    border-color: hsl(var(--input));
+    color: hsl(var(--foreground));
+}
+
+.dark select:hover,
+.dark .shadcn-select:hover {
+    background-color: hsl(240 3% 20%);
+    border-color: hsl(var(--ring));
+}
+
+.dark .shadcn-switch {
+    background-color: hsl(240 2% 30%);
+}
+
+.dark .shadcn-switch .slider:before {
+    background-color: hsl(var(--foreground));
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.dark .shadcn-switch input:checked + .slider {
+    background-color: hsl(var(--primary));
+}
+
+.dark .shadcn-switch input:checked + .slider:before {
+    background-color: hsl(var(--primary-foreground));
+}
+
+.dark .shadcn-btn-outline {
+    background-color: hsl(var(--muted));
+    border-color: hsl(var(--border));
+    color: hsl(var(--foreground));
+}
+
+.dark .shadcn-btn-outline:hover {
+    background-color: hsl(var(--accent));
+    color: hsl(var(--foreground));
+    border-color: hsl(var(--input));
+}
+
+.dark .shadcn-badge-secondary {
+    background-color: hsl(var(--secondary));
+    color: hsl(var(--secondary-foreground));
+    border: 1px solid hsl(var(--border));
+}
+
 /* Terminal / Console Window */
 .shadcn-terminal {
-    background-color: #09090b;
-    border: 1px solid #27272a;
+    background-color: #19191b;
+    border: 1px solid hsl(var(--border));
     border-radius: var(--radius);
     color: #e4e4e7;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -383,8 +459,8 @@ select option:checked {
 }
 
 .shadcn-terminal-header {
-    background-color: #121215;
-    border-bottom: 1px solid #27272a;
+    background-color: #212123;
+    border-bottom: 1px solid hsl(var(--border));
     padding: 0.5rem 0.75rem;
     display: flex;
     align-items: center;
