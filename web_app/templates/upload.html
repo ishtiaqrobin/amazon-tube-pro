@@ -1098,8 +1098,8 @@
                                 </div>
 
                                 <div class="flex items-center gap-2 mt-4">
-                                    <button onclick="openVideoPlayer(${idx})" class="shadcn-btn ${v.has_video ? 'shadcn-btn-outline hover:bg-primary hover:text-primary-foreground border-border' : 'opacity-40 cursor-not-allowed border-dashed'} text-xs h-8 px-3 gap-1.5 flex-1 font-medium transition-colors" ${v.has_video ? '' : 'disabled'} title="${v.has_video ? 'Play & Preview Video' : 'Video not generated yet'}">
-                                        <i data-lucide="play" class="w-3.5 h-3.5 ${v.has_video ? 'fill-current text-primary' : ''}"></i>
+                                    <button onclick="openVideoPlayer(${idx})" class="shadcn-btn ${v.has_video ? 'shadcn-btn-outline hover:bg-primary hover:text-primary-foreground' : 'opacity-40 cursor-not-allowed border-dashed'} text-xs h-8 px-3 gap-1.5 flex-1 font-medium transition-colors" ${v.has_video ? '' : 'disabled'} title="${v.has_video ? 'Play & Preview Video' : 'Video not generated yet'}">
+                                        <i data-lucide="play" class="w-3.5 h-3.5 ${v.has_video ? '' : ''}"></i>
                                         <span>Play Video</span>
                                     </button>
                                     <button onclick="editMetadata(${idx})" class="shadcn-btn shadcn-btn-outline text-xs h-8 px-3 gap-1.5 flex-1">
