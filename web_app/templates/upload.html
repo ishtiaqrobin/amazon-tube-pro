@@ -1052,7 +1052,7 @@
                                     onerror="this.src='https://placehold.co/1280x720/27272a/71717a?text=No+Thumbnail'">
                                 <div class="absolute inset-0 bg-background/60 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                                      ${v.has_video ? `
-                                     <button onclick="openVideoPlayer(${idx})" class="p-2.5 bg-primary text-primary-foreground hover:scale-110 rounded-full shadow-md transition transform" title="Play Video">
+                                     <button onclick="openVideoPlayer(${idx})" class="p-2.5 bg-primary hover:bg-primary/80 text-primary-foreground rounded-full border border-primary shadow-md transition transform" title="Play Video">
                                         <i data-lucide="play" class="w-4 h-4 fill-current"></i>
                                      </button>
                                      ` : ''}

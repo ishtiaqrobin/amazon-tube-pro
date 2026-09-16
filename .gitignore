@@ -52,6 +52,14 @@ web_app/.activated
 *.pfx
 
 # ==========================================
+# Avatars folder
+# ==========================================
+app_files/avatars/reference/
+app_files/avatars_new/
+app_files/generated/
+app_files/logo/
+
+# ==========================================
 # Generated Files & Media Outputs
 # ==========================================
 files_created/*
