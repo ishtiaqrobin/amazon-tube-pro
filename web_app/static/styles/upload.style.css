@@ -760,9 +760,9 @@ input:checked + .slider:before {
     transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease, box-shadow 0.25s ease;
 }
 
-#scrollToTopBtn:hover {
+/* #scrollToTopBtn:hover {
     box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.25), 0 6px 12px -3px rgba(0, 0, 0, 0.15);
-}
+} */
 
 .dark #scrollToTopBtn {
     background-color: #fafafa;
@@ -770,10 +770,10 @@ input:checked + .slider:before {
     border-color: rgba(255, 255, 255, 0.2);
 }
 
-.dark #scrollToTopBtn:hover {
+/* .dark #scrollToTopBtn:hover {
     background-color: #ffffff;
     box-shadow: 0 10px 25px -4px rgba(255, 255, 255, 0.15), 0 6px 14px -3px rgba(0, 0, 0, 0.6);
-}
+} */
 
 
 
