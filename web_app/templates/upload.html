@@ -306,12 +306,18 @@
         <footer class="border-t border-border mt-12 py-6 text-center text-xs text-muted-foreground">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
                 <p>&copy; <span id="currentYear"></span> Amazon Tube Pro. All rights reserved.</p>
-                <p class="flex items-center gap-1">
-                    Powered by <span class="font-medium text-foreground">Ez Nova</span>
-                </p>
-            </div>
+                    <p class="flex items-center gap-1">
+                        Powered by <span class="font-medium text-foreground">Ez Nova</span>
+                    </p>
+                </div>
         </footer>
     </div>
+
+    <!-- Floating "Top to Up" Button -->
+    <button id="scrollToTopBtn" onclick="scrollToTop()"
+        class="fixed bottom-6 right-6 sm:bottom-12 sm:right-12 z-40 p-2.5 sm:px-3 sm:py-3 rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl hover:bg-primary/90 transition-all duration-300 flex items-center gap-1.5 opacity-0 pointer-events-none translate-y-4 group border border-primary/20 backdrop-blur-sm cursor-pointer select-none">
+        <i data-lucide="arrow-up" class="w-5 h-5 transition-transform group-hover:-translate-y-0.5"></i>
+    </button>
 
     <!-- Video Player Modal (Lightbox Player) -->
     <div id="videoModal" class="fixed inset-0 bg-black/65 dark:bg-black/85 backdrop-blur-sm hidden flex items-center justify-center z-[100] p-2 sm:p-6 animate-in fade-in duration-200">
@@ -2675,6 +2681,13 @@
             }
         });
 
+        function scrollToTop() {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        }
+
         function closeModal() { document.getElementById('modal').classList.add('hidden'); }
         window.onload = () => {
             applyTheme();
@@ -2688,12 +2701,15 @@
 
             if (window.lucide) lucide.createIcons();
 
-            // Navbar scroll effect
+            // Navbar & Scroll to Top Button scroll effect
             const navbar = document.getElementById('navbar');
             const navbarInner = document.getElementById('navbar_inner');
-            if (navbar && navbarInner) {
-                window.addEventListener('scroll', () => {
-                    if (window.scrollY > 20) {
+            const scrollToTopBtn = document.getElementById('scrollToTopBtn');
+
+            window.addEventListener('scroll', () => {
+                const scrollY = window.scrollY;
+                if (navbar && navbarInner) {
+                    if (scrollY > 20) {
                         navbar.classList.add('navbar-scrolled');
                         navbarInner.classList.remove('py-4');
                         navbarInner.classList.add('py-2');
@@ -2702,8 +2718,18 @@
                         navbarInner.classList.remove('py-2');
                         navbarInner.classList.add('py-4');
                     }
-                });
-            }
+                }
+
+                if (scrollToTopBtn) {
+                    if (scrollY > 250) {
+                        scrollToTopBtn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+                        scrollToTopBtn.classList.add('opacity-100', 'pointer-events-auto', 'translate-y-0');
+                    } else {
+                        scrollToTopBtn.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+                        scrollToTopBtn.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
+                    }
+                }
+            }, { passive: true });
         };
     </script>
 </body>
