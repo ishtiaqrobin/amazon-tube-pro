@@ -188,6 +188,56 @@
 
         <!-- Main Content Container -->
         <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex-1">
+            <!-- Selection & Bulk Action Toolbar -->
+            <div id="selectionBar" class="hidden mb-4 p-3 shadcn-card flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border border-border shadow-sm rounded-xl">
+                <!-- Left: Master Checkbox + Quick Filter Buttons -->
+                <div class="flex flex-wrap items-center gap-3">
+                    <label class="flex items-center gap-2 cursor-pointer select-none py-1 px-1.5 rounded-md hover:bg-secondary/70 transition-colors">
+                        <input type="checkbox" id="markAllCheckbox" onchange="toggleMarkAll(this.checked)" class="video-item-checkbox">
+                        <span class="text-xs font-semibold text-foreground">Mark All</span>
+                    </label>
+
+                    <span id="selectedCountBadge" class="text-xs font-medium text-muted-foreground px-2 py-0.5 rounded-md bg-secondary border border-border">
+                        0 of 0 selected
+                    </span>
+
+                    <div class="h-4 w-px bg-border hidden sm:block"></div>
+
+                    <!-- Quick filters -->
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-[10px] uppercase font-semibold text-muted-foreground mr-1 hidden md:inline">Select:</span>
+                        <button type="button" onclick="markAllByStatus('all')" class="px-2 py-1 text-[11px] font-medium rounded-md bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-border transition-colors">
+                            All
+                        </button>
+                        <button type="button" onclick="markAllByStatus('pending')" class="px-2 py-1 text-[11px] font-medium rounded-md bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-border transition-colors">
+                            Pending
+                        </button>
+                        <button type="button" onclick="markAllByStatus('uploaded')" class="px-2 py-1 text-[11px] font-medium rounded-md bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-border transition-colors">
+                            Uploaded
+                        </button>
+                        <button type="button" onclick="clearAllMarks()" class="px-2 py-1 text-[11px] font-medium rounded-md bg-destructive/10 hover:bg-destructive/15 text-destructive/90 hover:text-destructive border border-destructive/15 transition-colors">
+                            Clear
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right: Bulk Actions on Selected -->
+                <div class="flex items-center gap-2 self-end sm:self-auto">
+                    <button id="bulkDeleteSelectedBtn" onclick="bulkDeleteSelected()" disabled
+                        class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 text-xs h-8 px-3 gap-1.5 opacity-40 cursor-not-allowed transition-all"
+                        title="Delete selected video files">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Delete Selected</span>
+                    </button>
+                    <button id="bulkUploadSelectedBtn" onclick="bulkUploadSelected()" disabled
+                        class="shadcn-btn shadcn-btn-primary text-xs h-8 px-4 gap-1.5 opacity-40 cursor-not-allowed transition-all"
+                        title="Upload selected videos to YouTube">
+                        <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+                        <span>Upload Selected</span>
+                    </button>
+                </div>
+            </div>
+
             <div id="videoList" class="space-y-4">
                 <div class="shadcn-card p-12 text-center text-muted-foreground flex flex-col items-center justify-center gap-3">
                     <div class="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mb-1"></div>
@@ -241,10 +291,10 @@
                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                             <span>Delete Uploaded</span>
                         </button>
-                        <button onclick="uploadAll()"
+                        <button id="bottomBulkUploadBtn" onclick="uploadAll()"
                             class="shadcn-btn shadcn-btn-primary text-xs h-9 px-6 gap-1.5 shadow-sm">
                             <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
-                            <span>Start Bulk Upload</span>
+                            <span id="bottomUploadBtnText">Start Bulk Upload</span>
                         </button>
                     </div>
                 </div>
@@ -895,6 +945,8 @@
         let videos = [];
         let playlists = [];
         let uploadedKeywords = new Set();
+        let selectedVideoIndices = new Set();
+        let lastClickedIndex = null;
         let bgImages = [];
         let selectedBgFile = null;
 
@@ -1009,18 +1061,210 @@
             }
         }
 
+        // ==========================================
+        // Bulk Selection & Mark Management Engine
+        // ==========================================
+        function onVideoCheckboxChange(idx, event) {
+            const isChecked = event.target.checked;
+
+            // Handle Shift+Click range selection (Multiple Mark)
+            if (event.shiftKey && lastClickedIndex !== null && lastClickedIndex !== idx) {
+                const start = Math.min(lastClickedIndex, idx);
+                const end = Math.max(lastClickedIndex, idx);
+                for (let i = start; i <= end; i++) {
+                    if (isChecked) {
+                        selectedVideoIndices.add(i);
+                    } else {
+                        selectedVideoIndices.delete(i);
+                    }
+                }
+            } else {
+                if (isChecked) {
+                    selectedVideoIndices.add(idx);
+                } else {
+                    selectedVideoIndices.delete(idx);
+                }
+            }
+
+            lastClickedIndex = idx;
+            updateSelectionUI();
+        }
+
+        function toggleMarkAll(checked) {
+            if (checked) {
+                videos.forEach((_, idx) => selectedVideoIndices.add(idx));
+            } else {
+                selectedVideoIndices.clear();
+            }
+            updateSelectionUI();
+        }
+
+        function markAllByStatus(filter) {
+            selectedVideoIndices.clear();
+            videos.forEach((v, idx) => {
+                if (filter === 'all') {
+                    selectedVideoIndices.add(idx);
+                } else if (filter === 'pending' && !v.is_uploaded) {
+                    selectedVideoIndices.add(idx);
+                } else if (filter === 'uploaded' && v.is_uploaded) {
+                    selectedVideoIndices.add(idx);
+                }
+            });
+            updateSelectionUI();
+        }
+
+        function clearAllMarks() {
+            selectedVideoIndices.clear();
+            updateSelectionUI();
+        }
+
+        function updateSelectionUI() {
+            const count = selectedVideoIndices.size;
+            const total = videos.length;
+
+            // 1. Update counter badge
+            const badge = document.getElementById('selectedCountBadge');
+            if (badge) {
+                badge.innerText = `${count} of ${total} selected`;
+                if (count > 0) {
+                    badge.classList.remove('text-muted-foreground', 'bg-secondary');
+                    badge.classList.add('text-primary', 'bg-primary/10', 'border-primary/20', 'font-semibold');
+                } else {
+                    badge.classList.add('text-muted-foreground', 'bg-secondary');
+                    badge.classList.remove('text-primary', 'bg-primary/10', 'border-primary/20', 'font-semibold');
+                }
+            }
+
+            // 2. Update master Mark All checkbox state (including indeterminate)
+            const markAll = document.getElementById('markAllCheckbox');
+            if (markAll) {
+                markAll.checked = (total > 0 && count === total);
+                markAll.indeterminate = (count > 0 && count < total);
+            }
+
+            // 3. Update Bulk Action Buttons (Delete Selected & Upload Selected)
+            const delBtn = document.getElementById('bulkDeleteSelectedBtn');
+            const upBtn = document.getElementById('bulkUploadSelectedBtn');
+            if (delBtn) {
+                delBtn.disabled = (count === 0);
+                if (count > 0) {
+                    delBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+                } else {
+                    delBtn.classList.add('opacity-40', 'cursor-not-allowed');
+                }
+            }
+            if (upBtn) {
+                upBtn.disabled = (count === 0);
+                if (count > 0) {
+                    upBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+                } else {
+                    upBtn.classList.add('opacity-40', 'cursor-not-allowed');
+                }
+            }
+
+            // 4. Update bottom Bulk Upload Button text
+            const bottomText = document.getElementById('bottomUploadBtnText');
+            if (bottomText) {
+                if (count > 0) {
+                    bottomText.innerText = `Upload Selected (${count})`;
+                } else {
+                    bottomText.innerText = `Start Bulk Upload`;
+                }
+            }
+
+            // 5. Update individual card styling and checkboxes
+            for (let i = 0; i < total; i++) {
+                const card = document.getElementById(`card_${i}`);
+                const chk = document.getElementById(`chk_video_${i}`);
+                const isMarked = selectedVideoIndices.has(i);
+
+                if (chk) chk.checked = isMarked;
+                if (card) {
+                    card.classList.toggle('video-card-marked', isMarked);
+                }
+            }
+        }
+
+        async function bulkDeleteSelected() {
+            const indices = Array.from(selectedVideoIndices).filter(idx => videos[idx]);
+            if (indices.length === 0) {
+                showModal("No Selection", "Please mark at least one video to delete.", "warning");
+                return;
+            }
+
+            showModal(
+                "Confirm Bulk Delete",
+                `Are you sure you want to delete all files for ${indices.length} marked video(s)? This action cannot be undone.`,
+                "warning",
+                () => {
+                    actualBulkDelete(indices);
+                }
+            );
+        }
+
+        async function actualBulkDelete(indices) {
+            closeModal();
+            let count = 0;
+            showModal("Deleting...", `Deleting marked folders (0/${indices.length})...`, "loading");
+
+            try {
+                for (let i = 0; i < indices.length; i++) {
+                    const idx = indices[i];
+                    const v = videos[idx];
+                    if (!v) continue;
+
+                    const modalMsg = document.getElementById('modalMsg');
+                    if (modalMsg) {
+                        modalMsg.innerText = `Deleting (${i + 1}/${indices.length}): ${v.keyword}...`;
+                    }
+
+                    const resp = await fetch('/delete_folder', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ keyword: v.keyword })
+                    });
+                    const res = await resp.json();
+                    if (res.success) {
+                        const card = document.getElementById(`card_${idx}`);
+                        const delBtn = document.getElementById(`delete_btn_${idx}`);
+                        if (card) card.classList.add('opacity-30', 'pointer-events-none');
+                        if (delBtn) delBtn.innerHTML = "Deleted";
+                        selectedVideoIndices.delete(idx);
+                        count++;
+                    }
+                }
+
+                showModal("Cleanup Complete", `Deleted files for ${count} marked video(s).`, "success");
+                setTimeout(async () => {
+                    closeModal();
+                    await loadVideos();
+                }, 1500);
+            } catch (err) {
+                console.error("Bulk Delete Error:", err);
+                showModal("Delete Error", "An error occurred during bulk deletion.", "error");
+            }
+        }
+
         async function loadVideos() {
             const resp = await fetch('/list_videos');
             videos = await resp.json();
             const list = document.getElementById('videoList');
+            const selBar = document.getElementById('selectionBar');
+
+            // Prune selection state for deleted / out of bounds indices
+            selectedVideoIndices = new Set(Array.from(selectedVideoIndices).filter(idx => idx < videos.length));
+            lastClickedIndex = null;
 
             if (videos.length === 0) {
                 list.innerHTML = '<div class="shadcn-card p-12 text-center text-muted-foreground text-xs font-medium">No generated videos found.</div>';
+                if (selBar) selBar.classList.add('hidden');
+                document.getElementById('bulkControls').classList.add('hidden');
                 return;
             }
 
             list.innerHTML = '';
             list.className = 'space-y-4';
+            if (selBar) selBar.classList.remove('hidden');
             document.getElementById('bulkControls').classList.remove('hidden');
 
             videos.forEach((v, idx) => {
@@ -1029,9 +1273,14 @@
                 card.className = `shadcn-card p-5 border-l-4 ${v.has_video && v.has_metadata ? 'border-l-emerald-500' : 'border-l-destructive'} hover:shadow-md transition-all duration-200`;
                 card.innerHTML = `
                     <div class="flex flex-col gap-4">
-                        <!-- Top Header: Status Badges & Keyword -->
+                        <!-- Top Header: Selection Checkbox, Badges & Keyword -->
                         <div class="flex items-center justify-between border-b border-border pb-3">
-                            <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <label class="flex items-center gap-2 cursor-pointer select-none group/chk py-1 px-1.5 rounded-md hover:bg-secondary/70 transition-colors" onclick="event.stopPropagation()">
+                                    <input type="checkbox" id="chk_video_${idx}" class="video-item-checkbox" data-index="${idx}" onchange="onVideoCheckboxChange(${idx}, event)">
+                                    <span class="text-xs font-bold text-foreground group-hover/chk:text-primary transition-colors">#${idx + 1}</span>
+                                </label>
+                                <div class="h-3.5 w-px bg-border"></div>
                                 <span class="badge ${v.has_video ? 'badge-ok' : 'badge-error'} gap-1.5">
                                     <span class="status-dot ${v.has_video ? 'bg-ok' : 'bg-error'}"></span> Video
                                 </span>
@@ -1172,6 +1421,7 @@
                 initShadcnSelect(document.getElementById(`privacy_${idx}`), { searchable: false });
             });
 
+            updateSelectionUI();
             if (window.lucide) lucide.createIcons();
         }
 
@@ -2025,7 +2275,22 @@
             }
         }
 
-        async function uploadAll() {
+        async function uploadAll(targetIndices = null) {
+            // Determine which videos to upload
+            let listToUpload = [];
+            if (Array.isArray(targetIndices) && targetIndices.length > 0) {
+                listToUpload = targetIndices.filter(idx => videos[idx]);
+            } else if (selectedVideoIndices.size > 0) {
+                listToUpload = Array.from(selectedVideoIndices).filter(idx => videos[idx]).sort((a, b) => a - b);
+            } else {
+                listToUpload = videos.map((_, i) => i);
+            }
+
+            if (listToUpload.length === 0) {
+                showModal("No Videos", "No videos available to upload.", "warning");
+                return;
+            }
+
             const globalPrivacy = document.getElementById('globalPrivacy').value;
             const globalPl = document.getElementById('globalPlaylist').value;
             const globalScheduleInput = document.getElementById('globalSchedule').value;
@@ -2034,10 +2299,10 @@
 
             showModal("Bulk Upload", "Starting process...", "loading");
             let success = 0;
-            let total = videos.length;
+            let total = listToUpload.length;
 
             // Pre-calculate schedules if using global scheduled mode
-            let calculatedSchedules = [];
+            let calculatedSchedules = {};
             if (globalPrivacy === 'scheduled' && globalScheduleInput && globalEndTimeInput) {
                 const globalStart = new Date(globalScheduleInput);
                 const globalEnd = new Date(globalEndTimeInput);
@@ -2047,10 +2312,11 @@
 
                 while (vidsProcessed < total) {
                     let vidsForToday = [];
-                    for (let i = 0; i < total; i++) {
+                    for (let step = 0; step < total; step++) {
+                        const i = listToUpload[step];
                         if (calculatedSchedules[i] !== undefined) continue;
 
-                        const indPriv = document.getElementById(`privacy_${i}`).value;
+                        const indPriv = document.getElementById(`privacy_${i}`)?.value || 'bulk';
                         if (indPriv === 'bulk' || indPriv === 'scheduled') {
                             vidsForToday.push(i);
                             if (vidsForToday.length === vidsPerDay) break;
@@ -2061,12 +2327,9 @@
                     }
 
                     if (vidsForToday.length > 0) {
-                        // Current day's start is scheduleCursor
-                        // Current day's end must have same time as globalEnd
                         let currentDayEnd = new Date(scheduleCursor);
                         currentDayEnd.setHours(globalEnd.getHours(), globalEnd.getMinutes(), 0, 0);
 
-                        // Handle potential day-wrap (e.g. 11 PM to 2 AM)
                         if (currentDayEnd <= scheduleCursor) {
                             currentDayEnd.setDate(currentDayEnd.getDate() + 1);
                         }
@@ -2082,7 +2345,6 @@
 
                         vidsProcessed += vidsForToday.length;
 
-                        // Move cursor to next day same as globalStart
                         let nextDayStart = new Date(scheduleCursor);
                         nextDayStart.setDate(nextDayStart.getDate() + 1);
                         nextDayStart.setHours(globalStart.getHours(), globalStart.getMinutes(), 0, 0);
@@ -2093,14 +2355,17 @@
                 }
             }
 
-            for (let i = 0; i < total; i++) {
+            for (let step = 0; step < total; step++) {
+                const i = listToUpload[step];
                 const v = videos[i];
-                let privacy = document.getElementById(`privacy_${i}`).value;
-                let pl = document.getElementById(`playlist_${i}`).value;
-                let schedule = document.getElementById(`schedule_${i}`).value;
+                if (!v) continue;
+
+                let privacy = document.getElementById(`privacy_${i}`)?.value || 'bulk';
+                let pl = document.getElementById(`playlist_${i}`)?.value || 'none';
+                let schedule = document.getElementById(`schedule_${i}`)?.value;
                 const statusEl = document.getElementById(`status_${i}`);
 
-                showModal("Bulk Upload", `Uploading (${i + 1}/${total}): ${v.yt_title}`, "loading");
+                showModal("Bulk Upload", `Uploading (${step + 1}/${total}): ${v.yt_title}`, "loading");
 
                 // Priority logic
                 if (privacy === 'bulk') privacy = globalPrivacy;
@@ -2119,21 +2384,23 @@
                 let isoDate = null;
                 if (privacy === 'scheduled') {
                     if (!schedule) {
-                        statusEl.innerText = "No Date";
+                        if (statusEl) statusEl.innerText = "No Date";
                         continue;
                     }
-                    try { isoDate = new Date(schedule).toISOString(); } catch (e) { statusEl.innerText = "Date Error"; continue; }
+                    try { isoDate = new Date(schedule).toISOString(); } catch (e) { if (statusEl) statusEl.innerText = "Date Error"; continue; }
                 }
 
                 const pubBtn = document.getElementById(`publish_btn_${i}`);
-                pubBtn.innerHTML = `
-                    <div class="flex items-center gap-1.5">
-                        <div class="w-3.5 h-3.5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin"></div>
-                        <span>Uploading...</span>
-                    </div>
-                `;
-                pubBtn.disabled = true;
-                pubBtn.classList.add('opacity-60', 'cursor-not-allowed');
+                if (pubBtn) {
+                    pubBtn.innerHTML = `
+                        <div class="flex items-center gap-1.5">
+                            <div class="w-3.5 h-3.5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin"></div>
+                            <span>Uploading...</span>
+                        </div>
+                    `;
+                    pubBtn.disabled = true;
+                    pubBtn.classList.add('opacity-60', 'cursor-not-allowed');
+                }
 
                 // Set up polling for progress
                 const progressInterval = setInterval(async () => {
@@ -2141,16 +2408,17 @@
                         const progressResp = await fetch(`/upload_progress/${encodeURIComponent(v.keyword)}`);
                         const progressData = await progressResp.json();
                         if (progressData.progress > 0 && progressData.progress < 100) {
-                            pubBtn.innerHTML = `
-                                <div class="flex items-center gap-1.5">
-                                    <div class="w-3.5 h-3.5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin"></div>
-                                    <span>${progressData.progress}%...</span>
-                                </div>
-                            `;
-                            // Update modal if it's visible
+                            if (pubBtn) {
+                                pubBtn.innerHTML = `
+                                    <div class="flex items-center gap-1.5">
+                                        <div class="w-3.5 h-3.5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin"></div>
+                                        <span>${progressData.progress}%...</span>
+                                    </div>
+                                `;
+                            }
                             const modalMsg = document.getElementById('modalMsg');
                             if (modalMsg) {
-                                modalMsg.innerText = `Uploading (${i + 1}/${total}): ${v.yt_title} - ${progressData.progress}%`;
+                                modalMsg.innerText = `Uploading (${step + 1}/${total}): ${v.yt_title} - ${progressData.progress}%`;
                             }
                         }
                     } catch (pe) { console.error("Progress poll error:", pe); }
@@ -2171,51 +2439,71 @@
                     const res = await resp.json();
                     if (res.success) {
                         success++;
-                        const pubBtn = document.getElementById(`publish_btn_${i}`);
-                        pubBtn.innerHTML = `
-                            <div class="flex items-center gap-1.5">
-                                <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
-                                <span>Republish</span>
-                            </div>
-                        `;
-                        pubBtn.disabled = false;
-                        pubBtn.className = 'w-full shadcn-btn shadcn-btn-outline text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 h-9 text-xs font-medium gap-1.5';
+                        if (pubBtn) {
+                            pubBtn.innerHTML = `
+                                <div class="flex items-center gap-1.5">
+                                    <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                                    <span>Republish</span>
+                                </div>
+                            `;
+                            pubBtn.disabled = false;
+                            pubBtn.className = 'w-full shadcn-btn shadcn-btn-outline text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 h-9 text-xs font-medium gap-1.5';
+                        }
                         if (window.lucide) lucide.createIcons();
 
                         uploadedKeywords.add(i);
-                        statusEl.innerText = "SUCCESS";
-                        statusEl.className = 'text-[11px] text-emerald-500 font-semibold uppercase';
+                        v.is_uploaded = true;
+                        if (statusEl) {
+                            statusEl.innerText = "SUCCESS";
+                            statusEl.className = 'text-[11px] text-emerald-500 font-semibold uppercase';
+                        }
                     } else {
-                        const pubBtn = document.getElementById(`publish_btn_${i}`);
-                        pubBtn.innerText = "Try Again";
-                        pubBtn.disabled = false;
-                        pubBtn.classList.remove('opacity-60', 'cursor-not-allowed');
-                        statusEl.innerText = res.error || "Failed";
-                        statusEl.className = 'text-[11px] text-destructive font-semibold uppercase';
+                        if (pubBtn) {
+                            pubBtn.innerText = "Try Again";
+                            pubBtn.disabled = false;
+                            pubBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                        }
+                        if (statusEl) {
+                            statusEl.innerText = res.error || "Failed";
+                            statusEl.className = 'text-[11px] text-destructive font-semibold uppercase';
+                        }
                         console.error("Upload failed for index", i, res.error);
                     }
                 } catch (e) {
-                    const pubBtn = document.getElementById(`publish_btn_${i}`);
-                    pubBtn.innerText = "Error";
-                    pubBtn.disabled = false;
-                    pubBtn.classList.remove('opacity-60', 'cursor-not-allowed');
-                    statusEl.innerText = "Fetch Error";
-                    statusEl.className = 'text-[11px] text-destructive font-semibold uppercase';
+                    if (pubBtn) {
+                        pubBtn.innerText = "Error";
+                        pubBtn.disabled = false;
+                        pubBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                    }
+                    if (statusEl) {
+                        statusEl.innerText = "Fetch Error";
+                        statusEl.className = 'text-[11px] text-destructive font-semibold uppercase';
+                    }
                 }
 
                 // Add a small delay between uploads for stability
-                if (i < total - 1) await new Promise(r => setTimeout(r, 2000));
+                if (step < total - 1) await new Promise(r => setTimeout(r, 2000));
             }
 
             if (success > 0) document.getElementById('deleteAllBtn').classList.remove('hidden');
 
             if (success === total) {
-                showModal("All Success!", `Successfully uploaded all ${total} videos.`, "success");
+                showModal("All Success!", `Successfully uploaded all ${total} video(s).`, "success");
             } else if (success > 0) {
-                showModal("Partial Result", `Uploaded ${success} of ${total} videos. Check red labels for errors.`, "warning");
+                showModal("Partial Result", `Uploaded ${success} of ${total} video(s). Check red labels for errors.`, "warning");
             } else {
                 showModal("Upload Failed", `Could not upload any videos. Check connection/quota.`, "error");
             }
+            updateSelectionUI();
+        }
+
+        async function bulkUploadSelected() {
+            const indices = Array.from(selectedVideoIndices).filter(idx => videos[idx]).sort((a, b) => a - b);
+            if (indices.length === 0) {
+                showModal("No Selection", "Please mark at least one video to upload.", "warning");
+                return;
+            }
+            await uploadAll(indices);
         }
 
         async function deleteFiles(idx) {
@@ -2242,6 +2530,8 @@
                     const delBtn = document.getElementById(`delete_btn_${idx}`);
                     if (card) card.classList.add('opacity-30', 'pointer-events-none');
                     if (delBtn) delBtn.innerHTML = "Deleted";
+                    selectedVideoIndices.delete(idx);
+                    updateSelectionUI();
 
                     showModal("Deleted", `Folder for ${v.keyword} has been removed.`, "success");
                     setTimeout(closeModal, 1500);
@@ -2279,9 +2569,11 @@
                         const delBtn = document.getElementById(`delete_btn_${idx}`);
                         if (card) card.classList.add('opacity-30', 'pointer-events-none');
                         if (delBtn) delBtn.innerHTML = "Deleted";
+                        selectedVideoIndices.delete(idx);
                         count++;
                     }
                 }
+                updateSelectionUI();
                 showModal("Cleanup Finished", `Deleted files for ${count} uploaded keywords.`, "success");
                 setTimeout(closeModal, 2000);
                 document.getElementById('deleteAllBtn').classList.add('hidden');
