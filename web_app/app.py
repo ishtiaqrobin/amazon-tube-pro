@@ -13,6 +13,7 @@ import re
 import asyncio
 import edge_tts
 import unicodedata
+import webbrowser
 from datetime import datetime, timedelta
 
 # --- CONFIGURATION TOGGLES ---
@@ -1678,5 +1679,34 @@ def upload_all_route():
     # The frontend is already doing a loop in uploadAll() so this route is less critical
     return jsonify({"success": True})
 
+def open_browser():
+    url = "http://127.0.0.1:7503"
+    chrome_paths = [
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"),
+        os.path.expandvars(r"%PROGRAMFILES%\Google\Chrome\Application\chrome.exe"),
+        os.path.expandvars(r"%PROGRAMFILES(X86)%\Google\Chrome\Application\chrome.exe"),
+    ]
+    for cp in chrome_paths:
+        if cp and os.path.exists(cp):
+            try:
+                subprocess.Popen([cp, url])
+                return
+            except Exception:
+                pass
+    try:
+        webbrowser.open(url, new=2)
+    except Exception as e:
+        print(f"Could not open browser automatically: {e}")
+
 if __name__ == '__main__':
-    app.run(debug=True, port=7503)
+    threading.Timer(1.2, open_browser).start()
+
+    print("=" * 60)
+    print("Amazon Video Maker (Amz Tube Pro v6.7)")
+    print("Starting server...")
+    print("Open your browser to: http://127.0.0.1:7503")
+    print("=" * 60)
+
+    app.run(host='127.0.0.1', port=7503, debug=False)
