@@ -208,7 +208,7 @@ def _get_images_in_dir(directory):
         if os.path.isfile(os.path.join(directory, f)) and f.lower().endswith(('.jpg', '.png', '.jpeg', '.webp'))
     ]
 
-def get_product_background(title_text, bg_folder):
+def get_product_background(title_text, bg_folder, rng=None):
     """
     Selects a product-related background image based on keywords in title_text.
     Hierarchy:
@@ -216,7 +216,12 @@ def get_product_background(title_text, bg_folder):
     2. Product-specific image in niche folder (e.g. bg_img/fashion_apparel/running shoes_1.jpg)
     3. Any random image in niche folder (e.g. bg_img/fashion_apparel/*)
     4. Any random image in root bg_folder (e.g. bg_img/*)
+
+    ``rng`` is optional: when given (Shorts mode) every pick is driven by that
+    seeded generator so the same keyword always yields the same layout.
+    Landscape callers pass nothing and keep the previous behaviour.
     """
+    picker = rng if rng is not None else random
     if not bg_folder or not os.path.exists(bg_folder):
         return None
 
@@ -297,7 +302,7 @@ def get_product_background(title_text, bg_folder):
 
     if best_subfolder_match:
         sub_path, sub_imgs, s_name, cat_name = best_subfolder_match
-        chosen = random.choice(sub_imgs)
+        chosen = picker.choice(sub_imgs)
         print(f"[BG MATCH] Found matching subfolder '{s_name}' in '{cat_name}' ({len(sub_imgs)} images): {chosen}")
         return chosen
 
@@ -322,14 +327,14 @@ def get_product_background(title_text, bg_folder):
                         specific_matches.append(os.path.join(niche_folder, f))
                 
                 if specific_matches:
-                    chosen = random.choice(specific_matches)
+                    chosen = picker.choice(specific_matches)
                     print(f"[BG MATCH] Found specific product background for '{matched_product}' in '{matched_niche}' ({len(specific_matches)} found): {chosen}")
                     return chosen
             
             # 3. Any image in Niche root folder (excluding subfolders)
             niche_files = _get_images_in_dir(niche_folder)
             if niche_files:
-                chosen = random.choice(niche_files)
+                chosen = picker.choice(niche_files)
                 print(f"[BG MATCH] Found niche default background for '{matched_niche}': {chosen}")
                 return chosen
 
@@ -340,23 +345,46 @@ def get_product_background(title_text, bg_folder):
                     if f.lower().endswith(('.jpg', '.png', '.jpeg', '.webp')) and not f.startswith('.'):
                         all_niche_imgs.append(os.path.join(root_dir, f))
             if all_niche_imgs:
-                chosen = random.choice(all_niche_imgs)
+                chosen = picker.choice(all_niche_imgs)
                 print(f"[BG MATCH] Found niche fallback background in '{matched_niche}' subfolder: {chosen}")
                 return chosen
 
     # --- STEP 4: Fallback to Root bg_folder images ---
     root_files = _get_images_in_dir(bg_folder)
     if root_files:
-        chosen = random.choice(root_files)
+        chosen = picker.choice(root_files)
         print(f"[BG MATCH] Using random global background: {chosen}")
         return chosen
 
     return None
 
+_CUTOUT_MEM_CACHE = {}
+_CUTOUT_CACHE_LIMIT = 12
+
+
+def _cutout_cache_key(img_path, remove_bg, model_name):
+    try:
+        st = os.stat(img_path)
+        return (os.path.abspath(img_path), int(st.st_mtime), st.st_size,
+                bool(remove_bg), model_name)
+    except OSError:
+        return None
+
+
 def _process_product_cutout(img_path, remove_bg=True, model_name="birefnet-general"):
-    """Loads an image and removes background if not transparent, returning RGBA PIL Image."""
+    """Loads an image and removes background if not transparent, returning RGBA PIL Image.
+
+    Background removal is expensive (several seconds per image), and the same
+    product photo is often processed more than once per run. Results are cached
+    in memory keyed by path + mtime + size so repeats are instant.
+    """
     if not img_path or not os.path.exists(img_path):
         return None
+
+    key = _cutout_cache_key(img_path, remove_bg, model_name)
+    if key and key in _CUTOUT_MEM_CACHE:
+        return _CUTOUT_MEM_CACHE[key].copy()
+
     try:
         img = Image.open(img_path).convert("RGBA")
         is_transparent = False
@@ -379,6 +407,12 @@ def _process_product_cutout(img_path, remove_bg=True, model_name="birefnet-gener
         bbox = product_cutout.getbbox()
         if bbox:
             product_cutout = product_cutout.crop(bbox)
+
+        if key:
+            if len(_CUTOUT_MEM_CACHE) >= _CUTOUT_CACHE_LIMIT:
+                _CUTOUT_MEM_CACHE.pop(next(iter(_CUTOUT_MEM_CACHE)))
+            _CUTOUT_MEM_CACHE[key] = product_cutout
+            return product_cutout.copy()
         return product_cutout
     except Exception as e:
         print(f"[WARNING] Cutout processing error for {img_path}: {e}")
@@ -976,6 +1010,837 @@ def generate_avatar_thumbnail(product_image_paths, title_text, output_path,
     final_img.save(output_path, quality=95)
     print(f"[THUMBNAIL] Saved Avatar Canvas thumbnail: {output_path}")
     return True
+
+# ---------------------------------------------------------------------------
+# SHORTS / REELS (9:16) THUMBNAIL GENERATOR
+# ---------------------------------------------------------------------------
+# This section is intentionally self-contained so the landscape generators
+# above are never affected. Nothing here is called unless SHORTS_MODE is on.
+
+SHORTS_W = 1080
+SHORTS_H = 1920
+SHORTS_SAFE_TOP = 150       # ~8%  hidden behind the Shorts player header
+# YouTube overlays the title, channel and action rail on the lower part of the
+# player. Keep text/badges above this line so nothing important is covered,
+# while artwork is allowed to extend a little lower for a fuller composition.
+SHORTS_SAFE_BOTTOM = 1660
+SHORTS_ART_BOTTOM = 1770
+
+
+def _rgb(value, default=(255, 255, 255)):
+    """Accepts '#rrggbb', '#rgb' or an (r,g,b) tuple and returns a tuple."""
+    if value is None:
+        return default
+    if isinstance(value, (tuple, list)) and len(value) >= 3:
+        return tuple(int(v) for v in value[:3])
+    s = str(value).strip().lstrip('#')
+    if len(s) == 3:
+        s = ''.join(ch * 2 for ch in s)
+    if len(s) != 6:
+        return default
+    try:
+        return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
+    except ValueError:
+        return default
+
+
+def _luminance(rgb):
+    def channel(c):
+        c = c / 255.0
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = rgb[:3]
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+
+
+def _contrast_ratio(a, b):
+    la, lb = _luminance(a) + 0.05, _luminance(b) + 0.05
+    return max(la, lb) / min(la, lb)
+
+
+def _extract_accent(cutout, fallback=(0, 123, 255)):
+    """Picks a vivid colour from the product itself for badges and accents.
+
+    Most Amazon product photos are white/black/grey, so a percentile-based
+    "dominant colour" would usually return something invisible on a thumbnail.
+    We therefore only accept reasonably saturated pixels and fall back to the
+    brand colour when nothing suitable is found.
+    """
+    try:
+        from collections import Counter
+        import colorsys
+        probe = cutout.copy().convert('RGBA')
+        probe.thumbnail((90, 90))
+        buckets = Counter()
+        for r, g, b, a in probe.getdata():
+            if a < 200:
+                continue
+            mx, mn = max(r, g, b), min(r, g, b)
+            if mx == 0:
+                continue
+            if (mx - mn) / mx < 0.35:      # near-grey
+                continue
+            if mx < 80 or mx > 245:        # near-black / near-white
+                continue
+            buckets[(r // 24 * 24, g // 24 * 24, b // 24 * 24)] += 1
+        if not buckets:
+            return fallback
+
+        # Choose the bucket with the best balance of frequency and saturation.
+        # Taking the plain most-common colour tends to return dull browns and
+        # greys, which look muddy on a bright thumbnail.
+        best_color, best_score = None, -1.0
+        for (r, g, b), count in buckets.items():
+            mx, mn = max(r, g, b), min(r, g, b)
+            if mx == 0:
+                continue
+            sat = (mx - mn) / float(mx)
+            score = (count ** 0.45) * sat
+            if score > best_score:
+                best_score, best_color = score, (r, g, b)
+        base = best_color or buckets.most_common(1)[0][0]
+
+        # Push saturation/lightness into a punchy, readable band.
+        h, l, s = colorsys.rgb_to_hls(base[0] / 255.0, base[1] / 255.0, base[2] / 255.0)
+        s = min(1.0, max(0.78, s * 1.4))
+        l = min(0.60, max(0.44, l))
+
+        # A warm accent (brown, tan, orange) on a warm/dark backdrop reads as
+        # mud rather than as a design choice. Warm products look far better
+        # against a cool brand accent, so fall back for the whole warm range.
+        hue_deg = h * 360.0
+        if hue_deg < 75 or hue_deg > 330:
+            if not (s > 0.92 and 0.46 <= l <= 0.56):
+                return fallback
+
+        r, g, b = colorsys.hls_to_rgb(h, l, s)
+        color = (int(r * 255), int(g * 255), int(b * 255))
+
+        # Must stay readable against white badge text.
+        if _contrast_ratio(color, (255, 255, 255)) < 2.2:
+            return fallback
+        return color
+    except Exception:
+        return fallback
+
+
+def _fit_adaptive(cutout, box_w, box_h, fill_factor=0.55, max_upscale=3.0,
+                  fit_axis="area"):
+    """Resizes a cutout to fill a target *area* instead of a fixed box.
+
+    A 1:4 bottle and a 4:1 keyboard cannot both look right in a fixed
+    rectangle, so we scale by area and clamp to the box. The fill factor is
+    nudged by aspect ratio: wide products have spare vertical room and can be
+    pushed larger, while very tall products need a little breathing space.
+
+    ``fit_axis="height"`` ignores the width clamp and drives the scale purely
+    from the available height (the canvas crops any horizontal overflow). This
+    is what the 9:16 hero layout uses to avoid dead vertical space.
+
+    ``max_upscale`` defaults to 3.0 because Amazon cutouts are often only
+    ~400px; a 9:16 canvas is viewed at roughly 150px wide, so a 2-3x upscale
+    stays visually crisp while letting the product actually fill the frame.
+    """
+    w, h = cutout.size
+    if w <= 0 or h <= 0:
+        return cutout
+
+    if fit_axis == "height":
+        scale = (box_h * fill_factor) / float(h)
+        scale = min(scale, max_upscale)
+        scale = max(scale, 0.05)
+    else:
+        ratio = w / float(h)
+        if ratio > 1.6:            # wide: plenty of vertical headroom
+            fill_factor = min(0.95, fill_factor * 1.35)
+        elif ratio < 0.55:         # very tall: keep margins so it does not crowd
+            fill_factor = fill_factor * 0.92
+
+        target_area = box_w * box_h * fill_factor
+        scale = (target_area / float(w * h)) ** 0.5
+        scale = min(scale, box_w / float(w), box_h / float(h))
+        scale = max(scale, 0.05)
+        scale = min(scale, max_upscale)
+
+    new_size = (max(1, int(w * scale)), max(1, int(h * scale)))
+    if new_size == cutout.size:
+        return cutout
+    return cutout.resize(new_size, Image.Resampling.LANCZOS)
+
+
+def _oval_glow(size, cx, cy, radius, color, peak_alpha, steps=20):
+    layer = Image.new('RGBA', size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    step = max(1, radius // steps)
+    for r in range(int(radius), 0, -step):
+        alpha = int(peak_alpha * (1 - r / float(radius)) ** 1.4)
+        if alpha <= 0:
+            continue
+        draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(*color, alpha))
+    return layer
+
+
+def _title_block_height(lines, font, gap=14, pad_v=16):
+    """Pixel height of a wrapped title block (for bottom-anchored layouts)."""
+    if not lines:
+        return 0
+    probe = ImageDraw.Draw(Image.new('RGBA', (8, 8)))
+    heights = []
+    for line in lines:
+        bb = probe.textbbox((0, 0), line, font=font)
+        heights.append(bb[3] - bb[1])
+    return sum(heights) + gap * (len(lines) - 1) + pad_v * 2
+
+
+def _vertical_fade(size, top_color, start_ratio=0.40, max_alpha=135, power=1.7):
+    """Bottom-weighted fade so the area behind the Shorts UI is not flat."""
+    width, height = size
+    start = max(0, min(height - 1, int(height * start_ratio)))
+    span = height - start
+    strip = Image.new('RGBA', (1, span))
+    px = strip.load()
+    for y in range(span):
+        t = y / float(span)
+        px[0, y] = (*top_color, int(max_alpha * (t ** power)))
+    return start, strip.resize((width, span), Image.Resampling.BILINEAR)
+
+
+def _load_avatar(avatar_path, avatar_folder, max_height, rng):
+    """Loads one avatar cutout, capped to ``max_height``. Returns None if off."""
+    chosen = None
+    if avatar_path and os.path.exists(avatar_path):
+        chosen = avatar_path
+    elif avatar_folder and os.path.exists(avatar_folder):
+        files = [f for f in os.listdir(avatar_folder)
+                 if f.lower().endswith(('.png', '.webp'))]
+        if files:
+            chosen = os.path.join(avatar_folder, rng.choice(sorted(files)))
+    if not chosen:
+        return None
+    try:
+        img = Image.open(chosen).convert('RGBA')
+        bbox = img.getbbox()
+        if bbox:
+            img = img.crop(bbox)
+        if img.height <= 0:
+            return None
+        scale = min(1.0, max_height / float(img.height))
+        if scale < 1.0:
+            img = img.resize((max(1, int(img.width * scale)), max(1, int(img.height * scale))),
+                             Image.Resampling.LANCZOS)
+        print(f"[THUMBNAIL] Shorts avatar: {os.path.basename(chosen)}")
+        return img
+    except Exception as exc:
+        print(f"[WARNING] Shorts avatar load failed: {exc}")
+        return None
+
+
+def _draw_title_block(canvas, lines, font, y_start, align='center',
+                      x_anchor=90, colors=((255, 255, 255),), bg_color=(0, 0, 0),
+                      bg_alpha=190, pad_h=28, pad_v=16, gap=12, radius=16,
+                      stroke_width=0, stroke_color=(0, 0, 0)):
+    """Draws wrapped title lines with rounded pills and/or a bold outline.
+
+    ``bg_alpha`` of 0 switches to a modern outlined look (heavy stroke plus a
+    soft drop shadow) which reads well over photographic backdrops and avoids
+    the stacked grey boxes that make thumbnails look dated.
+    """
+    width, height = canvas.size
+    measure = ImageDraw.Draw(canvas)
+    metrics = []
+    for line in lines:
+        bb = measure.textbbox((0, 0), line, font=font)
+        metrics.append((bb[2] - bb[0], bb[3] - bb[1], bb[1]))
+
+    drawn = []
+    cursor = y_start
+    for i, line in enumerate(lines):
+        line_w, line_h, top_offset = metrics[i]
+        x = (width - line_w) // 2 if align == 'center' else x_anchor
+        drawn.append((x, cursor - top_offset))
+        cursor += line_h + gap
+
+    if bg_alpha > 0:
+        layer = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+        d_layer = ImageDraw.Draw(layer)
+        for i, line in enumerate(lines):
+            line_w, line_h, _ = metrics[i]
+            x = (width - line_w) // 2 if align == 'center' else x_anchor
+            y = drawn[i][1] + metrics[i][2]
+            box = [x - pad_h, y - pad_v, x + line_w + pad_h, y + line_h + pad_v]
+            draw_radius = min(radius, max(4, (box[3] - box[1]) // 3))
+            d_layer.rounded_rectangle(box, radius=draw_radius, fill=(*bg_color, bg_alpha))
+        canvas.alpha_composite(layer)
+
+    painter = ImageDraw.Draw(canvas)
+    if bg_alpha <= 0:
+        # Soft shadow first, then the stroked text on top.
+        shadow = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+        s_draw = ImageDraw.Draw(shadow)
+        for i, line in enumerate(lines):
+            sx, sy = drawn[i]
+            s_draw.text((sx + 5, sy + 7), line, font=font,
+                        fill=(0, 0, 0, min(200, int(255 * 0.62))),
+                        stroke_width=stroke_width, stroke_fill=(0, 0, 0, 150))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(5))
+        canvas.alpha_composite(shadow)
+
+    stroke = stroke_width if bg_alpha <= 0 else max(0, stroke_width)
+    for i, line in enumerate(lines):
+        # First line gets the highlight colour, all following lines stay in the
+        # body colour. Cycling every line (yellow/white/yellow) looked random.
+        color = colors[0] if i == 0 else colors[1 % len(colors)]
+        if stroke > 0:
+            painter.text(drawn[i], line, font=font, fill=color,
+                         stroke_width=stroke, stroke_fill=stroke_color)
+        else:
+            painter.text(drawn[i], line, font=font, fill=color)
+    return cursor
+
+
+def _shorten_title(text, max_words):
+    """Keeps titles readable at ~150px wide on the Shorts shelf."""
+    clean = (text or '').split('|')[0].strip()
+    clean = re.sub(r'\s+', ' ', clean)
+    words = clean.split()
+    if max_words and len(words) > max_words:
+        words = words[:max_words]
+        # Drop dangling connectors left behind by the cut.
+        while words and words[-1].lower().strip(',-:&+') in (
+                'and', 'or', 'with', 'for', 'the', 'a', 'an', 'of', 'in', 'to', 'on', 'best'):
+            words.pop()
+        clean = ' '.join(words)
+    clean = clean.strip(' ,-:')
+    return clean.upper()
+
+
+def _shorts_font_paths(script_dir, font_name):
+    paths = []
+    if font_name:
+        if os.path.isabs(font_name):
+            paths.append(font_name)
+        else:
+            paths.append(os.path.join(script_dir, font_name))
+            paths.append(font_name)
+    paths += [
+        os.path.join(script_dir, "Roboto_Condensed-Black.ttf"),
+        os.path.join(script_dir, "Roboto_Condensed-Bold.ttf"),
+        os.path.join(script_dir, "BebasNeue Bold.ttf"),
+        os.path.join(script_dir, "Roboto-Bold.ttf"),
+        "arialbd.ttf",
+        "Roboto-Bold.ttf",
+    ]
+    return paths
+
+
+def _pick_font(font_paths, size):
+    for path in font_paths:
+        try:
+            if path and os.path.exists(path):
+                return ImageFont.truetype(path, size)
+        except Exception:
+            continue
+    return ImageFont.load_default()
+
+
+def _cover_resize(img, width, height):
+    """Scales to *cover* the canvas then centre-crops."""
+    w_ratio = width / float(img.width)
+    h_ratio = height / float(img.height)
+    scale = max(w_ratio, h_ratio)
+    new_size = (max(1, int(img.width * scale)), max(1, int(img.height * scale)))
+    resized = img.resize(new_size, Image.Resampling.LANCZOS)
+    left = (resized.width - width) // 2
+    top = (resized.height - height) // 2
+    return resized.crop((left, top, left + width, top + height))
+
+
+def generate_shorts_thumbnail(product_image_paths, title_text, output_path,
+                              bg_folder=None, bg_path=None,
+                              avatar_folder=None, avatar_path=None,
+                              use_avatar=True,
+                              template="auto",
+                              accent_mode="auto",
+                              fallback_accent="#007bff",
+                              text_primary="#ffffff",
+                              text_highlight="#fbff00",
+                              text_bg_color="#000000",
+                              text_bg_opacity=0.0,
+                              text_outline=10,
+                              overlay_color="#000000",
+                              overlay_opacity=0.35,
+                              bg_blur=12.0,
+                              glow_color="#ffffff",
+                              glow_radius_mult=1.0,
+                              glow_opacity=0.35,
+                              font_name=None,
+                              model_name="birefnet-general",
+                              show_year_badge=True,
+                              year_text="2026",
+                              year_badge_color=None,
+                              year_badge_text_color=None,
+                              max_words=6,
+                              seed=None):
+    """Generates a 1080x1920 (9:16) thumbnail for Shorts / Reels.
+
+    Four compositions are available (``hero``, ``split``, ``grid``,
+    ``spotlight``). Selection is driven by a deterministic seed derived from
+    the keyword, so a given video always keeps the same design while different
+    keywords get visibly different layouts, backgrounds, badges and accents.
+
+    The landscape generators in this module are untouched and unaffected.
+    """
+    if isinstance(product_image_paths, str):
+        product_image_paths = [product_image_paths]
+    product_image_paths = [p for p in (product_image_paths or []) if p and os.path.exists(p)]
+    if not product_image_paths:
+        print("[THUMBNAIL] Shorts generator needs at least one product image.")
+        return False
+
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    rng = random.Random(seed) if seed is not None else random.Random()
+
+    primary = _rgb(text_primary, (255, 255, 255))
+    highlight = _rgb(text_highlight, (251, 255, 0))
+    box_bg = _rgb(text_bg_color, (0, 0, 0))
+    overlay_rgb = _rgb(overlay_color, (0, 0, 0))
+    glow_rgb = _rgb(glow_color, (255, 255, 255))
+    brand_accent = _rgb(fallback_accent, (0, 123, 255))
+
+    def to_alpha(value, default=200):
+        try:
+            v = float(value)
+        except (TypeError, ValueError):
+            return default
+        return int(v * 255) if v <= 1.0 else int(v)
+
+    box_alpha = to_alpha(text_bg_opacity, 0)
+    overlay_alpha = to_alpha(overlay_opacity, 90)
+    try:
+        stroke_w = max(0, int(float(text_outline)))
+    except (TypeError, ValueError):
+        stroke_w = 10
+
+    print(f"\n[THUMBNAIL] Generating Shorts thumbnail (9:16) for: {title_text}")
+
+    # --- 1. Background -----------------------------------------------------
+    selected_bg = None
+    if bg_path and os.path.exists(bg_path):
+        selected_bg = bg_path
+    elif bg_folder and os.path.exists(bg_folder):
+        # Pass the seeded RNG so the same keyword always gets the same backdrop.
+        selected_bg = get_product_background(title_text, bg_folder, rng=rng)
+
+    if selected_bg and os.path.exists(selected_bg):
+        bg_image = _cover_resize(Image.open(selected_bg).convert('RGB'), SHORTS_W, SHORTS_H).convert('RGBA')
+    else:
+        bg_image = Image.new('RGBA', (SHORTS_W, SHORTS_H), (22, 26, 34, 255))
+
+    try:
+        blur_px = float(bg_blur)
+    except (TypeError, ValueError):
+        blur_px = 12.0
+    if blur_px > 0:
+        bg_image = bg_image.filter(ImageFilter.GaussianBlur(blur_px))
+
+    # The bundled shorts backgrounds are bright, saturated graphics. Blurring
+    # them as-is produces muddy brown mush that swallows the product. Instead we
+    # keep only a faint tint of the artwork over a dark studio base, which is
+    # both modern and safe with any product colour.
+    try:
+        dark_base = Image.new('RGBA', (SHORTS_W, SHORTS_H), (13, 15, 20, 255))
+        bg_image = Image.blend(bg_image, dark_base, 0.86)
+    except Exception:
+        pass
+
+    if overlay_alpha > 0:
+        bg_image = Image.alpha_composite(
+            bg_image, Image.new('RGBA', (SHORTS_W, SHORTS_H), (*overlay_rgb, overlay_alpha)))
+
+    # --- 2. Product cutouts ------------------------------------------------
+    cutouts = []
+    for path in product_image_paths[:3]:
+        cut = _process_product_cutout(path, remove_bg=True, model_name=model_name)
+        if cut and cut.width > 0 and cut.height > 0:
+            cutouts.append(cut)
+    if not cutouts:
+        print("[THUMBNAIL] Shorts generator could not prepare any cutouts.")
+        return False
+
+    # --- 3. Accent colour --------------------------------------------------
+    # Derive an accent from the product, but only keep it when it actually
+    # stands out. Brown/beige products (leather cases, wooden items) would
+    # otherwise produce a muddy accent that blends into a warm background.
+    if accent_mode == "fixed":
+        accent = brand_accent
+    else:
+        accent = _extract_accent(cutouts[0], fallback=brand_accent)
+        try:
+            bg_probe = bg_image.convert('RGB').resize((1, 1), Image.Resampling.BOX).getpixel((0, 0))
+            if _contrast_ratio(accent, bg_probe) < 2.6:
+                print(f"[THUMBNAIL] Accent too close to backdrop; using brand accent")
+                accent = brand_accent
+        except Exception:
+            pass
+
+    # --- 4. Template choice (eligibility filtered, then seeded) -----------
+    candidates = ["hero", "split", "spotlight"]
+    if len(cutouts) >= 3:
+        candidates.append("grid")
+    wanted = (template or "auto").strip().lower()
+    if wanted in candidates:
+        layout = wanted
+    else:
+        layout = rng.choice(candidates)
+    print(f"[THUMBNAIL] Shorts layout: {layout} | accent: #{accent[0]:02x}{accent[1]:02x}{accent[2]:02x}")
+
+    # Bottom fade towards the overlay colour keeps the lower part of the frame
+    # from looking like empty backdrop behind the player's UI.
+    try:
+        fade_start, fade = _vertical_fade((SHORTS_W, SHORTS_H), overlay_rgb,
+                                          start_ratio=0.42, max_alpha=150)
+        bg_image.alpha_composite(fade, (0, fade_start))
+    except Exception as fade_err:
+        print(f"[WARNING] Shorts bottom fade skipped: {fade_err}")
+
+    # Accent halo behind the title. Without this the frame reads as one muddy
+    # colour; a tinted glow ties the palette together and adds depth.
+    try:
+        bg_image = Image.alpha_composite(
+            bg_image, _oval_glow((SHORTS_W, SHORTS_H), SHORTS_W // 2, 190, 780,
+                                 accent, 85, steps=26))
+    except Exception:
+        pass
+
+    # --- 5. Compose layout -------------------------------------------------
+    # Every template works inside horizontal "bands" so nothing can drift into
+    # the parts of a 9:16 frame that the Shorts player covers with its UI.
+    font_paths = _shorts_font_paths(script_dir, font_name)
+    title_source = title_text or ''
+    if show_year_badge and str(year_text or '').strip():
+        # The year is drawn as a badge, so never repeat it in the title text.
+        title_source = re.sub(rf'\b{re.escape(str(year_text).strip())}\b', '',
+                              title_source, flags=re.IGNORECASE)
+    title_clean = _shorten_title(title_source, max_words)
+    if not title_clean:
+        title_clean = (title_text or '').strip().upper()
+
+    def _measure_title(max_h, max_lines):
+        """Wraps the title and returns (lines, font, spacing, block_height)."""
+        lines, font, _size, spacing = _fit_and_wrap_title(
+            title_clean, font_paths, max_w=SHORTS_W - 150, max_h=max_h,
+            max_lines=max_lines, start_font_size=126, min_font_size=58,
+            is_shorts=True, padding_v=16, box_gap=12)
+        if not lines:
+            return [title_clean], font, spacing, 120
+        probe = ImageDraw.Draw(Image.new('RGBA', (8, 8)))
+        heights = []
+        for line in lines:
+            bb = probe.textbbox((0, 0), line, font=font)
+            heights.append(bb[3] - bb[1])
+        block = sum(heights) + 14 * (len(lines) - 1) + 32  # pills' vertical padding
+        return lines, font, spacing, block
+
+    if layout == "split":
+        # Product occupies the upper ~2/3, title fills the lower third.
+        media_band = (SHORTS_SAFE_TOP + 8, 1400)
+        title_band = (1445, 1800)
+        title_lines, title_font, title_gap, _ = _measure_title(340, 4)
+    elif layout == "grid":
+        title_band = (SHORTS_SAFE_TOP + 10, 470)
+        media_band = (490, SHORTS_ART_BOTTOM)
+        title_lines, title_font, title_gap, _ = _measure_title(300, 3)
+    else:
+        # Hero / spotlight: measure the title first, then give the product all
+        # the space that is actually left. This removes the dead gap that a
+        # fixed reserved band used to leave below short titles.
+        title_band = (SHORTS_SAFE_TOP + 20, 1690)
+        title_lines, title_font, title_gap, title_h = _measure_title(430, 4)
+        title_top_y = title_band[0]
+        title_band = (title_top_y, title_top_y + title_h)
+        # Sit the product close under the title; a wide gap made the frame look
+        # unfinished even when the product itself was correctly sized.
+        media_top = title_band[1] + 6
+        if layout == "spotlight":
+            media_band = (media_top, max(media_top + 260, SHORTS_ART_BOTTOM))
+        else:
+            media_band = (media_top, SHORTS_ART_BOTTOM)
+
+    glow_alpha = int(255 * min(1.0, max(0.0, float(glow_opacity or 0))))
+    product_rects = []
+
+    # Avatar strategy: the product always gets the full frame width and the
+    # avatar sits in the bottom-right corner as a smaller overlay. Reserving a
+    # whole column used to shrink the product badly on wide items.
+    avatar_img = None
+    av_rect = None
+    reserve_avatar_column = False
+
+    if use_avatar and layout != "grid":
+        band_h = media_band[1] - media_band[0]
+        av_max_h = min(int(band_h * 0.46), 470)
+        avatar_img = _load_avatar(
+            avatar_path, avatar_folder or os.path.join(script_dir, "avatars"),
+            max_height=av_max_h, rng=rng)
+
+    if avatar_img and reserve_avatar_column:
+        av_x = SHORTS_W - avatar_img.width - 28
+        av_y = media_band[1] - avatar_img.height
+        av_rect = (av_x, av_y, av_x + avatar_img.width, av_y + avatar_img.height)
+        prod_x0, prod_x1 = 24, av_x - 18
+    else:
+        prod_x0, prod_x1 = 40, SHORTS_W - 40
+
+    if layout == "split":
+        cut = _fit_adaptive(cutouts[0], prod_x1 - prod_x0,
+                            media_band[1] - media_band[0], fill_factor=0.86,
+                            fit_axis="height")
+        px = (SHORTS_W - cut.width) // 2
+        py = media_band[0] + max(0, (media_band[1] - media_band[0] - cut.height) // 2)
+        bg_image = Image.alpha_composite(
+            bg_image, _oval_glow((SHORTS_W, SHORTS_H), px + cut.width // 2, py + cut.height // 2,
+                                 int(max(cut.width, cut.height) * 0.6 * glow_radius_mult),
+                                 glow_rgb, glow_alpha))
+        bg_image.paste(cut, (px, py), cut)
+        product_rects.append((px, py, px + cut.width, py + cut.height))
+        # Accent divider that visually separates product and title bands
+        divider = Image.new('RGBA', (SHORTS_W, SHORTS_H), (0, 0, 0, 0))
+        ImageDraw.Draw(divider).rounded_rectangle(
+            [70, title_band[0] - 46, SHORTS_W - 70, title_band[0] - 34],
+            radius=6, fill=(*accent, 235))
+        bg_image = Image.alpha_composite(bg_image, divider)
+
+    elif layout == "grid":
+        big = _fit_adaptive(cutouts[0], 960, 860, fill_factor=0.90,
+                            fit_axis="height", max_upscale=3.6)
+        bx = (SHORTS_W - big.width) // 2
+        by = media_band[0] + 10 + max(0, (860 - big.height) // 2)
+        bg_image = Image.alpha_composite(
+            bg_image, _oval_glow((SHORTS_W, SHORTS_H), bx + big.width // 2, by + big.height // 2,
+                                 int(max(big.width, big.height) * 0.55 * glow_radius_mult),
+                                 glow_rgb, glow_alpha))
+        bg_image.paste(big, (bx, by), big)
+        product_rects.append((bx, by, bx + big.width, by + big.height))
+
+        # Bottom row: small product cards, with the avatar taking the last slot
+        row_y, card_h = 1380, 400
+        smalls = cutouts[1:4]
+        if use_avatar and len(smalls) >= 2:
+            smalls = smalls[:2]
+            av_small = _load_avatar(
+                avatar_path, avatar_folder or os.path.join(script_dir, "avatars"),
+                max_height=card_h, rng=rng)
+        else:
+            av_small = None
+
+        slots = len(smalls) + (1 if av_small else 0)
+        if slots > 0:
+            slot_w = 280
+            gap = 22
+            total = slots * slot_w + (slots - 1) * gap
+            start_x = (SHORTS_W - total) // 2
+            for i, small in enumerate(smalls):
+                fit = _fit_adaptive(small, slot_w - 16, card_h - 20, fill_factor=0.68)
+                sx = start_x + i * (slot_w + gap) + (slot_w - fit.width) // 2
+                sy = row_y + (card_h - fit.height) // 2
+                card = Image.new('RGBA', (SHORTS_W, SHORTS_H), (0, 0, 0, 0))
+                ImageDraw.Draw(card).rounded_rectangle(
+                    [start_x + i * (slot_w + gap), row_y,
+                     start_x + i * (slot_w + gap) + slot_w, row_y + card_h],
+                    radius=22, fill=(255, 255, 255, 30), outline=(*accent, 160), width=3)
+                bg_image = Image.alpha_composite(bg_image, card)
+                bg_image.paste(fit, (sx, sy), fit)
+                product_rects.append((sx, sy, sx + fit.width, sy + fit.height))
+            if av_small:
+                idx = len(smalls)
+                sx = start_x + idx * (slot_w + gap) + (slot_w - av_small.width) // 2
+                sy = row_y + card_h - av_small.height
+                bg_image.paste(av_small, (sx, sy), av_small)
+                av_rect = (sx, sy, sx + av_small.width, sy + av_small.height)
+
+    elif layout == "spotlight":
+        cx = (prod_x0 + prod_x1) // 2
+        cy = (media_band[0] + media_band[1]) // 2
+        bg_image = Image.alpha_composite(
+            bg_image, _oval_glow((SHORTS_W, SHORTS_H), cx, cy, 600, accent,
+                                 int(min(150, glow_alpha * 0.6 + 40))))
+        # Spotlight: same full-width product as hero, but with a radial accent
+        # glow behind it and the title left-aligned below.
+        cut = _fit_adaptive(cutouts[0], prod_x1 - prod_x0,
+                            media_band[1] - media_band[0], fill_factor=0.80,
+                            fit_axis="height")
+        px = cx - cut.width // 2
+        py = cy - cut.height // 2
+        bg_image = Image.alpha_composite(
+            bg_image, _oval_glow((SHORTS_W, SHORTS_H), cx, cy,
+                                 int(max(cut.width, cut.height) * 0.58 * glow_radius_mult),
+                                 glow_rgb, glow_alpha))
+        bg_image.paste(cut, (px, py), cut)
+        product_rects.append((px, py, px + cut.width, py + cut.height))
+
+    else:  # hero
+        # Drive the scale from the band height so the product genuinely fills
+        # the space. Wide products bleed past the frame edges and get cropped,
+        # which is exactly what premium Shorts covers do.
+        cut = _fit_adaptive(cutouts[0], prod_x1 - prod_x0,
+                            media_band[1] - media_band[0], fill_factor=1.0,
+                            fit_axis="height", max_upscale=3.6)
+        px = (SHORTS_W - cut.width) // 2
+        # Bottom-anchored: the product stands on the frame's lower edge like a
+        # studio hero shot, so any leftover space sits above it (behind the
+        # title/glow) instead of as a visible gap in the middle.
+        py = media_band[1] - cut.height
+        bg_image = Image.alpha_composite(
+            bg_image, _oval_glow((SHORTS_W, SHORTS_H), px + cut.width // 2, py + cut.height // 2,
+                                 int(max(cut.width, cut.height) * 0.6 * glow_radius_mult),
+                                 glow_rgb, glow_alpha))
+        bg_image.paste(cut, (px, py), cut)
+        product_rects.append((max(0, px), py, min(SHORTS_W, px + cut.width), py + cut.height))
+
+    # Paste the reserved avatar column (spotlight only).
+    if avatar_img and layout != "grid":
+        if reserve_avatar_column:
+            av_x, av_y = av_rect[0], av_rect[1]
+        else:
+            # Corner placement: bottom-right, overlapping the product slightly.
+            av_x = SHORTS_W - avatar_img.width - 22
+            av_y = media_band[1] - avatar_img.height
+            av_rect = (av_x, av_y, av_x + avatar_img.width, av_y + avatar_img.height)
+        bg_image = Image.alpha_composite(
+            bg_image, _oval_glow((SHORTS_W, SHORTS_H),
+                                 av_x + avatar_img.width // 2,
+                                 av_y + avatar_img.height // 2,
+                                 int(avatar_img.width * 0.75), (255, 255, 255), 60))
+        bg_image.paste(avatar_img, (av_x, av_y), avatar_img)
+
+    # --- 7. Title (metrics were measured before laying out the product) ----
+    # Bottom-anchored layouts (split) draw the title flush to the lower edge so
+    # the frame does not end with an empty strip.
+    title_y = title_band[0]
+    if layout == "split":
+        block_h = _title_block_height(title_lines, title_font)
+        title_y = max(title_band[0], SHORTS_H - block_h - 120)
+
+    title_end = _draw_title_block(
+        bg_image, title_lines, title_font, title_y,
+        align='left' if layout == "spotlight" else 'center',
+        x_anchor=72,
+        colors=(highlight, primary),
+        bg_color=box_bg,
+        bg_alpha=box_alpha,
+        pad_h=30, pad_v=16, gap=14, radius=18,
+        stroke_width=stroke_w, stroke_color=(0, 0, 0))
+
+    # --- 8. Badges (auto-placed where they cannot overlap anything) --------
+    badge_font = _pick_font(font_paths, 54)
+    badges = []
+
+    rank_match = re.search(r'\btop\s*(\d+)\b', (title_text or '').lower())
+    title_has_rank = bool(re.search(r'\btop\s*\d', title_clean.lower()))
+    if rank_match and not title_has_rank:
+        badges.append((f"TOP {rank_match.group(1)}", accent, (255, 255, 255)))
+    if show_year_badge and str(year_text or '').strip():
+        # The year pill always uses a deliberate colour: the caller's badge
+        # colour if provided, otherwise the accent. Never the muddy extracted
+        # product colour.
+        badges.append((str(year_text).strip(),
+                       _rgb(year_badge_color, accent),
+                       _rgb(year_badge_text_color, (255, 255, 255))))
+
+    def _overlaps(a, b, pad=12):
+        return not (a[2] + pad <= b[0] or b[2] + pad <= a[0]
+                    or a[3] + pad <= b[1] or b[3] + pad <= a[1])
+
+    occupied = list(product_rects)
+    if av_rect:
+        occupied.append(av_rect)
+    occupied.append((0, title_band[0] - 24, SHORTS_W, title_end + 6))
+
+    badge_layer = Image.new('RGBA', (SHORTS_W, SHORTS_H), (0, 0, 0, 0))
+    b_draw = ImageDraw.Draw(badge_layer)
+    corners = ['bl', 'br', 'tl', 'tr']
+    rng.shuffle(corners)
+
+    for text_value, bg_rgb, fg_rgb in badges:
+        bb = b_draw.textbbox((0, 0), text_value, font=badge_font)
+        tw, th = bb[2] - bb[0], bb[3] - bb[1]
+        pad_x, pad_y = 26, 13
+        bw, bh = tw + pad_x * 2, th + pad_y * 2
+
+        placed = None
+        for corner in corners:
+            if corner == 'tl':
+                bx, by = 44, SHORTS_SAFE_TOP + 3
+            elif corner == 'tr':
+                bx, by = SHORTS_W - 44 - bw, SHORTS_SAFE_TOP + 3
+            elif corner == 'bl':
+                bx, by = 44, SHORTS_H - bh - 150
+            else:
+                bx, by = SHORTS_W - 44 - bw, SHORTS_H - bh - 150
+            rect = (bx, by, bx + bw, by + bh)
+            if not any(_overlaps(rect, occ) for occ in occupied):
+                placed = (bx, by, rect)
+                break
+        if not placed:
+            bx, by = 44, SHORTS_H - bh - 150
+            placed = (bx, by, (bx, by, bx + bw, by + bh))
+        bx, by, rect = placed
+        occupied.append(rect)
+
+        # Ensure the pill stands out from whatever is behind it. Blurred
+        # backgrounds often share the accent hue, so fall back to a dark
+        # neutral when the contrast is too low.
+        draw_bg = bg_rgb if bg_rgb is not None else accent
+        try:
+            sample = bg_image.crop((int(bx), int(by), int(bx + bw), int(by + bh))).convert('RGB')
+            sample = sample.resize((1, 1), Image.Resampling.BOX).getpixel((0, 0))
+        except Exception:
+            sample = (0, 0, 0)
+        if _contrast_ratio(draw_bg, sample) < 3.2:
+            draw_bg = brand_accent
+        if _contrast_ratio(draw_bg, sample) < 2.2:
+            draw_bg = (18, 18, 20)
+
+        b_draw.rounded_rectangle([bx, by, bx + bw, by + bh], radius=14,
+                                 fill=(*draw_bg, 242), outline=(255, 255, 255, 205), width=3)
+        b_draw.text((bx + pad_x - bb[0], by + pad_y - bb[1]), text_value,
+                    font=badge_font, fill=fg_rgb)
+    if badges:
+        bg_image = Image.alpha_composite(bg_image, badge_layer)
+
+    # --- 9. Save -----------------------------------------------------------
+    out_dir = os.path.dirname(os.path.abspath(output_path))
+    if out_dir and not os.path.exists(out_dir):
+        os.makedirs(out_dir, exist_ok=True)
+    bg_image.convert('RGB').save(output_path, quality=95)
+    print(f"[THUMBNAIL] Saved Shorts thumbnail: {output_path}")
+    return True
+
+
+def make_16x9_from_shorts(shorts_image_path, output_path, width=1280, height=720):
+    """Builds a 16:9 companion image from a 9:16 thumbnail.
+
+    YouTube's thumbnail upload endpoint expects a landscape image, so a pure
+    9:16 file can be rejected. The vertical art is centred over a blurred
+    version of itself, which keeps every element visible instead of cropping
+    away the product or the title.
+    """
+    try:
+        src = Image.open(shorts_image_path).convert('RGB')
+        backdrop = _cover_resize(src, width, height)
+        backdrop = backdrop.filter(ImageFilter.GaussianBlur(28))
+        backdrop = Image.blend(backdrop, Image.new('RGB', (width, height), (0, 0, 0)), 0.45)
+
+        scale = height / float(src.height)
+        fg_w = max(1, int(src.width * scale))
+        foreground = src.resize((fg_w, height), Image.Resampling.LANCZOS)
+        backdrop.paste(foreground, ((width - fg_w) // 2, 0))
+        backdrop.save(output_path, quality=95)
+        print(f"[THUMBNAIL] Saved 16:9 companion: {output_path}")
+        return True
+    except Exception as exc:
+        print(f"[WARNING] 16:9 companion generation failed: {exc}")
+        return False
+
 
 if __name__ == "__main__":
     pass

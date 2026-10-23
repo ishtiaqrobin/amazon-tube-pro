@@ -1010,8 +1010,12 @@ def list_videos():
                 
                 has_video = len(video_files) > 0
                 has_metadata = os.path.exists(os.path.join(k_path, 'metadata.json')) or os.path.exists(os.path.join(k_path, 'yt_title.txt'))
-                # check both thumbnail.jpg and {keyword}.jpg
-                has_thumb = os.path.exists(os.path.join(k_path, 'thumbnail.jpg')) or os.path.exists(os.path.join(k_path, f'{keyword_dir}.jpg'))
+                # Landscape ({keyword}.jpg / thumbnail.jpg) or Shorts ({keyword}_shorts.jpg)
+                short_thumb_name = f'{keyword_dir}_shorts.jpg'
+                has_thumb = (os.path.exists(os.path.join(k_path, 'thumbnail.jpg'))
+                             or os.path.exists(os.path.join(k_path, f'{keyword_dir}.jpg'))
+                             or os.path.exists(os.path.join(k_path, short_thumb_name)))
+                is_shorts = os.path.exists(os.path.join(k_path, short_thumb_name))
                 
                 yt_title = keyword_dir # Fallback
                 file_size = "0 MB"
@@ -1055,6 +1059,7 @@ def list_videos():
                     "has_video": has_video,
                     "has_metadata": has_metadata,
                     "has_thumb": has_thumb,
+                    "is_shorts": is_shorts,
                     "has_custom_bg": os.path.exists(os.path.join(k_path, 'custom_bg.png')),
                     "has_custom_prod": os.path.exists(os.path.join(k_path, 'custom_prod.png')),
                     "video_path": video_files[0] if has_video else "",
@@ -1067,9 +1072,14 @@ def list_videos():
 
 @app.route('/thumbnail/<keyword>')
 def get_thumbnail(keyword):
-    """ভিডিও থাম্বনেইল সার্ভ করে"""
+    """ভিডিও থাম্বনেইল সার্ভ করে (Shorts হলে 9:16 ভার্সন আগে)"""
     k_path = os.path.join(CREATED_FILES_DIR, keyword)
-    
+
+    # Shorts thumbnails take priority when they exist
+    shorts_thumb = f"{keyword}_shorts.jpg"
+    if os.path.exists(os.path.join(k_path, shorts_thumb)):
+        return send_from_directory(k_path, shorts_thumb)
+
     # Try {keyword}.jpg first, then fallback to thumbnail.jpg
     named_thumb = f"{keyword}.jpg"
     thumb_path = os.path.join(k_path, named_thumb)
@@ -1578,10 +1588,14 @@ def upload_video():
         UPLOAD_PROGRESS[keyword] = 100 
         
         # 1. Thumbnail (Don't stop if fails - often due to 'Advanced Features' not enabled)
-        # Check for both {keyword}.jpg and thumbnail.jpg
-        thumb_path = os.path.join(k_path, f'{keyword}.jpg')
-        if not os.path.exists(thumb_path):
-            thumb_path = os.path.join(k_path, 'thumbnail.jpg')
+        # YouTube's thumbnail endpoint expects a 16:9 image, so for Shorts we
+        # prefer the generated 16:9 companion, then the landscape file.
+        thumb_candidates = [
+            os.path.join(k_path, f'{keyword}_shorts_16x9.jpg'),
+            os.path.join(k_path, f'{keyword}.jpg'),
+            os.path.join(k_path, 'thumbnail.jpg'),
+        ]
+        thumb_path = next((p for p in thumb_candidates if os.path.exists(p)), thumb_candidates[-1])
 
         if video_id and os.path.exists(thumb_path):
             try:

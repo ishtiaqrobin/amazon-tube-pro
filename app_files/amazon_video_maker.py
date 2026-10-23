@@ -7,6 +7,7 @@ import sys
 import csv
 import io
 import time
+import threading
 from datetime import datetime
 
 # Fix for Windows Unicode printing errors
@@ -83,6 +84,37 @@ EDGE_VOICE = "en-US-AndrewNeural"
 EDGE_RATE = "+0%"
 EDGE_PITCH = "+0Hz"
 
+# --- TTS Reliability Settings ---
+# Microsoft's Edge TTS service intermittently closes a synthesis turn without
+# sending any audio ("No audio was received"). This happens randomly, even for
+# valid short inputs, and usually clears up within a minute or two. To keep
+# videos from ending up with silent segments we retry with backoff and rotate
+# voices, while pacing requests globally so parallel products do not hammer
+# the service.
+TTS_MAX_ATTEMPTS = 12           # Total synthesis attempts per segment
+TTS_RETRY_BASE_DELAY = 1.2      # Seconds (exponential backoff base)
+TTS_RETRY_MAX_DELAY = 12.0      # Max backoff between fast retries
+TTS_RETRY_COOLDOWN_DELAY = 15.0 # Longer pause after repeated failures
+TTS_MIN_REQUEST_INTERVAL = 0.30 # Global seconds between Edge TTS connections
+TTS_MIN_VALID_BYTES = 1024      # Anything smaller is treated as a failed render
+TTS_ATTEMPT_TIMEOUT_BASE = 45.0 # Seconds allowed for a very short line
+TTS_ATTEMPT_TIMEOUT_PER_CHAR = 0.45  # Extra allowance per character of text
+TTS_ATTEMPT_TIMEOUT_MAX = 240.0 # Hard ceiling for one synthesis attempt
+TTS_VOICE_ROTATE_AFTER = 4      # Attempt number after which fallback voices are used
+TTS_EDGE_FALLBACK_VOICES = [
+    "en-US-EmmaNeural",
+    # "en-US-AriaNeural",
+    # "en-US-GuyNeural",
+    # "en-US-AndrewNeural",
+    # "en-US-JennyNeural",
+    # "en-US-AvaNeural",
+    # "en-US-BrianNeural",
+]
+# When every online attempt fails (service outage / 403 throttling) we still
+# synthesise the line locally with the Windows speech engine so a video is
+# never rendered with a missing voice-over.
+TTS_OFFLINE_FALLBACK = True
+
 # Branding/Visual Defaults (Can be overridden via settings.json)
 LOGO_TEXT = "Top Picks"
 INTRO_TEXT = "Discover the best products for your lifestyle. We've curated the top selections just for you."
@@ -139,6 +171,32 @@ COLOR_THUMB_GLOW = "#FFFFFF"
 VAL_THUMB_GLOW_RADIUS = 1.0
 VAL_THUMB_GLOW_OPACITY = 0.8
 REMBG_MODEL = "birefnet-general"
+
+# --- Shorts / Reels (9:16) Thumbnail Defaults ---
+# Completely separate from the landscape thumb_* settings above so that
+# Shorts tuning can never regress the 1280x720 thumbnail design.
+SHORTS_THUMB_ENABLED = True
+SHORTS_THUMB_TEMPLATE = "auto"          # auto | hero | split | grid | spotlight
+SHORTS_THUMB_BG_FOLDER = "shorts_bg_img"
+SHORTS_THUMB_USE_AVATAR = True          # on/off toggle in Settings
+SHORTS_THUMB_SHOW_YEAR = True
+SHORTS_THUMB_ACCENT_MODE = "auto"       # auto | fixed
+SHORTS_THUMB_ACCENT_COLOR = "#007bff"
+SHORTS_THUMB_TEXT_PRIMARY = "#ffffff"
+SHORTS_THUMB_TEXT_HIGHLIGHT = "#fbff00"
+SHORTS_THUMB_TEXT_BG = "#000000"
+SHORTS_THUMB_TEXT_BG_OPACITY = 0.0      # 0 = modern outlined text (no boxes)
+SHORTS_THUMB_TEXT_OUTLINE = 10
+SHORTS_THUMB_OVERLAY_OPACITY = 0.35
+SHORTS_THUMB_BG_BLUR = 12.0
+SHORTS_THUMB_GLOW_COLOR = "#ffffff"
+SHORTS_THUMB_GLOW_RADIUS = 1.0
+SHORTS_THUMB_GLOW_OPACITY = 0.35
+SHORTS_THUMB_FONT = "Roboto_Condensed-Black.ttf"
+SHORTS_THUMB_MAX_WORDS = 6
+SHORTS_THUMB_VARIATION_SALT = ""
+SHORTS_THUMB_DUAL_16X9 = True
+
 ACTIVE_TRANSITIONS = ["fade", "wipeleft", "wiperight", "wipeup", "wipedown", "slideleft", "slideright", "slideup", "slidedown", "circlecrop", "rectcrop", "distance", "fadeblack", "fadewhite", "radial", "smoothleft", "smoothright", "smoothup", "smoothdown", "circleopen", "circleclose", "vertopen", "vertclose", "horzopen", "horzclose", "dissolve", "pixelize", "diagtl", "diagtr", "diagbl", "diagbr", "hlslice"]
 SHORTS_MODE = False
 
@@ -156,6 +214,13 @@ def load_settings_from_external():
     global INTRO_FONT, OUTRO_FONT
     global COLOR_THUMB_TEXT_TOP, COLOR_THUMB_TEXT_BOT, COLOR_THUMB_TEXT_BG, VAL_THUMB_TEXT_BG_OPACITY, THUMB_FONT, THUMBNAIL_METHOD, THUMB_USE_TOP, THUMB_USE_YEAR, COLOR_THUMB_YEAR_BG, COLOR_THUMB_YEAR_TEXT
     global COLOR_THUMB_OVERLAY, VAL_THUMB_OVERLAY_OPACITY, VAL_THUMB_BG_BLUR, COLOR_THUMB_GLOW, VAL_THUMB_GLOW_RADIUS, VAL_THUMB_GLOW_OPACITY, REMBG_MODEL
+    global SHORTS_THUMB_ENABLED, SHORTS_THUMB_TEMPLATE, SHORTS_THUMB_BG_FOLDER, SHORTS_THUMB_USE_AVATAR
+    global SHORTS_THUMB_SHOW_YEAR, SHORTS_THUMB_ACCENT_MODE, SHORTS_THUMB_ACCENT_COLOR
+    global SHORTS_THUMB_TEXT_PRIMARY, SHORTS_THUMB_TEXT_HIGHLIGHT, SHORTS_THUMB_TEXT_BG
+    global SHORTS_THUMB_TEXT_BG_OPACITY, SHORTS_THUMB_OVERLAY_OPACITY, SHORTS_THUMB_BG_BLUR
+    global SHORTS_THUMB_TEXT_OUTLINE
+    global SHORTS_THUMB_GLOW_COLOR, SHORTS_THUMB_GLOW_RADIUS, SHORTS_THUMB_GLOW_OPACITY
+    global SHORTS_THUMB_FONT, SHORTS_THUMB_MAX_WORDS, SHORTS_THUMB_VARIATION_SALT, SHORTS_THUMB_DUAL_16X9
     global ACTIVE_TRANSITIONS, SHORTS_MODE
     
     script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -272,6 +337,29 @@ def load_settings_from_external():
                 THUMB_USE_YEAR = s.get('thumb_use_year', True)
                 COLOR_THUMB_YEAR_BG = s.get('thumb_year_bg_color', COLOR_THUMB_YEAR_BG)
                 COLOR_THUMB_YEAR_TEXT = s.get('thumb_year_text_color', COLOR_THUMB_YEAR_TEXT)
+
+                # Shorts / Reels (9:16) thumbnail settings (separate namespace)
+                SHORTS_THUMB_ENABLED = s.get('shorts_thumb_enabled', SHORTS_THUMB_ENABLED)
+                SHORTS_THUMB_TEMPLATE = s.get('shorts_thumb_template', SHORTS_THUMB_TEMPLATE)
+                SHORTS_THUMB_BG_FOLDER = s.get('shorts_thumb_bg_folder', SHORTS_THUMB_BG_FOLDER)
+                SHORTS_THUMB_USE_AVATAR = s.get('shorts_thumb_use_avatar', SHORTS_THUMB_USE_AVATAR)
+                SHORTS_THUMB_SHOW_YEAR = s.get('shorts_thumb_show_year', SHORTS_THUMB_SHOW_YEAR)
+                SHORTS_THUMB_ACCENT_MODE = s.get('shorts_thumb_accent_mode', SHORTS_THUMB_ACCENT_MODE)
+                SHORTS_THUMB_ACCENT_COLOR = s.get('shorts_thumb_accent_color', SHORTS_THUMB_ACCENT_COLOR)
+                SHORTS_THUMB_TEXT_PRIMARY = s.get('shorts_thumb_text_primary', SHORTS_THUMB_TEXT_PRIMARY)
+                SHORTS_THUMB_TEXT_HIGHLIGHT = s.get('shorts_thumb_text_highlight', SHORTS_THUMB_TEXT_HIGHLIGHT)
+                SHORTS_THUMB_TEXT_BG = s.get('shorts_thumb_text_bg', SHORTS_THUMB_TEXT_BG)
+                SHORTS_THUMB_TEXT_BG_OPACITY = float(s.get('shorts_thumb_text_bg_opacity', SHORTS_THUMB_TEXT_BG_OPACITY))
+                SHORTS_THUMB_TEXT_OUTLINE = int(s.get('shorts_thumb_text_outline', SHORTS_THUMB_TEXT_OUTLINE))
+                SHORTS_THUMB_OVERLAY_OPACITY = float(s.get('shorts_thumb_overlay_opacity', SHORTS_THUMB_OVERLAY_OPACITY))
+                SHORTS_THUMB_BG_BLUR = float(s.get('shorts_thumb_bg_blur', SHORTS_THUMB_BG_BLUR))
+                SHORTS_THUMB_GLOW_COLOR = s.get('shorts_thumb_glow_color', SHORTS_THUMB_GLOW_COLOR)
+                SHORTS_THUMB_GLOW_RADIUS = float(s.get('shorts_thumb_glow_radius', SHORTS_THUMB_GLOW_RADIUS))
+                SHORTS_THUMB_GLOW_OPACITY = float(s.get('shorts_thumb_glow_opacity', SHORTS_THUMB_GLOW_OPACITY))
+                SHORTS_THUMB_FONT = s.get('shorts_thumb_font', SHORTS_THUMB_FONT)
+                SHORTS_THUMB_MAX_WORDS = int(s.get('shorts_thumb_max_words', SHORTS_THUMB_MAX_WORDS))
+                SHORTS_THUMB_VARIATION_SALT = s.get('shorts_thumb_variation_salt', SHORTS_THUMB_VARIATION_SALT)
+                SHORTS_THUMB_DUAL_16X9 = s.get('shorts_thumb_dual_16x9', SHORTS_THUMB_DUAL_16X9)
                 
                 at = s.get('active_transitions', [])
                 if at and isinstance(at, list):
@@ -1149,6 +1237,33 @@ def create_product_segment_ffmpeg(video_path, image_paths, audio_paths, title, o
 
 # --- Original Functions (Unchanged) ---
 
+def _looks_like_page_junk(text):
+    """True when an extracted "title" is really page markup, not a product name.
+
+    Amazon sometimes serves an interstitial/blocked page; a naive <title>
+    fallback then captures inline CSS or JS (e.g. '#nav-flyout-fresh{width:...')
+    which used to become the product title and, later, the voice-over text.
+    """
+    if not text:
+        return True
+    candidate = text.strip()
+    junk_markers = (
+        "Robot Check", "CAPTCHA", "nav-flyout", "a-color-base", "padding:",
+        "width:", "margin:", "@media", "function(", "window.", "var ",
+        "undefined", "<?xml", "<!", "amazon.com/errors",
+    )
+    lowered = candidate.lower()
+    if any(marker.lower() in lowered for marker in junk_markers):
+        return True
+    # Product titles are mostly alphanumeric words; reject brace/paren soup.
+    if candidate.count("{") or candidate.count("}") or candidate.count(";") > 2:
+        return True
+    letters = sum(ch.isalnum() or ch.isspace() for ch in candidate)
+    if len(candidate) > 0 and letters / len(candidate) < 0.7:
+        return True
+    return False
+
+
 def download_assets(asin, base_dir="files_created"):
     content = ""
     print(f"Fetching page for ASIN: {asin}...")
@@ -1219,7 +1334,7 @@ def download_assets(asin, base_dir="files_created"):
                 extracted = re.sub(r'<[^>]+>', '', extracted).strip()
                 extracted = re.sub(r'(?i)\s*:?\s*Amazon\.com.*$', '', extracted).strip()
                 extracted = re.sub(r'(?i)^\s*Amazon\.com\s*:?\s*', '', extracted).strip()
-                if len(extracted) > 3 and "Robot Check" not in extracted and "CAPTCHA" not in extracted:
+                if len(extracted) > 3 and not _looks_like_page_junk(extracted):
                     title = extracted
                     print(f"Title found: {title[:50]}...")
                     break
@@ -1745,6 +1860,16 @@ CRITICAL RULES:
 
 import unicodedata
 
+# Cross-thread pacing state (products are processed in separate threads, each
+# with its own asyncio event loop, so an asyncio primitive cannot be shared).
+_tts_pace_lock = threading.Lock()
+_tts_next_request_time = 0.0
+
+# Segments that failed every attempt; retried once more right before rendering.
+_tts_pending_failures = []
+_tts_pending_lock = threading.Lock()
+
+
 def sanitize_tts_text(text):
     """Sanitizes text for TTS by converting non-ASCII symbols/accents into clean US English ASCII text to prevent Edge-TTS language switching."""
     if not text:
@@ -1765,150 +1890,368 @@ def sanitize_tts_text(text):
     text = re.sub(r'\s+', ' ', text).strip()
     return text
 
-async def generate_tts(text, output_path, voice=None):
-    """Generates TTS audio and verifies it's not empty."""
+async def _pace_tts_request():
+    """Space out Edge TTS connections across all threads/event loops.
+
+    The underlying service drops requests that arrive too quickly, so we keep a
+    global (thread-safe) minimum interval between connection attempts.
+    """
+    global _tts_next_request_time
+    with _tts_pace_lock:
+        now = time.monotonic()
+        start_at = max(now, _tts_next_request_time)
+        # Add a little jitter so retries do not resynchronise into bursts.
+        _tts_next_request_time = start_at + TTS_MIN_REQUEST_INTERVAL + random.uniform(0, 0.08)
+    wait_for = start_at - time.monotonic()
+    if wait_for > 0:
+        await asyncio.sleep(wait_for)
+
+
+def _tts_retry_delay(attempt):
+    """Exponential backoff with jitter, followed by a longer cooldown."""
+    if attempt <= 6:
+        delay = TTS_RETRY_BASE_DELAY * (1.6 ** (attempt - 1))
+        delay = min(TTS_RETRY_MAX_DELAY, delay)
+    else:
+        delay = TTS_RETRY_COOLDOWN_DELAY
+    return delay + random.uniform(0, 0.7)
+
+
+def _tts_attempt_timeout(text):
+    """Generous per-attempt budget: long descriptions stream more slowly."""
+    budget = TTS_ATTEMPT_TIMEOUT_BASE + TTS_ATTEMPT_TIMEOUT_PER_CHAR * len(text or "")
+    return max(TTS_ATTEMPT_TIMEOUT_BASE, min(TTS_ATTEMPT_TIMEOUT_MAX, budget))
+
+
+def _is_edge_voice_name(name):
+    """Edge voices look like 'en-US-EmmaNeural'; provider voice IDs do not."""
+    return bool(name) and bool(re.match(r"^[a-z]{2,3}-[A-Za-z]{2,4}-.+Neural$", name.strip()))
+
+
+def _edge_voice_for_attempt(base_voice, attempt):
+    """Use the configured voice first, rotate through fallbacks only if it keeps failing."""
+    base = (base_voice or "").strip()
+    # Never pass an ElevenLabs/Cartesia voice ID to Edge TTS.
+    if not _is_edge_voice_name(base):
+        base = EDGE_VOICE
+    if attempt <= TTS_VOICE_ROTATE_AFTER:
+        return base
+    rotation = [v for v in TTS_EDGE_FALLBACK_VOICES if v.lower() != base.lower()]
+    if not rotation:
+        return base
+    return rotation[(attempt - TTS_VOICE_ROTATE_AFTER - 1) % len(rotation)]
+
+
+def _tts_file_is_valid(path):
+    try:
+        return os.path.exists(path) and os.path.getsize(path) >= TTS_MIN_VALID_BYTES
+    except OSError:
+        return False
+
+
+def _clean_tts_output(path):
+    if os.path.exists(path):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
+def _tts_service_available(service):
+    if service == "elevenlabs":
+        return bool(ELEVENLABS_API_KEY)
+    if service == "ai33pro":
+        return bool(AI33PRO_API_KEY)
+    if service == "cartesia":
+        return bool(CARTESIA_API_KEY)
+    return False
+
+
+async def _synthesize_edge(text, output_path, voice, attempt):
+    await _pace_tts_request()
+    v_id = _edge_voice_for_attempt(voice, attempt)
+    configured = _edge_voice_for_attempt(voice, 1)
+    if attempt > TTS_VOICE_ROTATE_AFTER and v_id != configured:
+        print(f"[TTS] Trying fallback voice {v_id} for '{text[:30]}...'")
+    communicate = edge_tts.Communicate(text, v_id, rate=EDGE_RATE, pitch=EDGE_PITCH)
+    await communicate.save(output_path)
+
+
+def _synthesize_elevenlabs(text, output_path, voice):
+    v_id = voice or ELEVENLABS_VOICE_ID
+    url = f"https://api.elevenlabs.io/v1/text-to-speech/{v_id}"
+    headers = {
+        "Accept": "audio/mpeg",
+        "Content-Type": "application/json",
+        "xi-api-key": ELEVENLABS_API_KEY
+    }
+    data = {
+        "text": text,
+        "model_id": "eleven_multilingual_v2",
+        "voice_settings": {"stability": 0.5, "similarity_boost": 0.5}
+    }
+    resp = requests.post(url, json=data, headers=headers, timeout=90)
+    if resp.status_code != 200:
+        raise RuntimeError(f"ElevenLabs HTTP {resp.status_code}: {resp.text[:200]}")
+    with open(output_path, "wb") as f:
+        f.write(resp.content)
+
+
+def _synthesize_ai33pro(text, output_path, voice):
+    v_id = voice or AI33PRO_VOICE_ID
+    url = f"https://api.ai33.pro/v1/text-to-speech/{v_id}"
+    headers = {
+        "Content-Type": "application/json",
+        "xi-api-key": AI33PRO_API_KEY
+    }
+    data = {
+        "text": text,
+        "model_id": AI33PRO_MODEL_ID,
+        "with_transcript": False
+    }
+    resp = requests.post(url, json=data, headers=headers, timeout=20)
+    if resp.status_code != 200:
+        raise RuntimeError(f"AI33Pro HTTP {resp.status_code}: {resp.text[:200]}")
+    res_json = resp.json()
+    if not res_json.get("success"):
+        raise RuntimeError(f"AI33Pro error: {res_json.get('message')}")
+    task_id = res_json.get("task_id")
+    check_url = f"https://api.ai33.pro/v1/task/{task_id}"
+    for _ in range(120):
+        c_resp = requests.get(check_url, headers={"xi-api-key": AI33PRO_API_KEY}, timeout=10)
+        if c_resp.status_code == 200:
+            c_data = c_resp.json()
+            status = c_data.get("status")
+            if status == "done":
+                audio_url = c_data.get("metadata", {}).get("audio_url")
+                if audio_url:
+                    a_resp = requests.get(audio_url, timeout=60)
+                    if a_resp.status_code == 200:
+                        with open(output_path, "wb") as f:
+                            f.write(a_resp.content)
+                        return
+                raise RuntimeError("AI33Pro finished without an audio URL")
+            if status in ("failed", "error"):
+                raise RuntimeError(f"AI33Pro task failed: {c_data.get('error_message')}")
+        time.sleep(1)
+    raise RuntimeError("AI33Pro task timed out")
+
+
+def _synthesize_offline(text, output_path):
+    """Last-resort offline synthesis via the built-in Windows speech engine.
+
+    Used only when every online attempt failed, so the render still gets a
+    real voice-over instead of a silent segment. Requires ffmpeg (already a
+    hard dependency of this project) to convert the generated WAV to MP3.
+    """
+    if os.name != "nt":
+        raise RuntimeError("offline speech fallback is only available on Windows")
+
+    wav_path = output_path + ".offline.wav"
+    txt_path = output_path + ".offline.txt"
+    with open(txt_path, "w", encoding="utf-8-sig") as f:
+        f.write(text)
+
+    ps_script = (
+        "Add-Type -AssemblyName System.Speech;"
+        "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer;"
+        "$s.Rate = 0;"
+        "$s.Volume = 100;"
+        "$s.SetOutputToWaveFile($env:SAPI_OUT_FILE);"
+        "$s.Speak([System.IO.File]::ReadAllText($env:SAPI_TEXT_FILE));"
+        "$s.Dispose();"
+    )
+    import subprocess as _sp
+    env = dict(os.environ)
+    env["SAPI_TEXT_FILE"] = os.path.abspath(txt_path)
+    env["SAPI_OUT_FILE"] = os.path.abspath(wav_path)
+    try:
+        _sp.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps_script],
+            check=True, capture_output=True, text=True, timeout=300, env=env,
+        )
+        if not _tts_file_is_valid(wav_path):
+            raise RuntimeError("offline speech engine produced no audio")
+        run_ffmpeg([
+            "ffmpeg", "-y", "-i", wav_path,
+            "-ar", "44100", "-ac", "2", "-ab", "128k", output_path,
+        ])
+    finally:
+        for tmp in (wav_path, txt_path):
+            if os.path.exists(tmp):
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+
+
+def _synthesize_cartesia(text, output_path, voice):
+    v_id = voice or CARTESIA_VOICE_ID
+    url = "https://api.cartesia.ai/tts/bytes"
+    headers = {
+        "X-API-Key": CARTESIA_API_KEY,
+        "Cartesia-Version": "2024-06-10",
+        "Content-Type": "application/json"
+    }
+    payload = {
+        "model_id": CARTESIA_MODEL_ID,
+        "transcript": text,
+        "voice": {
+            "mode": "id",
+            "id": v_id
+        },
+        "output_format": {
+            "container": "mp3",
+            "bit_rate": 128000,
+            "sample_rate": 44100
+        }
+    }
+    resp = requests.post(url, json=payload, headers=headers, timeout=90)
+    if resp.status_code != 200:
+        raise RuntimeError(f"Cartesia HTTP {resp.status_code}: {resp.text[:200]}")
+    with open(output_path, "wb") as f:
+        f.write(resp.content)
+
+
+async def _synthesize_once(service, text, output_path, voice, attempt):
+    """Runs a single synthesis attempt. Raises on failure."""
+    if service == "elevenlabs":
+        await asyncio.to_thread(_synthesize_elevenlabs, text, output_path, voice)
+    elif service == "ai33pro":
+        await asyncio.to_thread(_synthesize_ai33pro, text, output_path, voice)
+    elif service == "cartesia":
+        await asyncio.to_thread(_synthesize_cartesia, text, output_path, voice)
+    else:
+        await _synthesize_edge(text, output_path, voice, attempt)
+
+
+async def generate_tts(text, output_path, voice=None, track_failures=True, allow_offline=None):
+    """Generates TTS audio with pacing, retries and validation.
+
+    Edge TTS intermittently returns an empty synthesis turn ("No audio was
+    received"). Those failures are transient, so each segment is retried with
+    exponential backoff (rotating voices later on) instead of silently
+    producing a silent video segment.
+
+    Segments that still fail are queued and retried in a later recovery pass,
+    which can finally fall back to a local offline voice so no segment is ever
+    left silent.
+    """
     if not text or not text.strip():
         return None
     text = sanitize_tts_text(text)
     if not text:
         return None
-    try:
-        if TTS_SERVICE == "elevenlabs" and ELEVENLABS_API_KEY:
-            # ElevenLabs Implementation
-            v_id = voice or ELEVENLABS_VOICE_ID
-            url = f"https://api.elevenlabs.io/v1/text-to-speech/{v_id}"
-            headers = {
-                "Accept": "audio/mpeg",
-                "Content-Type": "application/json",
-                "xi-api-key": ELEVENLABS_API_KEY
-            }
-            data = {
-                "text": text,
-                "model_id": "eleven_multilingual_v2",
-                "voice_settings": {"stability": 0.5, "similarity_boost": 0.5}
-            }
-            resp = requests.post(url, json=data, headers=headers)
-            if resp.status_code == 200:
-                with open(output_path, "wb") as f:
-                    f.write(resp.content)
-            else:
-                print(f"ElevenLabs Error: {resp.status_code} - {resp.text}")
-                print(f"[FALLBACK] Switching to Edge TTS for this segment...")
-                # Fallback to Edge-TTS
-                v_id_edge = EDGE_VOICE
-                communicate = edge_tts.Communicate(text, v_id_edge, rate=EDGE_RATE, pitch=EDGE_PITCH)
-                await communicate.save(output_path)
-        elif TTS_SERVICE == "ai33pro" and AI33PRO_API_KEY:
-            # AI33Pro Implementation
-            v_id = voice or AI33PRO_VOICE_ID
-            url = f"https://api.ai33.pro/v1/text-to-speech/{v_id}"
-            headers = {
-                "Content-Type": "application/json",
-                "xi-api-key": AI33PRO_API_KEY
-            }
-            data = {
-                "text": text,
-                "model_id": AI33PRO_MODEL_ID,
-                "with_transcript": False
-            }
-            try:
-                resp = requests.post(url, json=data, headers=headers, timeout=10)
-                if resp.status_code == 200:
-                    res_json = resp.json()
-                    if res_json.get("success"):
-                        task_id = res_json.get("task_id")
-                        check_url = f"https://api.ai33.pro/v1/task/{task_id}"
-                        # Poll for completion
-                        downloaded = False
-                        for i in range(120): # Increased to 120 seconds
-                            c_resp = requests.get(check_url, headers={"xi-api-key": AI33PRO_API_KEY}, timeout=5)
-                            if c_resp.status_code == 200:
-                                c_data = c_resp.json()
-                                status = c_data.get("status")
-                                if status == "done":
-                                    audio_url = c_data.get("metadata", {}).get("audio_url")
-                                    if audio_url:
-                                        a_resp = requests.get(audio_url, timeout=30)
-                                        if a_resp.status_code == 200:
-                                            with open(output_path, "wb") as f:
-                                                f.write(a_resp.content)
-                                            downloaded = True
-                                            break
-                                elif status == "failed" or status == "error":
-                                    print(f"AI33Pro Task Failed: {c_data.get('error_message')}")
-                                    break
-                            time.sleep(1)
-                        
-                        if not downloaded:
-                            # Fallback
-                            v_id_edge = EDGE_VOICE
-                            communicate = edge_tts.Communicate(text, v_id_edge, rate=EDGE_RATE, pitch=EDGE_PITCH)
-                            await communicate.save(output_path)
-                    else:
-                        print(f"AI33Pro Error: {res_json.get('message')}")
-                        v_id_edge = EDGE_VOICE
-                        communicate = edge_tts.Communicate(text, v_id_edge, rate=EDGE_RATE, pitch=EDGE_PITCH)
-                        await communicate.save(output_path)
-                else:
-                    print(f"AI33Pro Error: {resp.status_code} - {resp.text}")
-                    v_id_edge = EDGE_VOICE
-                    communicate = edge_tts.Communicate(text, v_id_edge, rate=EDGE_RATE, pitch=EDGE_PITCH)
-                    await communicate.save(output_path)
-            except Exception as e:
-                print(f"AI33Pro Exception: {e}")
-                v_id_edge = EDGE_VOICE
-                communicate = edge_tts.Communicate(text, v_id_edge, rate=EDGE_RATE, pitch=EDGE_PITCH)
-                await communicate.save(output_path)
-        elif TTS_SERVICE == "cartesia" and CARTESIA_API_KEY:
-            # Cartesia Implementation
-            v_id = voice or CARTESIA_VOICE_ID
-            url = "https://api.cartesia.ai/tts/bytes"
-            headers = {
-                "X-API-Key": CARTESIA_API_KEY,
-                "Cartesia-Version": "2024-06-10",
-                "Content-Type": "application/json"
-            }
-            payload = {
-                "model_id": CARTESIA_MODEL_ID,
-                "transcript": text,
-                "voice": {
-                    "mode": "id",
-                    "id": v_id
-                },
-                "output_format": {
-                    "container": "mp3",
-                    "bit_rate": 128000,
-                    "sample_rate": 44100
-                }
-            }
-            resp = requests.post(url, json=payload, headers=headers)
-            if resp.status_code == 200:
-                with open(output_path, "wb") as f:
-                    f.write(resp.content)
-            else:
-                print(f"Cartesia Error: {resp.status_code} - {resp.text}")
-                print(f"[FALLBACK] Switching to Edge TTS for this segment...")
-                v_id_edge = EDGE_VOICE
-                communicate = edge_tts.Communicate(text, v_id_edge, rate=EDGE_RATE, pitch=EDGE_PITCH)
-                await communicate.save(output_path)
-        else:
-            # Edge-TTS Implementation
-            v_id = voice or EDGE_VOICE
-            communicate = edge_tts.Communicate(text, v_id, rate=EDGE_RATE, pitch=EDGE_PITCH)
-            await communicate.save(output_path)
 
-        # Verify file exists and is not empty
-        if os.path.exists(output_path) and os.path.getsize(output_path) > 100: # Min size for a valid MP3
-            return output_path
-        else:
-            if os.path.exists(output_path): os.remove(output_path)
-            return None
-    except Exception as e:
-        print(f"TTS Error for '{text[:20]}...': {e}")
-        if os.path.exists(output_path): 
-            try: os.remove(output_path)
-            except: pass
+    # Prefer the natural online voice first: the offline voice is only used by
+    # the recovery pass, after the service has had time to recover.
+    use_offline = (not track_failures) if allow_offline is None else allow_offline
+
+    primary_service = TTS_SERVICE if _tts_service_available(TTS_SERVICE) else "edge"
+    last_error = None
+
+    for attempt in range(1, TTS_MAX_ATTEMPTS + 1):
+        # Stick to the configured provider for the first attempts, then fall
+        # back to Edge TTS (free) if the paid provider keeps failing.
+        service = primary_service
+        if service != "edge" and attempt > 2:
+            if attempt == 3:
+                print(f"[TTS] {primary_service} kept failing; falling back to Edge TTS for this segment")
+            service = "edge"
+
+        _clean_tts_output(output_path)
+        try:
+            await asyncio.wait_for(
+                _synthesize_once(service, text, output_path, voice, attempt),
+                timeout=_tts_attempt_timeout(text),
+            )
+            if _tts_file_is_valid(output_path):
+                if track_failures:
+                    with _tts_pending_lock:
+                        _tts_pending_failures[:] = [
+                            item for item in _tts_pending_failures if item[1] != output_path
+                        ]
+                if attempt > 1:
+                    print(f"[TTS] Recovered '{text[:32]}...' on attempt {attempt}/{TTS_MAX_ATTEMPTS}")
+                return output_path
+            raise RuntimeError("empty or invalid audio file")
+        except Exception as e:
+            last_error = e
+            _clean_tts_output(output_path)
+            if attempt < TTS_MAX_ATTEMPTS:
+                delay = _tts_retry_delay(attempt)
+                print(
+                    f"[TTS RETRY {attempt}/{TTS_MAX_ATTEMPTS}] "
+                    f"'{text[:32]}...' failed ({type(e).__name__}: {e}); "
+                    f"retrying in {delay:.1f}s"
+                )
+                await asyncio.sleep(delay)
+
+    # Last resort: generate the line locally so the segment is never silent.
+    if TTS_OFFLINE_FALLBACK and use_offline:
+        try:
+            await asyncio.to_thread(_synthesize_offline, text, output_path)
+            if _tts_file_is_valid(output_path):
+                print(
+                    f"[TTS] Offline fallback voice used for '{text[:40]}...' "
+                    f"(online service unavailable)"
+                )
+                if track_failures:
+                    with _tts_pending_lock:
+                        _tts_pending_failures[:] = [
+                            item for item in _tts_pending_failures if item[1] != output_path
+                        ]
+                return output_path
+            raise RuntimeError("offline fallback produced an invalid file")
+        except Exception as offline_error:
+            print(f"[TTS] Offline fallback failed: {type(offline_error).__name__}: {offline_error}")
+            _clean_tts_output(output_path)
+
+    if track_failures:
+        # Do not render silence: keep the text queued for the recovery pass,
+        # which retries online and finally falls back to the offline voice.
+        print(
+            f"[TTS DELAYED] '{text[:40]}...' failed {TTS_MAX_ATTEMPTS} attempts "
+            f"({type(last_error).__name__}: {last_error}). Queued for the recovery pass."
+        )
+        _clean_tts_output(output_path)
+        with _tts_pending_lock:
+            _tts_pending_failures[:] = [
+                item for item in _tts_pending_failures if item[1] != output_path
+            ]
+            _tts_pending_failures.append((text, output_path, voice))
         return None
+
+    print(
+        f"[TTS FAILED] '{text[:40]}...' after {TTS_MAX_ATTEMPTS} attempts "
+        f"({type(last_error).__name__}: {last_error}). Segment will be silent."
+    )
+    _clean_tts_output(output_path)
+    return None
+
+
+async def retry_pending_tts(pause_seconds=8.0):
+    """Second-chance pass for segments that failed earlier in the run.
+
+    Runs right before rendering, giving the TTS service a bit more time to
+    recover instead of leaving silent segments in the final video.
+    """
+    with _tts_pending_lock:
+        pending = list(_tts_pending_failures)
+        _tts_pending_failures.clear()
+    if not pending:
+        return 0
+
+    print(f"[TTS] Retrying {len(pending)} segment(s) that failed earlier...")
+    if pause_seconds > 0:
+        await asyncio.sleep(pause_seconds)
+
+    results = await asyncio.gather(
+        *(generate_tts(t, p, v, track_failures=False, allow_offline=True) for t, p, v in pending)
+    )
+    recovered = sum(1 for r in results if r)
+    print(f"[TTS] Recovery pass: {recovered}/{len(pending)} segment(s) generated")
+    return recovered
 
 def process_single_asin(asin, keyword, keyword_dir, is_single_asin=False):
     if not asin: return None
@@ -1990,8 +2333,9 @@ def process_single_asin(asin, keyword, keyword_dir, is_single_asin=False):
 
             # Re-map correctly and prepend product title narration (t_res)
             final_map = []
-            if t_res and os.path.exists(t_res):
-                final_map.append((t_res, new_title, False, "INTRODUCTION"))
+            # Always record the expected path: if this segment failed, the
+            # recovery pass retries it later and the timeline picks it up.
+            final_map.append((t_aud, new_title, False, "INTRODUCTION"))
 
             for x in segment_data:
                 # x struct: (text, is_header, audio_idx, active_label)
@@ -2002,9 +2346,9 @@ def process_single_asin(asin, keyword, keyword_dir, is_single_asin=False):
                     # Header rows themselves have no audio file
                     final_map.append((None, x[0], True, label))
                 else:
-                    # Body text rows get their audio path
+                    # Body text rows get their expected audio path
                     aud_idx = x[2]
-                    aud_path = d_audios_res[aud_idx] if aud_idx < len(d_audios_res) else None
+                    aud_path = os.path.join(asin_dir, f"desc_part_{aud_idx}.mp3")
                     final_map.append((aud_path, x[0], False, label))
             
             return t_res, final_map
@@ -2035,11 +2379,10 @@ def process_single_asin(asin, keyword, keyword_dir, is_single_asin=False):
                     except: pass
 
             # Prepend the product title narration (t_res) to product slide audio segments
+            # Expected paths are recorded even on failure so the recovery pass can fill them in.
             audio_list = []
-            if t_res and os.path.exists(t_res):
-                audio_list.append((t_res, new_title, False))
-            if d_res and os.path.exists(d_res):
-                audio_list.append((d_res, desc, False))
+            audio_list.append((t_aud, new_title, False))
+            audio_list.append((d_aud, desc, False))
             
             return t_res, audio_list
     
@@ -2057,6 +2400,160 @@ def process_single_asin(asin, keyword, keyword_dir, is_single_asin=False):
     }
     
     return product_data
+
+def _generate_landscape_thumbnail_asset(base_dir, keyword, human_kw, meta, thumb_source_imgs):
+    """Original 1280x720 thumbnail flow. Kept byte-for-byte equivalent."""
+    thumb_path = os.path.join(base_dir, f"{keyword}.jpg")
+    bg_dir = os.path.join(os.path.dirname(__file__), "bg_img")
+
+    formatted_thumb_title = thumbnail_generator.format_thumbnail_title(
+        meta.get('title', ''),
+        use_top=THUMB_USE_TOP,
+        use_year=THUMB_USE_YEAR,
+        year=YEAR
+    )
+
+    thumb_generated = False
+    if THUMBNAIL_METHOD == "google_labs":
+        print("[THUMBNAIL] Using Google Labs Playwright AI generator method...")
+        try:
+            import google_labs_thumbnail
+            thumb_generated = google_labs_thumbnail.generate_google_labs_thumbnail(
+                keyword_folder_path=base_dir,
+                output_path=thumb_path,
+                title_text=formatted_thumb_title
+            )
+        except Exception as gl_e:
+            print(f"[WARNING] Google Labs Playwright generation failed: {gl_e}. Falling back to standard canvas generator.")
+
+    elif THUMBNAIL_METHOD == "avatar_canvas":
+        print("[THUMBNAIL] Using Avatar Canvas thumbnail generator method...")
+        try:
+            avatar_dir = os.path.join(os.path.dirname(__file__), "avatars")
+            thumb_generated = thumbnail_generator.generate_avatar_thumbnail(
+                product_image_paths=thumb_source_imgs,
+                title_text=formatted_thumb_title,
+                output_path=thumb_path,
+                avatar_folder=avatar_dir,
+                bg_folder=bg_dir,
+                bg_overlay_color=COLOR_THUMB_OVERLAY,
+                bg_overlay_opacity=VAL_THUMB_OVERLAY_OPACITY,
+                bg_blur=VAL_THUMB_BG_BLUR,
+                text_colors=[COLOR_THUMB_TEXT_TOP, COLOR_THUMB_TEXT_BOT],
+                text_bg_color=COLOR_THUMB_TEXT_BG,
+                text_bg_opacity=VAL_THUMB_TEXT_BG_OPACITY,
+                glow_color=COLOR_THUMB_GLOW,
+                glow_radius_mult=VAL_THUMB_GLOW_RADIUS,
+                glow_opacity=VAL_THUMB_GLOW_OPACITY,
+                font_name=THUMB_FONT,
+                model_name=REMBG_MODEL,
+                show_year_badge=THUMB_USE_YEAR,
+                year_text=YEAR,
+                year_badge_color=COLOR_THUMB_YEAR_BG,
+                year_badge_text_color=COLOR_THUMB_YEAR_TEXT
+            )
+        except Exception as av_e:
+            print(f"[WARNING] Avatar Canvas generation failed: {av_e}. Falling back to standard canvas generator.")
+
+    if not thumb_generated:
+        print("[THUMBNAIL] Using standard canvas thumbnail generator...")
+        thumbnail_generator.generate_thumbnail(
+            thumb_source_imgs[0],
+            formatted_thumb_title,
+            thumb_path,
+            bg_folder=bg_dir,
+            bg_overlay_color=COLOR_THUMB_OVERLAY,
+            bg_overlay_opacity=VAL_THUMB_OVERLAY_OPACITY,
+            bg_blur=VAL_THUMB_BG_BLUR,
+            text_colors=[COLOR_THUMB_TEXT_TOP, COLOR_THUMB_TEXT_BOT],
+            text_bg_color=COLOR_THUMB_TEXT_BG,
+            text_bg_opacity=VAL_THUMB_TEXT_BG_OPACITY,
+            glow_color=COLOR_THUMB_GLOW,
+            glow_radius_mult=VAL_THUMB_GLOW_RADIUS,
+            glow_opacity=VAL_THUMB_GLOW_OPACITY,
+            font_name=THUMB_FONT,
+            model_name=REMBG_MODEL
+        )
+
+    apply_seo_metadata(thumb_path, human_kw, meta['tags'], meta['title'])
+    return thumb_path
+
+
+def _generate_shorts_thumbnail_assets(base_dir, keyword, human_kw, meta, thumb_source_imgs):
+    """Creates the 1080x1920 Shorts thumbnail (+ optional 16:9 companion).
+
+    Uses only the ``shorts_thumb_*`` settings namespace, so tuning Shorts can
+    never change the landscape thumbnail output.
+    """
+    if not SHORTS_THUMB_ENABLED:
+        print("[THUMBNAIL] Shorts thumbnail disabled in settings; skipping.")
+        return None
+
+    thumb_path = os.path.join(base_dir, f"{keyword}_shorts.jpg")
+    bg_dir = os.path.join(os.path.dirname(__file__), SHORTS_THUMB_BG_FOLDER)
+    if not os.path.exists(bg_dir):
+        bg_dir = os.path.join(os.path.dirname(__file__), "shorts_bg_img")
+    avatar_dir = os.path.join(os.path.dirname(__file__), "avatars")
+
+    formatted_title = thumbnail_generator.format_thumbnail_title(
+        meta.get('title', ''),
+        use_top=THUMB_USE_TOP,
+        use_year=False,          # year is rendered as a badge instead
+        year=YEAR
+    )
+
+    # Deterministic seed: same keyword -> same design every run, while
+    # different keywords get visibly different layouts/backgrounds/badges.
+    seed_basis = f"{keyword}|{SHORTS_THUMB_TEMPLATE}|{SHORTS_THUMB_VARIATION_SALT}"
+    seed_value = abs(hash(seed_basis)) % (2 ** 32)
+
+    try:
+        ok = thumbnail_generator.generate_shorts_thumbnail(
+            product_image_paths=thumb_source_imgs,
+            title_text=formatted_title,
+            output_path=thumb_path,
+            bg_folder=bg_dir,
+            avatar_folder=avatar_dir,
+            use_avatar=SHORTS_THUMB_USE_AVATAR,
+            template=SHORTS_THUMB_TEMPLATE,
+            accent_mode=SHORTS_THUMB_ACCENT_MODE,
+            fallback_accent=SHORTS_THUMB_ACCENT_COLOR,
+            text_primary=SHORTS_THUMB_TEXT_PRIMARY,
+            text_highlight=SHORTS_THUMB_TEXT_HIGHLIGHT,
+            text_bg_color=SHORTS_THUMB_TEXT_BG,
+            text_bg_opacity=SHORTS_THUMB_TEXT_BG_OPACITY,
+            text_outline=SHORTS_THUMB_TEXT_OUTLINE,
+            overlay_opacity=SHORTS_THUMB_OVERLAY_OPACITY,
+            bg_blur=SHORTS_THUMB_BG_BLUR,
+            glow_color=SHORTS_THUMB_GLOW_COLOR,
+            glow_radius_mult=SHORTS_THUMB_GLOW_RADIUS,
+            glow_opacity=SHORTS_THUMB_GLOW_OPACITY,
+            font_name=SHORTS_THUMB_FONT,
+            model_name=REMBG_MODEL,
+            show_year_badge=SHORTS_THUMB_SHOW_YEAR,
+            year_text=YEAR,
+            year_badge_color=COLOR_THUMB_YEAR_BG,
+            year_badge_text_color=COLOR_THUMB_YEAR_TEXT,
+            max_words=SHORTS_THUMB_MAX_WORDS,
+            seed=seed_value,
+        )
+    except Exception as shorts_err:
+        print(f"[WARNING] Shorts thumbnail generation failed: {shorts_err}")
+        ok = False
+
+    if not ok or not os.path.exists(thumb_path):
+        print("[WARNING] Shorts thumbnail could not be generated.")
+        return None
+
+    apply_seo_metadata(thumb_path, human_kw, meta['tags'], meta['title'])
+
+    if SHORTS_THUMB_DUAL_16X9:
+        companion_path = os.path.join(base_dir, f"{keyword}_shorts_16x9.jpg")
+        if thumbnail_generator.make_16x9_from_shorts(thumb_path, companion_path):
+            apply_seo_metadata(companion_path, human_kw, meta['tags'], meta['title'])
+
+    return thumb_path
+
 
 async def main_pipeline():
     print(">>> Starting Amazon Video Maker Pipeline <<<")
@@ -2241,6 +2738,14 @@ async def main_pipeline():
             print(f"[SYSTEM] All descriptions saved to: {desc_file_path}")
         except Exception as e:
             print(f"[ERROR] Could not save all_descriptions.txt: {e}")
+
+        # --- TTS RECOVERY PASS ---
+        # Any segment that still failed (service hiccup) gets one more chance
+        # before we build the timeline and render the video.
+        try:
+            await retry_pending_tts()
+        except Exception as e:
+            print(f"[TTS] Recovery pass error: {e}")
 
         # --- PRE-CALCULATE TIMELINE FOR BRANDING ---
         timeline_segments = []
@@ -2579,84 +3084,30 @@ async def main_pipeline():
             with open(os.path.join(base_dir, "yt_tags.txt"), "w", encoding="utf-8") as f:
                 f.write(meta['tags'])
             
-            # 2. Thumbnail (Disabled for Shorts mode as requested)
-            if processed and processed[0]['images'] and not SHORTS_MODE:
-                thumb_path = os.path.join(base_dir, f"{keyword}.jpg")
-                bg_dir = os.path.join(os.path.dirname(__file__), "bg_img")
-                
-                # Format thumbnail title based on thumb_use_top and thumb_use_year
-                formatted_thumb_title = thumbnail_generator.format_thumbnail_title(
-                    meta.get('title', ''),
-                    use_top=THUMB_USE_TOP,
-                    use_year=THUMB_USE_YEAR,
-                    year=YEAR
-                )
-                
-                thumb_generated = False
-                if THUMBNAIL_METHOD == "google_labs":
-                    print("[THUMBNAIL] Using Google Labs Playwright AI generator method...")
-                    try:
-                        import google_labs_thumbnail
-                        thumb_generated = google_labs_thumbnail.generate_google_labs_thumbnail(
-                            keyword_folder_path=base_dir,
-                            output_path=thumb_path,
-                            title_text=formatted_thumb_title
-                        )
-                    except Exception as gl_e:
-                        print(f"[WARNING] Google Labs Playwright generation failed: {gl_e}. Falling back to standard canvas generator.")
-
-                elif THUMBNAIL_METHOD == "avatar_canvas":
-                    print("[THUMBNAIL] Using Avatar Canvas thumbnail generator method...")
-                    try:
-                        prod_imgs = [p['images'][0] for p in processed if p.get('images')]
-                        avatar_dir = os.path.join(os.path.dirname(__file__), "avatars")
-                        thumb_generated = thumbnail_generator.generate_avatar_thumbnail(
-                            product_image_paths=prod_imgs,
-                            title_text=formatted_thumb_title,
-                            output_path=thumb_path,
-                            avatar_folder=avatar_dir,
-                            bg_folder=bg_dir,
-                            bg_overlay_color=COLOR_THUMB_OVERLAY,
-                            bg_overlay_opacity=VAL_THUMB_OVERLAY_OPACITY,
-                            bg_blur=VAL_THUMB_BG_BLUR,
-                            text_colors=[COLOR_THUMB_TEXT_TOP, COLOR_THUMB_TEXT_BOT],
-                            text_bg_color=COLOR_THUMB_TEXT_BG,
-                            text_bg_opacity=VAL_THUMB_TEXT_BG_OPACITY,
-                            glow_color=COLOR_THUMB_GLOW,
-                            glow_radius_mult=VAL_THUMB_GLOW_RADIUS,
-                            glow_opacity=VAL_THUMB_GLOW_OPACITY,
-                            font_name=THUMB_FONT,
-                            model_name=REMBG_MODEL,
-                            show_year_badge=THUMB_USE_YEAR,
-                            year_text=YEAR,
-                            year_badge_color=COLOR_THUMB_YEAR_BG,
-                            year_badge_text_color=COLOR_THUMB_YEAR_TEXT
-                        )
-                    except Exception as av_e:
-                        print(f"[WARNING] Avatar Canvas generation failed: {av_e}. Falling back to standard canvas generator.")
-
-                if not thumb_generated:
-                    print("[THUMBNAIL] Using standard canvas thumbnail generator...")
-                    thumbnail_generator.generate_thumbnail(
-                        processed[0]['images'][0], 
-                        formatted_thumb_title, 
-                        thumb_path, 
-                        bg_folder=bg_dir,
-                        bg_overlay_color=COLOR_THUMB_OVERLAY,
-                        bg_overlay_opacity=VAL_THUMB_OVERLAY_OPACITY,
-                        bg_blur=VAL_THUMB_BG_BLUR,
-                        text_colors=[COLOR_THUMB_TEXT_TOP, COLOR_THUMB_TEXT_BOT],
-                        text_bg_color=COLOR_THUMB_TEXT_BG,
-                        text_bg_opacity=VAL_THUMB_TEXT_BG_OPACITY,
-                        glow_color=COLOR_THUMB_GLOW,
-                        glow_radius_mult=VAL_THUMB_GLOW_RADIUS,
-                        glow_opacity=VAL_THUMB_GLOW_OPACITY,
-                        font_name=THUMB_FONT,
-                        model_name=REMBG_MODEL
+            # 2. Thumbnail
+            # Landscape keeps the original Avatar Canvas design untouched.
+            # Shorts gets its own 9:16 generator and its own filename so the
+            # two modes never overwrite or influence each other.
+            # Use any product that actually has images: a single failed scrape
+            # should not prevent the thumbnail from being created.
+            thumb_source_imgs = [p['images'][0] for p in processed if p.get('images')]
+            if thumb_source_imgs:
+                if SHORTS_MODE:
+                    _generate_shorts_thumbnail_assets(
+                        base_dir=base_dir,
+                        keyword=keyword,
+                        human_kw=human_kw,
+                        meta=meta,
+                        thumb_source_imgs=thumb_source_imgs,
                     )
-                
-                # Apply SEO Metadata to Thumbnail
-                apply_seo_metadata(thumb_path, human_kw, meta['tags'], meta['title'])
+                else:
+                    _generate_landscape_thumbnail_asset(
+                        base_dir=base_dir,
+                        keyword=keyword,
+                        human_kw=human_kw,
+                        meta=meta,
+                        thumb_source_imgs=thumb_source_imgs,
+                    )
 
             # 3. Apply SEO Metadata to Video
             final_video_path = os.path.join(base_dir, f"{keyword}.mp4")

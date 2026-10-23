@@ -9,7 +9,7 @@
 
     <!-- Theme Flash Prevention Script -->
     <script>
-        (function() {
+        (function () {
             const savedTheme = localStorage.getItem('theme') || 'system';
             const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
             if (savedTheme === 'dark' || (savedTheme === 'system' && prefersDark)) {
@@ -78,121 +78,126 @@
 
 <body class="min-h-screen bg-background text-foreground pb-12">
     <!-- Navbar -->
-    <header class="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header
+        class="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between" id="navbar_inner">
-                <!-- Brand / Logo -->
-                <div class="flex items-center gap-3">
-                    <div class="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
-                        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h1 class="font-semibold text-base tracking-tight text-foreground">
-                                System Settings
-                            </h1>
-                            <span class="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border">v6.7b</span>
-                        </div>
-                        <p class="text-xs text-muted-foreground">Configure AI Engines, Voiceover, Branding & Visual Styling</p>
-                    </div>
+            <!-- Brand / Logo -->
+            <div class="flex items-center gap-3">
+                <div
+                    class="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
+                    <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
                 </div>
-
-                <!-- Navigation Controls & Actions -->
-                <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-                    <a href="/"
-                        class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5">
-                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                        <span>Creator</span>
-                    </a>
-                    
-                    <!-- Youtube Studio Link -->
-                    <a href="/upload" target="_blank"
-                        class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5">
-                        <svg class="w-4 h-4 text-red-500 fill-current" viewBox="0 0 24 24">
-                            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-                        </svg>
-                        <span>Studio</span>
-                    </a>
-
-                    <!-- Reload Button -->
-                    <button type="button" onclick="window.location.reload()"
-                        class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0"
-                        title="Reload Page" aria-label="Reload Page">
-                        <i data-lucide="rotate-cw" class="w-4 h-4"></i>
-                    </button>
-
-                    <!-- Theme Selector Dropdown (System / Light / Dark) -->
-                    <div class="relative inline-block text-left theme-dropdown-container">
-                        <button type="button" onclick="toggleThemeDropdown(event)"
-                            class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0 relative"
-                            title="Theme Mode (System, Light, Dark)" aria-label="Theme Mode" aria-haspopup="true">
-                            <i data-lucide="sun" class="theme-icon-sun w-4 h-4 hidden"></i>
-                            <i data-lucide="moon" class="theme-icon-moon w-4 h-4 hidden"></i>
-                            <i data-lucide="laptop" class="theme-icon-system w-4 h-4 hidden"></i>
-                        </button>
-                        <div class="theme-dropdown-menu hidden absolute right-0 mt-1.5 w-32 rounded-lg border border-border bg-card p-1 text-card-foreground shadow-xl z-[100] animate-in fade-in zoom-in-95 duration-100">
-                            <button type="button" onclick="setAppTheme('light')"
-                                class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="light">
-                                <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
-                                <span>Light</span>
-                                <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
-                            </button>
-                            <button type="button" onclick="setAppTheme('dark')"
-                                class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="dark">
-                                <i data-lucide="moon" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i>
-                                <span>Dark</span>
-                                <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
-                            </button>
-                            <button type="button" onclick="setAppTheme('system')"
-                                class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="system">
-                                <i data-lucide="laptop" class="w-3.5 h-3.5 text-muted-foreground shrink-0"></i>
-                                <span>System</span>
-                                <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
-                            </button>
-                        </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-semibold text-base tracking-tight text-foreground">
+                            System Settings
+                        </h1>
+                        <span
+                            class="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border">v6.7b</span>
                     </div>
-
-                    <button type="button" onclick="saveAllSettings()"
-                        class="shadcn-btn shadcn-btn-primary text-xs h-9 gap-1.5 shadow-sm">
-                        <i data-lucide="save" class="w-4 h-4"></i>
-                        <span>Save Changes</span>
-                    </button>
+                    <p class="text-xs text-muted-foreground">Configure AI Engines, Voiceover, Branding & Visual Styling
+                    </p>
                 </div>
             </div>
+
+            <!-- Navigation Controls & Actions -->
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <a href="/" class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>Creator</span>
+                </a>
+
+                <!-- Youtube Studio Link -->
+                <a href="/upload" target="_blank" class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5">
+                    <svg class="w-4 h-4 text-red-500 fill-current" viewBox="0 0 24 24">
+                        <path
+                            d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                    </svg>
+                    <span>Studio</span>
+                </a>
+
+                <!-- Reload Button -->
+                <button type="button" onclick="window.location.reload()"
+                    class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0" title="Reload Page" aria-label="Reload Page">
+                    <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Theme Selector Dropdown (System / Light / Dark) -->
+                <div class="relative inline-block text-left theme-dropdown-container">
+                    <button type="button" onclick="toggleThemeDropdown(event)"
+                        class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0 relative"
+                        title="Theme Mode (System, Light, Dark)" aria-label="Theme Mode" aria-haspopup="true">
+                        <i data-lucide="sun" class="theme-icon-sun w-4 h-4 hidden"></i>
+                        <i data-lucide="moon" class="theme-icon-moon w-4 h-4 hidden"></i>
+                        <i data-lucide="laptop" class="theme-icon-system w-4 h-4 hidden"></i>
+                    </button>
+                    <div
+                        class="theme-dropdown-menu hidden absolute right-0 mt-1.5 w-32 rounded-lg border border-border bg-card p-1 text-card-foreground shadow-xl z-[100] animate-in fade-in zoom-in-95 duration-100">
+                        <button type="button" onclick="setAppTheme('light')"
+                            class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer"
+                            data-theme="light">
+                            <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+                            <span>Light</span>
+                            <i data-lucide="check"
+                                class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                        </button>
+                        <button type="button" onclick="setAppTheme('dark')"
+                            class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer"
+                            data-theme="dark">
+                            <i data-lucide="moon" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i>
+                            <span>Dark</span>
+                            <i data-lucide="check"
+                                class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                        </button>
+                        <button type="button" onclick="setAppTheme('system')"
+                            class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer"
+                            data-theme="system">
+                            <i data-lucide="laptop" class="w-3.5 h-3.5 text-muted-foreground shrink-0"></i>
+                            <span>System</span>
+                            <i data-lucide="check"
+                                class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="button" onclick="saveAllSettings()"
+                    class="shadcn-btn shadcn-btn-primary text-xs h-9 gap-1.5 shadow-sm">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span>Save Changes</span>
+                </button>
+            </div>
+        </div>
         </div>
     </header>
 
     <!-- Sub Navbar -->
-      <!-- Tab Navigation Bar (shadcn/ui TabsList) -->
+    <!-- Tab Navigation Bar (shadcn/ui TabsList) -->
     <div class="sticky top-16 z-40 max-w-7xl mx-auto px-4 sm:px-6 mb-4">
-            <div class="border-b border-border overflow-x-auto no-scrollbar py-2">
-                <div class="tab-nav-container">
-                    <button type="button" onclick="switchSettingsTab('ai_tab')" id="tab_btn_ai_tab"
-                        class="tab-btn active">
-                        <i data-lucide="cpu" class="w-4 h-4"></i>
-                        <span>AI & Content APIs</span>
-                    </button>
-                    <button type="button" onclick="switchSettingsTab('voice_tab')" id="tab_btn_voice_tab"
-                        class="tab-btn">
-                        <i data-lucide="mic" class="w-4 h-4"></i>
-                        <span>Voiceover (TTS)</span>
-                    </button>
-                    <button type="button" onclick="switchSettingsTab('design_tab')" id="tab_btn_design_tab"
-                        class="tab-btn">
-                        <i data-lucide="palette" class="w-4 h-4"></i>
-                        <span>Video Design & Overlays</span>
-                    </button>
-                    <button type="button" onclick="switchSettingsTab('thumb_tab')" id="tab_btn_thumb_tab"
-                        class="tab-btn">
-                        <i data-lucide="image" class="w-4 h-4"></i>
-                        <span>Thumbnail Studio</span>
-                    </button>
-                    <button type="button" onclick="switchSettingsTab('transition_tab')" id="tab_btn_transition_tab"
-                        class="tab-btn">
-                        <i data-lucide="film" class="w-4 h-4"></i>
-                        <span>Transitions & Templates</span>
-                    </button>
-                </div>
+        <div class="border-b border-border overflow-x-auto no-scrollbar py-2">
+            <div class="tab-nav-container">
+                <button type="button" onclick="switchSettingsTab('ai_tab')" id="tab_btn_ai_tab" class="tab-btn active">
+                    <i data-lucide="cpu" class="w-4 h-4"></i>
+                    <span>AI & Content APIs</span>
+                </button>
+                <button type="button" onclick="switchSettingsTab('voice_tab')" id="tab_btn_voice_tab" class="tab-btn">
+                    <i data-lucide="mic" class="w-4 h-4"></i>
+                    <span>Voiceover (TTS)</span>
+                </button>
+                <button type="button" onclick="switchSettingsTab('design_tab')" id="tab_btn_design_tab" class="tab-btn">
+                    <i data-lucide="palette" class="w-4 h-4"></i>
+                    <span>Video Design & Overlays</span>
+                </button>
+                <button type="button" onclick="switchSettingsTab('thumb_tab')" id="tab_btn_thumb_tab" class="tab-btn">
+                    <i data-lucide="image" class="w-4 h-4"></i>
+                    <span>Thumbnail Studio</span>
+                </button>
+                <button type="button" onclick="switchSettingsTab('transition_tab')" id="tab_btn_transition_tab"
+                    class="tab-btn">
+                    <i data-lucide="film" class="w-4 h-4"></i>
+                    <span>Transitions & Templates</span>
+                </button>
             </div>
+        </div>
     </div>
 
     <!-- Main Container -->
@@ -205,12 +210,15 @@
                 <div class="lg:col-span-2 glass-card p-6 space-y-5">
                     <div class="flex items-center justify-between border-b border-border pb-4">
                         <div class="flex items-center gap-3">
-                            <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                            <div
+                                class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
                                 <i data-lucide="cpu" class="w-4 h-4"></i>
                             </div>
                             <div>
-                                <h3 class="text-sm font-semibold tracking-tight text-foreground">Large Language Model (LLM) Engine</h3>
-                                <p class="text-xs text-muted-foreground">Select and configure the AI provider for video script & description generation</p>
+                                <h3 class="text-sm font-semibold tracking-tight text-foreground">Large Language Model
+                                    (LLM) Engine</h3>
+                                <p class="text-xs text-muted-foreground">Select and configure the AI provider for video
+                                    script & description generation</p>
                             </div>
                         </div>
                     </div>
@@ -218,8 +226,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-semibold text-foreground mb-1.5">Select AI Provider</label>
-                            <select id="llm_service" class="w-full text-xs font-medium"
-                                onchange="toggleLLMSettings()">
+                            <select id="llm_service" class="w-full text-xs font-medium" onchange="toggleLLMSettings()">
                                 <option value="deepseek">DeepSeek AI (Recommended)</option>
                                 <option value="gemini">Google Gemini AI</option>
                                 <option value="longcat">LongCat AI</option>
@@ -228,7 +235,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-foreground mb-1.5">Background Removal Model</label>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">Background Removal
+                                Model</label>
                             <select id="rembg_model" class="w-full text-xs font-medium">
                                 <option value="birefnet-general">BiRefNet General (High accuracy, recommended)</option>
                                 <option value="birefnet-general-lite">BiRefNet General Lite (Faster)</option>
@@ -240,9 +248,10 @@
                     <!-- DeepSeek Settings -->
                     <div id="deepseek_settings" class="space-y-4 pt-2 hidden">
                         <div>
-                            <label class="block text-xs font-semibold text-foreground mb-1.5">DeepSeek API Keys (One per line for rotation)</label>
-                            <textarea id="deepseek_api_key" class="w-full p-3 text-xs font-mono"
-                                rows="3" placeholder="sk-..."></textarea>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">DeepSeek API Keys (One per
+                                line for rotation)</label>
+                            <textarea id="deepseek_api_key" class="w-full p-3 text-xs font-mono" rows="3"
+                                placeholder="sk-..."></textarea>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
@@ -254,16 +263,19 @@
                                     <select id="deepseek_model" class="flex-1 text-xs font-mono"
                                         onchange="saveAllSettings()"></select>
                                     <button type="button" onclick="addNewModel('deepseek')"
-                                        class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1" title="Add Model">
+                                        class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1"
+                                        title="Add Model">
                                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                                         <span>Add</span>
                                     </button>
                                     <button type="button" onclick="editSelectedModel('deepseek')"
-                                        class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1" title="Edit Model">
+                                        class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1"
+                                        title="Edit Model">
                                         <i data-lucide="edit-2" class="w-3 h-3"></i>
                                     </button>
                                     <button type="button" onclick="deleteSelectedModel('deepseek')"
-                                        class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-9 px-2.5 text-xs gap-1" title="Delete Model">
+                                        class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-9 px-2.5 text-xs gap-1"
+                                        title="Delete Model">
                                         <i data-lucide="trash-2" class="w-3 h-3"></i>
                                     </button>
                                 </div>
@@ -279,7 +291,8 @@
                     <!-- Gemini Settings -->
                     <div id="gemini_settings" class="space-y-4 pt-2 hidden">
                         <div>
-                            <label class="block text-xs font-semibold text-foreground mb-1.5">Gemini API Keys (One per line)</label>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">Gemini API Keys (One per
+                                line)</label>
                             <textarea id="gemini_api_key" class="w-full p-3 text-xs font-mono" rows="3"
                                 placeholder="AIzaSy..."></textarea>
                         </div>
@@ -301,7 +314,8 @@
                                     <i data-lucide="edit-2" class="w-3 h-3"></i>
                                 </button>
                                 <button type="button" onclick="deleteSelectedModel('gemini')"
-                                    class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-9 px-2.5 text-xs gap-1" title="Delete Model">
+                                    class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-9 px-2.5 text-xs gap-1"
+                                    title="Delete Model">
                                     <i data-lucide="trash-2" class="w-3 h-3"></i>
                                 </button>
                             </div>
@@ -311,7 +325,8 @@
                     <!-- LongCat Settings -->
                     <div id="longcat_settings" class="space-y-4 pt-2 hidden">
                         <div>
-                            <label class="block text-xs font-semibold text-foreground mb-1.5">LongCat API Keys (One per line)</label>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">LongCat API Keys (One per
+                                line)</label>
                             <textarea id="longcat_api_key" class="w-full p-3 text-xs font-mono" rows="3"
                                 placeholder="sk-..."></textarea>
                         </div>
@@ -324,16 +339,19 @@
                                     <select id="longcat_model" class="flex-1 text-xs font-mono"
                                         onchange="saveAllSettings()"></select>
                                     <button type="button" onclick="addNewModel('longcat')"
-                                        class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1" title="Add Model">
+                                        class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1"
+                                        title="Add Model">
                                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                                         <span>Add</span>
                                     </button>
                                     <button type="button" onclick="editSelectedModel('longcat')"
-                                        class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1" title="Edit Model">
+                                        class="shadcn-btn shadcn-btn-outline h-9 px-2.5 text-xs gap-1"
+                                        title="Edit Model">
                                         <i data-lucide="edit-2" class="w-3 h-3"></i>
                                     </button>
                                     <button type="button" onclick="deleteSelectedModel('longcat')"
-                                        class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-9 px-2.5 text-xs gap-1" title="Delete Model">
+                                        class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-9 px-2.5 text-xs gap-1"
+                                        title="Delete Model">
                                         <i data-lucide="trash-2" class="w-3 h-3"></i>
                                     </button>
                                 </div>
@@ -349,7 +367,8 @@
                     <!-- OpenAI Settings -->
                     <div id="openai_settings" class="space-y-4 pt-2 hidden">
                         <div>
-                            <label class="block text-xs font-semibold text-foreground mb-1.5">OpenAI API Keys (One per line)</label>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">OpenAI API Keys (One per
+                                line)</label>
                             <textarea id="openai_api_key" class="w-full p-3 text-xs font-mono" rows="3"
                                 placeholder="sk-..."></textarea>
                         </div>
@@ -370,7 +389,8 @@
                                     <i data-lucide="edit-2" class="w-3 h-3"></i>
                                 </button>
                                 <button type="button" onclick="deleteSelectedModel('openai')"
-                                    class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-9 px-2.5 text-xs gap-1" title="Delete Model">
+                                    class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-9 px-2.5 text-xs gap-1"
+                                    title="Delete Model">
                                     <i data-lucide="trash-2" class="w-3 h-3"></i>
                                 </button>
                             </div>
@@ -380,9 +400,10 @@
                     <!-- OpenRouter Settings -->
                     <div id="openrouter_settings" class="space-y-4 pt-2 hidden">
                         <div>
-                            <label class="block text-xs font-semibold text-foreground mb-1.5">OpenRouter API Keys (One per line)</label>
-                            <textarea id="openrouter_api_key" class="w-full p-3 text-xs font-mono"
-                                rows="3" placeholder="sk-or-v1-..."></textarea>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">OpenRouter API Keys (One
+                                per line)</label>
+                            <textarea id="openrouter_api_key" class="w-full p-3 text-xs font-mono" rows="3"
+                                placeholder="sk-or-v1-..."></textarea>
                         </div>
                         <div>
                             <div class="flex items-center justify-between mb-1.5">
@@ -402,7 +423,8 @@
                                 </button>
                                 <!-- Delete model button -->
                                 <button type="button" onclick="deleteSelectedModel('openrouter')"
-                                    class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-9 px-2.5 text-xs gap-1" title="Delete Model">
+                                    class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-9 px-2.5 text-xs gap-1"
+                                    title="Delete Model">
                                     <i data-lucide="trash-2" class="w-3 h-3"></i>
                                 </button>
                             </div>
@@ -416,12 +438,14 @@
                     <div class="glass-card p-5">
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-3">
-                                <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                                <div
+                                    class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
                                     <i data-lucide="smartphone" class="w-4 h-4"></i>
                                 </div>
                                 <div>
                                     <h4 class="text-sm font-semibold text-foreground">Shorts / Reels Mode (9:16)</h4>
-                                    <p class="text-[11px] text-muted-foreground">Vertical 9:16 layout, 60-80s fast pacing</p>
+                                    <p class="text-[11px] text-muted-foreground">Vertical 9:16 layout, 60-80s fast
+                                        pacing</p>
                                 </div>
                             </div>
                             <label class="switch">
@@ -440,18 +464,22 @@
                         <div>
                             <label class="block text-xs font-semibold text-foreground mb-1">Amazon Partner Tag</label>
                             <input type="text" id="partner_tag" class="w-full p-2.5 text-xs" placeholder="your-tag-20">
-                            <p class="text-[10px] text-muted-foreground mt-1">All generated affiliate links will use this tag</p>
+                            <p class="text-[10px] text-muted-foreground mt-1">All generated affiliate links will use
+                                this tag</p>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-foreground mb-1">Default YouTube Channel URL</label>
+                            <label class="block text-xs font-semibold text-foreground mb-1">Default YouTube Channel
+                                URL</label>
                             <input type="text" id="channel_url" class="w-full p-2.5 text-xs"
                                 placeholder="https://youtube.com/@channel">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-foreground mb-1">YouTube Data API Key (Optional)</label>
+                            <label class="block text-xs font-semibold text-foreground mb-1">YouTube Data API Key
+                                (Optional)</label>
                             <input type="password" id="youtube_api_key" class="w-full p-2.5 text-xs font-mono"
                                 placeholder="AIzaSy...">
-                            <p class="text-[10px] text-muted-foreground mt-1">Used to discover related tags & videos automatically</p>
+                            <p class="text-[10px] text-muted-foreground mt-1">Used to discover related tags & videos
+                                automatically</p>
                         </div>
                     </div>
                 </div>
@@ -465,20 +493,22 @@
                 <div class="lg:col-span-2 glass-card p-6 space-y-5">
                     <div class="flex items-center justify-between border-b border-border pb-4">
                         <div class="flex items-center gap-3">
-                            <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                            <div
+                                class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
                                 <i data-lucide="mic" class="w-4 h-4"></i>
                             </div>
                             <div>
-                                <h3 class="text-sm font-semibold tracking-tight text-foreground">Text-to-Speech (TTS) Voice Engine</h3>
-                                <p class="text-xs text-muted-foreground">Configure realistic human voiceover & speech rates for narration</p>
+                                <h3 class="text-sm font-semibold tracking-tight text-foreground">Text-to-Speech (TTS)
+                                    Voice Engine</h3>
+                                <p class="text-xs text-muted-foreground">Configure realistic human voiceover & speech
+                                    rates for narration</p>
                             </div>
                         </div>
                     </div>
 
                     <div>
                         <label class="block text-xs font-semibold text-foreground mb-1.5">Active Voice Service</label>
-                        <select id="tts_service" class="w-full text-xs font-medium"
-                            onchange="toggleTTSSettings()">
+                        <select id="tts_service" class="w-full text-xs font-medium" onchange="toggleTTSSettings()">
                             <option value="edge">Edge TTS (Free & Ultra-Fast)</option>
                             {% if enable_elevenlabs %}
                             <option value="elevenlabs">ElevenLabs TTS (Paid / API)</option>
@@ -514,10 +544,14 @@
                                         <option value="en-US-AnaNeural">Ana (US Female)</option>
                                     </optgroup>
                                     <optgroup label="Multilingual (Auto-Detects)">
-                                        <option value="en-US-AndrewMultilingualNeural">Andrew Multilingual (US Male)</option>
-                                        <option value="en-US-AvaMultilingualNeural">Ava Multilingual (US Female)</option>
-                                        <option value="en-US-BrianMultilingualNeural">Brian Multilingual (US Male)</option>
-                                        <option value="en-US-EmmaMultilingualNeural">Emma Multilingual (US Female)</option>
+                                        <option value="en-US-AndrewMultilingualNeural">Andrew Multilingual (US Male)
+                                        </option>
+                                        <option value="en-US-AvaMultilingualNeural">Ava Multilingual (US Female)
+                                        </option>
+                                        <option value="en-US-BrianMultilingualNeural">Brian Multilingual (US Male)
+                                        </option>
+                                        <option value="en-US-EmmaMultilingualNeural">Emma Multilingual (US Female)
+                                        </option>
                                     </optgroup>
                                 </select>
                                 <button type="button" onclick="previewVoice()"
@@ -629,21 +663,26 @@
                         <ul class="text-xs text-muted-foreground space-y-3 mt-3 leading-relaxed">
                             <li class="flex items-start gap-2">
                                 <span class="text-primary font-bold">•</span>
-                                <span><strong class="text-foreground">Andrew (US Male)</strong> provides the cleanest clarity for commercial tech reviews.</span>
+                                <span><strong class="text-foreground">Andrew (US Male)</strong> provides the cleanest
+                                    clarity for commercial tech reviews.</span>
                             </li>
                             <li class="flex items-start gap-2">
                                 <span class="text-primary font-bold">•</span>
-                                <span>Keep speech rate between <strong class="text-foreground">+0% to +10%</strong> for optimal viewer retention on YouTube.</span>
+                                <span>Keep speech rate between <strong class="text-foreground">+0% to +10%</strong> for
+                                    optimal viewer retention on YouTube.</span>
                             </li>
                             <li class="flex items-start gap-2">
                                 <span class="text-primary font-bold">•</span>
-                                <span>Use the <strong class="text-foreground">Preview</strong> button anytime to test voice pacing before video rendering.</span>
+                                <span>Use the <strong class="text-foreground">Preview</strong> button anytime to test
+                                    voice pacing before video rendering.</span>
                             </li>
                         </ul>
                     </div>
                     <div class="p-3.5 bg-muted/40 border border-border rounded-lg">
-                        <span class="text-[10px] font-semibold text-primary uppercase tracking-wider block mb-1">Status</span>
-                        <p class="text-xs text-muted-foreground">All voices are generated in parallel during video rendering for maximum speed.</p>
+                        <span
+                            class="text-[10px] font-semibold text-primary uppercase tracking-wider block mb-1">Status</span>
+                        <p class="text-xs text-muted-foreground">All voices are generated in parallel during video
+                            rendering for maximum speed.</p>
                     </div>
                 </div>
             </div>
@@ -656,7 +695,8 @@
                 <!-- 1. Intro Slide Card -->
                 <div class="glass-card p-5 space-y-4">
                     <div class="flex items-center gap-2.5 border-b border-border pb-3.5">
-                        <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                        <div
+                            class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
                             <i data-lucide="clapperboard" class="w-4 h-4"></i>
                         </div>
                         <div>
@@ -692,22 +732,21 @@
                             </div>
                             <div class="flex justify-between items-center">
                                 <span class="text-[11px] text-muted-foreground">Box Opacity</span>
-                                <input type="range" id="intro_title_bg_opacity" min="0" max="1" step="0.1"
-                                    class="w-20">
+                                <input type="range" id="intro_title_bg_opacity" min="0" max="1" step="0.1" class="w-20">
                             </div>
                         </div>
 
                         <!-- Video BG Overlay Container -->
                         <div class="p-3.5 bg-muted/40 border border-border rounded-lg space-y-2.5">
-                            <span class="text-[10px] font-semibold text-primary uppercase tracking-wider block">Video BG Overlay</span>
+                            <span class="text-[10px] font-semibold text-primary uppercase tracking-wider block">Video BG
+                                Overlay</span>
                             <div class="flex justify-between items-center">
                                 <span class="text-[11px] text-muted-foreground">Overlay Color</span>
                                 <input type="color" id="intro_overlay_bg_color">
                             </div>
                             <div class="flex justify-between items-center">
                                 <span class="text-[11px] text-muted-foreground">Opacity</span>
-                                <input type="range" id="intro_overlay_opacity" min="0" max="1" step="0.1"
-                                    class="w-20">
+                                <input type="range" id="intro_overlay_opacity" min="0" max="1" step="0.1" class="w-20">
                             </div>
                         </div>
                     </div>
@@ -716,7 +755,8 @@
                 <!-- 2. Product Review & Number Slide Card -->
                 <div class="glass-card p-5 space-y-4">
                     <div class="flex items-center gap-2.5 border-b border-border pb-3.5">
-                        <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                        <div
+                            class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
                             <i data-lucide="shopping-bag" class="w-4 h-4"></i>
                         </div>
                         <div>
@@ -735,7 +775,8 @@
                                     <span class="slider"></span>
                                 </label>
                             </div>
-                            <p class="text-[10px] text-muted-foreground leading-tight">If off, number voiceover plays with 0 gap without separate slide</p>
+                            <p class="text-[10px] text-muted-foreground leading-tight">If off, number voiceover plays
+                                with 0 gap without separate slide</p>
                         </div>
 
                         <!-- Product Number Badge Switch -->
@@ -747,7 +788,8 @@
                                     <span class="slider"></span>
                                 </label>
                             </div>
-                            <p class="text-[10px] text-muted-foreground leading-tight">Smooth sliding serial number badge over product when Number Slide is off</p>
+                            <p class="text-[10px] text-muted-foreground leading-tight">Smooth sliding serial number
+                                badge over product when Number Slide is off</p>
                         </div>
 
                         <div class="flex justify-between items-center">
@@ -772,8 +814,7 @@
 
                         <div class="flex justify-between items-center">
                             <span class="text-xs text-muted-foreground font-medium">Box Opacity</span>
-                            <input type="range" id="product_bg_opacity" min="0" max="1" step="0.1"
-                                class="w-20">
+                            <input type="range" id="product_bg_opacity" min="0" max="1" step="0.1" class="w-20">
                         </div>
 
                         <div class="flex justify-between items-center">
@@ -786,7 +827,8 @@
                 <!-- 3. Outro Slide Card -->
                 <div class="glass-card p-5 space-y-4">
                     <div class="flex items-center gap-2.5 border-b border-border pb-3.5">
-                        <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                        <div
+                            class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
                             <i data-lucide="flag" class="w-4 h-4"></i>
                         </div>
                         <div>
@@ -822,22 +864,21 @@
                             </div>
                             <div class="flex justify-between items-center">
                                 <span class="text-[11px] text-muted-foreground">Box Opacity</span>
-                                <input type="range" id="outro_title_bg_opacity" min="0" max="1" step="0.1"
-                                    class="w-20">
+                                <input type="range" id="outro_title_bg_opacity" min="0" max="1" step="0.1" class="w-20">
                             </div>
                         </div>
 
                         <!-- Video BG Overlay Container -->
                         <div class="p-3.5 bg-muted/40 border border-border rounded-lg space-y-2.5">
-                            <span class="text-[10px] font-semibold text-primary uppercase tracking-wider block">Video BG Overlay</span>
+                            <span class="text-[10px] font-semibold text-primary uppercase tracking-wider block">Video BG
+                                Overlay</span>
                             <div class="flex justify-between items-center">
                                 <span class="text-[11px] text-muted-foreground">Overlay Color</span>
                                 <input type="color" id="outro_overlay_bg_color">
                             </div>
                             <div class="flex justify-between items-center">
                                 <span class="text-[11px] text-muted-foreground">Opacity</span>
-                                <input type="range" id="outro_overlay_opacity" min="0" max="1" step="0.1"
-                                    class="w-20">
+                                <input type="range" id="outro_overlay_opacity" min="0" max="1" step="0.1" class="w-20">
                             </div>
                         </div>
                     </div>
@@ -846,7 +887,8 @@
                 <!-- 4. Branding & Badges Card -->
                 <div class="glass-card p-5 space-y-4">
                     <div class="flex items-center gap-2.5 border-b border-border pb-3.5">
-                        <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                        <div
+                            class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
                             <i data-lucide="sparkles" class="w-4 h-4"></i>
                         </div>
                         <div>
@@ -857,7 +899,8 @@
 
                     <div class="space-y-3">
                         <div>
-                            <label class="block text-[11px] font-medium text-muted-foreground mb-1">Logo / Channel Name</label>
+                            <label class="block text-[11px] font-medium text-muted-foreground mb-1">Logo / Channel
+                                Name</label>
                             <input type="text" id="logo_text" class="w-full p-2 text-xs" placeholder="YOUR BRAND">
                         </div>
 
@@ -873,12 +916,13 @@
 
                         <div class="flex justify-between items-center">
                             <span class="text-xs font-medium text-muted-foreground">Logo BG Opacity</span>
-                            <input type="range" id="logo_bg_opacity" min="0" max="1" step="0.1"
-                                class="w-20">
+                            <input type="range" id="logo_bg_opacity" min="0" max="1" step="0.1" class="w-20">
                         </div>
 
                         <div class="pt-3 border-t border-border space-y-2">
-                            <span class="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Link Status Check</span>
+                            <span
+                                class="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Link
+                                Status Check</span>
                             <div class="flex justify-between items-center">
                                 <span class="text-[11px] text-muted-foreground">Status Text</span>
                                 <input type="color" id="link_check_text_color">
@@ -901,7 +945,8 @@
                 <!-- Left: Method & Content Rules -->
                 <div class="glass-card p-6 space-y-5">
                     <div class="flex items-center gap-3 border-b border-border pb-4">
-                        <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                        <div
+                            class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
                             <i data-lucide="image" class="w-4 h-4"></i>
                         </div>
                         <div>
@@ -911,24 +956,31 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-foreground mb-1.5">YouTube Thumbnail Method</label>
+                        <label class="block text-xs font-semibold text-foreground mb-1.5">YouTube Thumbnail
+                            Method</label>
                         <select id="thumbnail_method" class="w-full text-xs font-medium">
-                            <option value="avatar_canvas">Avatar Canvas Generator (Person Avatar & Product Cutouts)</option>
+                            <option value="avatar_canvas">Avatar Canvas Generator (Person Avatar & Product Cutouts)
+                            </option>
                             <option value="standard">Standard Canvas Generator (PIL Product & Text)</option>
                             <option value="google_labs">Google Labs AI Generator (Playwright Browser)</option>
                         </select>
-                        <p class="text-[11px] text-muted-foreground mt-2.5 leading-relaxed bg-muted/40 p-3 rounded-lg border border-border">
-                            <strong class="text-foreground font-semibold">Avatar Canvas:</strong> Randomly selects 1 of 8 reviewer avatar poses with blurred niche background & glowing product cutouts.
+                        <p
+                            class="text-[11px] text-muted-foreground mt-2.5 leading-relaxed bg-muted/40 p-3 rounded-lg border border-border">
+                            <strong class="text-foreground font-semibold">Avatar Canvas:</strong> Randomly selects 1 of
+                            8 reviewer avatar poses with blurred niche background & glowing product cutouts.
                         </p>
                     </div>
 
                     <!-- Top & Year Toggles -->
                     <div class="space-y-3 pt-2">
                         <label class="block text-xs font-semibold text-foreground">Content Inclusions</label>
-                        <div class="flex items-center justify-between p-3.5 bg-muted/40 border border-border rounded-lg">
+                        <div
+                            class="flex items-center justify-between p-3.5 bg-muted/40 border border-border rounded-lg">
                             <div>
-                                <span class="text-xs font-medium text-foreground block">Include "TOP {N}" in Thumbnail</span>
-                                <span class="text-[10px] text-muted-foreground">e.g. "Top 5 Best Running Shoes" vs "Best Running Shoes"</span>
+                                <span class="text-xs font-medium text-foreground block">Include "TOP {N}" in
+                                    Thumbnail</span>
+                                <span class="text-[10px] text-muted-foreground">e.g. "Top 5 Best Running Shoes" vs "Best
+                                    Running Shoes"</span>
                             </div>
                             <label class="switch scale-90">
                                 <input type="checkbox" id="thumb_use_top" checked>
@@ -936,10 +988,12 @@
                             </label>
                         </div>
 
-                        <div class="flex items-center justify-between p-3.5 bg-muted/40 border border-border rounded-lg">
+                        <div
+                            class="flex items-center justify-between p-3.5 bg-muted/40 border border-border rounded-lg">
                             <div>
                                 <span class="text-xs font-medium text-foreground block">Include Year in Thumbnail</span>
-                                <span class="text-[10px] text-muted-foreground">Displays year pill badge in Avatar Canvas</span>
+                                <span class="text-[10px] text-muted-foreground">Displays year pill badge in Avatar
+                                    Canvas</span>
                             </div>
                             <label class="switch scale-90">
                                 <input type="checkbox" id="thumb_use_year" checked>
@@ -958,11 +1012,13 @@
                 <!-- Right: Typography, Backdrop & Glow Styling -->
                 <div class="lg:col-span-2 glass-card p-6 space-y-5">
                     <div class="flex items-center gap-3 border-b border-border pb-4">
-                        <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                        <div
+                            class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
                             <i data-lucide="palette" class="w-4 h-4"></i>
                         </div>
                         <div>
-                            <h3 class="text-sm font-semibold tracking-tight text-foreground">Thumbnail Styling & Glow Effects</h3>
+                            <h3 class="text-sm font-semibold tracking-tight text-foreground">Thumbnail Styling & Glow
+                                Effects</h3>
                             <p class="text-xs text-muted-foreground">Colors, glow radius, dimming and blur controls</p>
                         </div>
                     </div>
@@ -970,7 +1026,8 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <!-- Typography Colors -->
                         <div class="p-4 bg-muted/40 border border-border rounded-lg space-y-3">
-                            <span class="text-xs font-semibold text-primary uppercase tracking-wider block">Typography & Backdrop</span>
+                            <span class="text-xs font-semibold text-primary uppercase tracking-wider block">Typography &
+                                Backdrop</span>
                             <div class="flex justify-between items-center">
                                 <span class="text-xs font-medium text-foreground">Top Line Color</span>
                                 <input type="color" id="thumb_text_top">
@@ -985,8 +1042,7 @@
                             </div>
                             <div class="flex justify-between items-center">
                                 <span class="text-xs font-medium text-muted-foreground">Text Box Opacity</span>
-                                <input type="range" id="thumb_text_bg_opacity" min="0" max="1" step="0.05"
-                                    class="w-24">
+                                <input type="range" id="thumb_text_bg_opacity" min="0" max="1" step="0.05" class="w-24">
                             </div>
                             <div class="flex justify-between items-center">
                                 <span class="text-xs font-medium text-foreground">Year Badge BG Color</span>
@@ -1000,20 +1056,19 @@
 
                         <!-- Glow & Overlay -->
                         <div class="p-4 bg-muted/40 border border-border rounded-lg space-y-3">
-                            <span class="text-xs font-semibold text-primary uppercase tracking-wider block">Lighting & Atmosphere</span>
+                            <span class="text-xs font-semibold text-primary uppercase tracking-wider block">Lighting &
+                                Atmosphere</span>
                             <div class="flex justify-between items-center">
                                 <span class="text-xs font-medium text-foreground">Product Glow Color</span>
                                 <input type="color" id="thumb_glow_color">
                             </div>
                             <div class="flex justify-between items-center">
                                 <span class="text-xs font-medium text-muted-foreground">Glow Intensity</span>
-                                <input type="range" id="thumb_glow_radius" min="0" max="3" step="0.1"
-                                    class="w-24">
+                                <input type="range" id="thumb_glow_radius" min="0" max="3" step="0.1" class="w-24">
                             </div>
                             <div class="flex justify-between items-center">
                                 <span class="text-xs font-medium text-muted-foreground">Glow Opacity</span>
-                                <input type="range" id="thumb_glow_opacity" min="0" max="1" step="0.05"
-                                    class="w-24">
+                                <input type="range" id="thumb_glow_opacity" min="0" max="1" step="0.05" class="w-24">
                             </div>
                             <div class="flex justify-between items-center pt-2 border-t border-border">
                                 <span class="text-xs font-medium text-foreground">Background Overlay Color</span>
@@ -1021,8 +1076,7 @@
                             </div>
                             <div class="flex justify-between items-center">
                                 <span class="text-xs font-medium text-muted-foreground">Background Dimming</span>
-                                <input type="range" id="thumb_overlay_opacity" min="0" max="1" step="0.05"
-                                    class="w-24">
+                                <input type="range" id="thumb_overlay_opacity" min="0" max="1" step="0.05" class="w-24">
                             </div>
                             <div class="flex justify-between items-center">
                                 <div class="flex items-center gap-1.5">
@@ -1030,14 +1084,208 @@
                                     <span id="val_thumb_bg_blur"
                                         class="text-[10px] font-mono text-primary font-semibold">15px</span>
                                 </div>
-                                <input type="range" id="thumb_bg_blur" min="0" max="40" step="1" value="15"
-                                    class="w-24"
+                                <input type="range" id="thumb_bg_blur" min="0" max="40" step="1" value="15" class="w-24"
                                     oninput="document.getElementById('val_thumb_bg_blur').innerText = this.value + 'px'">
                             </div>
                         </div>
                     </div>
                 </div>
 
+            </div>
+
+            <!-- ============ SHORTS / REELS (9:16) THUMBNAIL ============ -->
+            <div class="glass-card mt-6">
+                <button type="button" onclick="toggleShortsThumbCard()"
+                    class="w-full flex items-center gap-3 p-5 text-left">
+                    <div
+                        class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="text-sm font-semibold tracking-tight text-foreground">Shorts / Reels (9:16) Thumbnail
+                        </h3>
+                        <p class="text-xs text-muted-foreground">Separate 1080×1920 design — the landscape thumbnail
+                            above is not affected</p>
+                    </div>
+                    <i data-lucide="chevron-down" id="shorts_thumb_chevron"
+                        class="w-4 h-4 text-muted-foreground transition-transform"></i>
+                </button>
+
+                <div id="shorts_thumb_body" class="px-5 pb-5 space-y-5 hidden border-t border-border pt-5">
+
+                    <!-- Toggles -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div
+                            class="flex items-center justify-between p-3.5 bg-muted/40 border border-border rounded-lg">
+                            <div>
+                                <span class="text-xs font-medium text-foreground block">Enable Shorts Thumbnail</span>
+                                <span class="text-[10px] text-muted-foreground">Generate 1080×1920 thumbnail in Shorts
+                                    mode</span>
+                            </div>
+                            <label class="switch scale-90">
+                                <input type="checkbox" id="shorts_thumb_enabled" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div
+                            class="flex items-center justify-between p-3.5 bg-muted/40 border border-border rounded-lg">
+                            <div>
+                                <span class="text-xs font-medium text-foreground block">Show Avatar (Person)</span>
+                                <span class="text-[10px] text-muted-foreground">Turn off for product-only
+                                    thumbnails</span>
+                            </div>
+                            <label class="switch scale-90">
+                                <input type="checkbox" id="shorts_thumb_use_avatar" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div
+                            class="flex items-center justify-between p-3.5 bg-muted/40 border border-border rounded-lg">
+                            <div>
+                                <span class="text-xs font-medium text-foreground block">Show Year Badge</span>
+                                <span class="text-[10px] text-muted-foreground">Corner pill with the year</span>
+                            </div>
+                            <label class="switch scale-90">
+                                <input type="checkbox" id="shorts_thumb_show_year" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div
+                            class="flex items-center justify-between p-3.5 bg-muted/40 border border-border rounded-lg">
+                            <div>
+                                <span class="text-xs font-medium text-foreground block">Also Save 16:9 Version</span>
+                                <span class="text-[10px] text-muted-foreground">Required for YouTube custom thumbnail
+                                    upload</span>
+                            </div>
+                            <label class="switch scale-90">
+                                <input type="checkbox" id="shorts_thumb_dual_16x9" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Layout & Accent -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div class="p-4 bg-muted/40 border border-border rounded-lg space-y-3">
+                            <span class="text-xs font-semibold text-primary uppercase tracking-wider block">Layout &
+                                Accent</span>
+                            <div>
+                                <label class="block text-xs font-medium text-foreground mb-1">Template</label>
+                                <select id="shorts_thumb_template" class="w-full text-xs font-medium p-2">
+                                    <option value="auto">Auto (varied — recommended)</option>
+                                    <option value="hero">Hero — big product, title on top</option>
+                                    <option value="split">Split — product above, title block below</option>
+                                    <option value="spotlight">Spotlight — radial glow, left-aligned title</option>
+                                    <option value="grid">Grid 1+3 — needs 3+ products</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-foreground mb-1">Accent Colour
+                                    Source</label>
+                                <select id="shorts_thumb_accent_mode" class="w-full text-xs font-medium p-2">
+                                    <option value="auto">Auto — from product (falls back to brand)</option>
+                                    <option value="fixed">Fixed — use brand colour only</option>
+                                </select>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-foreground">Brand / Fallback Accent</span>
+                                <input type="color" id="shorts_thumb_accent_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-foreground">Background Folder</span>
+                                <input type="text" id="shorts_thumb_bg_folder" class="w-32 p-1.5 text-[11px] font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-foreground mb-1">Font File</label>
+                                <input type="text" id="shorts_thumb_font" class="w-full p-2 text-xs font-mono">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-medium text-muted-foreground">Max Title Words</span>
+                                    <span id="val_shorts_thumb_max_words"
+                                        class="text-[10px] font-mono text-primary font-semibold">6</span>
+                                </div>
+                                <input type="range" id="shorts_thumb_max_words" min="3" max="10" step="1" value="6"
+                                    class="w-24"
+                                    oninput="document.getElementById('val_shorts_thumb_max_words').innerText = this.value">
+                            </div>
+                        </div>
+
+                        <div class="p-4 bg-muted/40 border border-border rounded-lg space-y-3">
+                            <span class="text-xs font-semibold text-primary uppercase tracking-wider block">Colours &
+                                Atmosphere</span>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-foreground">Highlight Line Colour</span>
+                                <input type="color" id="shorts_thumb_text_highlight">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-foreground">Body Line Colour</span>
+                                <input type="color" id="shorts_thumb_text_primary">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-foreground">Text Box Colour</span>
+                                <input type="color" id="shorts_thumb_text_bg">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-muted-foreground">Text Box Opacity</span>
+                                <input type="range" id="shorts_thumb_text_bg_opacity" min="0" max="1" step="0.05"
+                                    class="w-24">
+                            </div>
+                            <p class="text-[10px] text-muted-foreground -mt-1">0 = modern outlined text (recommended)
+                            </p>
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-medium text-muted-foreground">Outline Width</span>
+                                    <span id="val_shorts_thumb_text_outline"
+                                        class="text-[10px] font-mono text-primary font-semibold">10px</span>
+                                </div>
+                                <input type="range" id="shorts_thumb_text_outline" min="0" max="20" step="1" value="10"
+                                    class="w-24"
+                                    oninput="document.getElementById('val_shorts_thumb_text_outline').innerText = this.value + 'px'">
+                            </div>
+                            <div class="flex justify-between items-center pt-2 border-t border-border">
+                                <span class="text-xs font-medium text-muted-foreground">Background Dimming</span>
+                                <input type="range" id="shorts_thumb_overlay_opacity" min="0" max="1" step="0.05"
+                                    class="w-24">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-medium text-muted-foreground">Background Blur</span>
+                                    <span id="val_shorts_thumb_bg_blur"
+                                        class="text-[10px] font-mono text-primary font-semibold">12px</span>
+                                </div>
+                                <input type="range" id="shorts_thumb_bg_blur" min="0" max="40" step="1" value="12"
+                                    class="w-24"
+                                    oninput="document.getElementById('val_shorts_thumb_bg_blur').innerText = this.value + 'px'">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-foreground">Product Glow Colour</span>
+                                <input type="color" id="shorts_thumb_glow_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-muted-foreground">Glow Radius</span>
+                                <input type="range" id="shorts_thumb_glow_radius" min="0" max="3" step="0.1"
+                                    class="w-24">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-muted-foreground">Glow Opacity</span>
+                                <input type="range" id="shorts_thumb_glow_opacity" min="0" max="1" step="0.05"
+                                    class="w-24">
+                            </div>
+                            <div class="pt-2 border-t border-border">
+                                <label class="block text-xs font-medium text-foreground mb-1">Variation Salt</label>
+                                <input type="text" id="shorts_thumb_variation_salt" class="w-full p-2 text-xs font-mono"
+                                    placeholder="Change this to re-roll all designs">
+                                <p class="text-[10px] text-muted-foreground mt-1">Same keyword always keeps the same
+                                    design</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
             </div>
         </div>
 
@@ -1049,19 +1297,23 @@
                 <div class="glass-card p-6 space-y-4">
                     <div class="flex items-center justify-between border-b border-border pb-3.5">
                         <div class="flex items-center gap-2.5">
-                            <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                            <div
+                                class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
                                 <i data-lucide="shuffle" class="w-4 h-4"></i>
                             </div>
                             <div>
                                 <h3 class="text-sm font-semibold tracking-tight text-foreground">Video Transitions</h3>
-                                <p class="text-xs text-muted-foreground">Active transitions picked randomly between clips</p>
+                                <p class="text-xs text-muted-foreground">Active transitions picked randomly between
+                                    clips</p>
                             </div>
                         </div>
                         <div class="flex gap-1.5">
                             <button type="button" onclick="selectTransitions('all')"
-                                class="px-2.5 py-1 bg-muted hover:bg-accent text-foreground text-xs font-medium rounded-md border border-border transition">Select All</button>
+                                class="px-2.5 py-1 bg-muted hover:bg-accent text-foreground text-xs font-medium rounded-md border border-border transition">Select
+                                All</button>
                             <button type="button" onclick="selectTransitions('random')"
-                                class="px-2.5 py-1 bg-primary text-primary-foreground text-xs font-medium rounded-md transition shadow-sm hover:opacity-90">Random 10</button>
+                                class="px-2.5 py-1 bg-primary text-primary-foreground text-xs font-medium rounded-md transition shadow-sm hover:opacity-90">Random
+                                10</button>
                             <button type="button" onclick="selectTransitions('none')"
                                 class="px-2.5 py-1 bg-muted hover:bg-accent text-muted-foreground hover:text-foreground text-xs font-medium rounded-md border border-border transition">Clear</button>
                         </div>
@@ -1075,24 +1327,28 @@
                 <!-- Intro & Outro Script Templates -->
                 <div class="glass-card p-6 space-y-5">
                     <div class="flex items-center gap-2.5 border-b border-border pb-3.5">
-                        <div class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                        <div
+                            class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
                             <i data-lucide="file-text" class="w-4 h-4"></i>
                         </div>
                         <div>
-                            <h3 class="text-sm font-semibold tracking-tight text-foreground">Default Script Templates</h3>
+                            <h3 class="text-sm font-semibold tracking-tight text-foreground">Default Script Templates
+                            </h3>
                             <p class="text-xs text-muted-foreground">Auto-generated intro and outro narrative copy</p>
                         </div>
                     </div>
 
                     <div class="space-y-4">
                         <div>
-                            <label class="block text-xs font-semibold text-foreground mb-1.5">Intro Script Template (Use {keyword} variable)</label>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">Intro Script Template (Use
+                                {keyword} variable)</label>
                             <textarea id="intro_text" rows="4" class="w-full p-3 text-xs leading-relaxed"
                                 placeholder="Welcome to our review of the best {keyword}..."></textarea>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-foreground mb-1.5">Outro Script Template (Use {keyword} variable)</label>
+                            <label class="block text-xs font-semibold text-foreground mb-1.5">Outro Script Template (Use
+                                {keyword} variable)</label>
                             <textarea id="outro_text" rows="4" class="w-full p-3 text-xs leading-relaxed"
                                 placeholder="Thanks for watching! Don't forget to like, subscribe and check links in description..."></textarea>
                         </div>
@@ -1133,19 +1389,20 @@
         onclick="if(event.target===this) closeModelModal()">
         <div class="bg-card border border-border rounded-xl p-6 w-full max-w-md shadow-2xl space-y-4">
             <div class="flex items-center gap-2.5 border-b border-border pb-3.5">
-                <div class="h-8 w-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+                <div
+                    class="h-8 w-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
                     <i data-lucide="bot" class="w-4 h-4"></i>
                 </div>
                 <div>
                     <h3 id="modelModalTitle" class="text-sm font-semibold text-foreground">
                         <span id="modelModalTitleText">Add Model</span>
                     </h3>
-                    <p id="modelModalSubtitle" class="text-xs text-muted-foreground">Enter the model name or ID for this AI service.</p>
+                    <p id="modelModalSubtitle" class="text-xs text-muted-foreground">Enter the model name or ID for this
+                        AI service.</p>
                 </div>
             </div>
             <div>
-                <input type="text" id="modelModalInput"
-                    class="w-full p-2.5 text-xs font-mono rounded-md"
+                <input type="text" id="modelModalInput" class="w-full p-2.5 text-xs font-mono rounded-md"
                     placeholder="e.g. gemini-2.5-flash"
                     onkeydown="if(event.key==='Enter'){event.preventDefault();submitModelModal();}">
             </div>
@@ -1153,7 +1410,8 @@
                 <button type="button" onclick="closeModelModal()"
                     class="px-3.5 py-1.5 bg-muted hover:bg-accent text-foreground rounded-md text-xs font-medium border border-border transition">Cancel</button>
                 <button type="button" id="modelModalSubmitBtn" onclick="submitModelModal()"
-                    class="px-4 py-1.5 bg-primary text-primary-foreground hover:opacity-90 rounded-md text-xs font-semibold transition shadow-sm">Save Model</button>
+                    class="px-4 py-1.5 bg-primary text-primary-foreground hover:opacity-90 rounded-md text-xs font-semibold transition shadow-sm">Save
+                    Model</button>
             </div>
         </div>
     </div>
@@ -1164,15 +1422,19 @@
         onclick="if(event.target===this) closeDeleteModelModal()">
         <div class="bg-card border border-border rounded-xl p-6 w-full max-w-md shadow-2xl space-y-4">
             <div class="flex items-start gap-3.5">
-                <div class="h-10 w-10 rounded-full bg-destructive/10 text-destructive border border-destructive/20 flex items-center justify-center shrink-0 mt-0.5">
+                <div
+                    class="h-10 w-10 rounded-full bg-destructive/10 text-destructive border border-destructive/20 flex items-center justify-center shrink-0 mt-0.5">
                     <i data-lucide="alert-triangle" class="w-5 h-5"></i>
                 </div>
                 <div class="space-y-1.5 flex-1">
                     <h3 class="text-sm font-semibold text-foreground">Delete AI Model</h3>
                     <p class="text-xs text-muted-foreground leading-relaxed">
-                        Are you sure you want to remove <span id="deleteModelTargetName" class="font-mono text-foreground font-semibold px-1.5 py-0.5 bg-muted rounded border border-border"></span> from <span id="deleteModelTargetService" class="font-semibold text-foreground"></span>?
+                        Are you sure you want to remove <span id="deleteModelTargetName"
+                            class="font-mono text-foreground font-semibold px-1.5 py-0.5 bg-muted rounded border border-border"></span>
+                        from <span id="deleteModelTargetService" class="font-semibold text-foreground"></span>?
                     </p>
-                    <p class="text-[11px] text-muted-foreground">This model will be permanently removed from your saved models dropdown list.</p>
+                    <p class="text-[11px] text-muted-foreground">This model will be permanently removed from your saved
+                        models dropdown list.</p>
                 </div>
             </div>
 
@@ -1769,6 +2031,15 @@
             });
         }
 
+        function toggleShortsThumbCard() {
+            const body = document.getElementById('shorts_thumb_body');
+            const chevron = document.getElementById('shorts_thumb_chevron');
+            if (!body) return;
+            const isHidden = body.classList.toggle('hidden');
+            if (chevron) chevron.style.transform = isHidden ? '' : 'rotate(180deg)';
+            if (!isHidden && window.lucide) lucide.createIcons();
+        }
+
         function toggleTTSSettings() {
             const service = document.getElementById('tts_service').value;
             const edgeSettings = document.getElementById('edge_settings');
@@ -1826,8 +2097,8 @@
             if (textEl) textEl.textContent = msg;
             const iconEl = t.querySelector('i, svg');
             if (iconEl) {
-                iconEl.outerHTML = isError 
-                    ? '<i data-lucide="alert-circle" class="w-4 h-4 text-destructive shrink-0"></i>' 
+                iconEl.outerHTML = isError
+                    ? '<i data-lucide="alert-circle" class="w-4 h-4 text-destructive shrink-0"></i>'
                     : '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 shrink-0"></i>';
             }
             if (window.lucide) lucide.createIcons();
