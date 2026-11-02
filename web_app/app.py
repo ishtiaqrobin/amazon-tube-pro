@@ -57,6 +57,31 @@ else:
 
 app.permanent_session_lifetime = timedelta(days=30)
 
+# --- Cache control -------------------------------------------------------
+# Templates and static assets are edited frequently during development, and
+# browsers happily serve a stale copy after a normal reload. These headers make
+# every page load revalidate, so a code change is visible immediately.
+app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
+app.config['TEMPLATES_AUTO_RELOAD'] = True
+app.jinja_env.auto_reload = True
+
+
+@app.after_request
+def add_no_cache_headers(response):
+    """Prevents the browser from caching pages, scripts and API responses.
+
+    Media files (video/audio/images) are excluded so playback and thumbnails
+    keep working normally; everything else is revalidated on each load.
+    """
+    ctype = (response.headers.get('Content-Type') or '').lower()
+    cacheable_media = ('video/', 'audio/', 'image/')
+    if not any(ctype.startswith(m) for m in cacheable_media):
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        response.headers['Pragma'] = 'no-cache'
+        response.headers['Expires'] = '0'
+    return response
+
+
 # Global for tracking upload progress
 UPLOAD_PROGRESS = {}
 
@@ -486,6 +511,57 @@ def save_settings_route():
         with open(kw_file, 'w', encoding='utf-8') as f:
             f.write(data['keywords_asin'])
     return jsonify({"success": True})
+
+
+@app.route('/test_custom_provider', methods=['POST'])
+def test_custom_provider_route():
+    """Sends a tiny prompt to a custom provider so the user can verify it.
+
+    Accepts the provider object straight from the settings form, so a provider
+    can be tested before it is saved.
+    """
+    try:
+        provider = request.json or {}
+        if not provider.get('base_url'):
+            return jsonify({"success": False, "error": "Base URL is required."}), 400
+        if not provider.get('model'):
+            return jsonify({"success": False, "error": "Model ID is required."}), 400
+
+        keys = provider.get('api_keys') or []
+        if isinstance(keys, str):
+            keys = [k.strip() for k in keys.split('\n') if k.strip()]
+        if not keys:
+            return jsonify({"success": False, "error": "At least one API key is required."}), 400
+
+        # Imported lazily: the pipeline module loads settings and heavy deps.
+        import sys as _sys
+        _app_dir = os.path.join(PROJECT_ROOT, 'app_files')
+        if _app_dir not in _sys.path:
+            _sys.path.insert(0, _app_dir)
+        import amazon_video_maker
+
+        started = time.time()
+        reply = amazon_video_maker.call_custom_provider(
+            provider, "Reply with exactly: OK", max_retries=1)
+        elapsed = round(time.time() - started, 2)
+
+        if reply:
+            return jsonify({
+                "success": True,
+                "reply": reply[:300],
+                "elapsed": elapsed,
+                "endpoint": amazon_video_maker._normalize_chat_url(provider.get('base_url'))
+                if (provider.get('api_type') or 'chat-completions') != 'gemini'
+                else amazon_video_maker._normalize_gemini_url(
+                    provider.get('base_url'), provider.get('model'), '***'),
+            })
+        return jsonify({
+            "success": False,
+            "error": "No response received. Check the API key, model ID and base URL "
+                     "(see the terminal for the provider's error message).",
+        }), 502
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
 
 # Active video generation subprocess reference
 CURRENT_GENERATION_PROCESS = None

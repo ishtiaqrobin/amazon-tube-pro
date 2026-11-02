@@ -430,6 +430,36 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- ================= CUSTOM PROVIDERS ================= -->
+                    <div id="custom_provider_settings" class="space-y-4 pt-2">
+                        <div
+                            class="flex items-start justify-between gap-3 p-3.5 bg-muted/40 border border-border rounded-lg">
+                            <div>
+                                <span class="text-xs font-semibold text-foreground block">Custom Providers</span>
+                                <span class="text-[10px] text-muted-foreground leading-relaxed">
+                                    Add any OpenAI-compatible or Gemini-style API. Each provider gets its own
+                                    base URL, keys and model list.
+                                </span>
+                            </div>
+                            <button type="button" onclick="openProviderModal()"
+                                class="shadcn-btn shadcn-btn-outline h-9 px-3 text-xs gap-1.5 shrink-0">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>Add Provider</span>
+                            </button>
+                        </div>
+
+                        <div id="custom_provider_list" class="space-y-2"></div>
+
+                        <div id="custom_provider_empty"
+                            class="text-center py-6 border border-dashed border-border rounded-lg">
+                            <i data-lucide="server" class="w-6 h-6 mx-auto text-muted-foreground mb-2"></i>
+                            <p class="text-xs text-muted-foreground">No custom providers yet.</p>
+                            <p class="text-[10px] text-muted-foreground mt-1">
+                                Click "Add Provider" to connect River AI, Groq, Together, Ollama or any other API.
+                            </p>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Right Side Integrations & Mode Card -->
@@ -967,7 +997,10 @@
                         </select>
                         <p
                             class="text-[11px] text-muted-foreground mt-2.5 leading-relaxed bg-muted/40 p-3 rounded-lg border border-border">
-                            <strong class="text-foreground font-semibold">High-CTR Brush & Badge:</strong> Top-performing Amazon review YouTube thumbnail layout featuring vibrant yellow paint brush banner ('5 BEST'), 3D extruded yellow keyword, bold white qualifier, red feature badge, and year badge with blurred niche background.
+                            <strong class="text-foreground font-semibold">High-CTR Brush & Badge:</strong>
+                            Top-performing Amazon review YouTube thumbnail layout featuring vibrant yellow paint brush
+                            banner ('5 BEST'), 3D extruded yellow keyword, bold white qualifier, red feature badge, and
+                            year badge with blurred niche background.
                         </p>
                     </div>
 
@@ -1416,6 +1449,118 @@
         </div>
     </div>
 
+    <!-- ================= CUSTOM PROVIDER EDITOR MODAL ================= -->
+    <div id="providerModal"
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4 z-[75]"
+        onclick="if(event.target===this) closeProviderModal()">
+        <div class="bg-card border border-border rounded-xl w-full max-w-2xl shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center gap-2.5 border-b border-border p-5 sticky top-0 bg-card z-10">
+                <div
+                    class="h-8 w-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+                    <i data-lucide="server" class="w-4 h-4"></i>
+                </div>
+                <div class="flex-1">
+                    <h3 id="providerModalTitle" class="text-sm font-semibold text-foreground">Add Custom Provider</h3>
+                    <p class="text-xs text-muted-foreground">Any OpenAI-compatible or Gemini-style API</p>
+                </div>
+                <button type="button" onclick="closeProviderModal()"
+                    class="text-muted-foreground hover:text-foreground transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-foreground mb-1.5">Provider Name</label>
+                        <input type="text" id="prov_name" class="w-full p-2.5 text-xs rounded-md"
+                            placeholder="River AI">
+                        <p class="text-[10px] text-muted-foreground mt-1">Shown in the provider dropdown</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-foreground mb-1.5">API Type</label>
+                        <select id="prov_api_type" class="w-full p-2.5 text-xs rounded-md">
+                            <option value="chat-completions">OpenAI-compatible (chat/completions)</option>
+                            <option value="gemini">Google Gemini style (generateContent)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-foreground mb-1.5">Base URL</label>
+                    <input type="text" id="prov_base_url" class="w-full p-2.5 text-xs font-mono rounded-md"
+                        placeholder="https://api.river.ai/v1">
+                    <p class="text-[10px] text-muted-foreground mt-1">
+                        <code class="font-mono">/v1</code>, <code class="font-mono">/v1/chat/completions</code> or the
+                        bare host all work — the endpoint is completed automatically.
+                    </p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-foreground mb-1.5">API Keys (one per line)</label>
+                    <textarea id="prov_api_keys" class="w-full p-2.5 text-xs font-mono rounded-md" rows="3"
+                        placeholder="sk-..."></textarea>
+                    <p class="text-[10px] text-muted-foreground mt-1">Multiple keys rotate automatically on rate limits
+                    </p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-foreground mb-1.5">Model ID</label>
+                    <input type="text" id="prov_model" class="w-full p-2.5 text-xs font-mono rounded-md"
+                        placeholder="deepseek-ai/DeepSeek-V4.1-Flash-1017">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-foreground mb-1.5">
+                        Extra Models <span class="text-muted-foreground font-normal">(optional, one per line)</span>
+                    </label>
+                    <textarea id="prov_models" class="w-full p-2.5 text-xs font-mono rounded-md" rows="2"
+                        placeholder="model-a&#10;model-b"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-foreground mb-1.5">
+                        Extra Headers <span class="text-muted-foreground font-normal">(optional, JSON)</span>
+                    </label>
+                    <textarea id="prov_headers" class="w-full p-2.5 text-xs font-mono rounded-md" rows="2"
+                        placeholder='{"HTTP-Referer": "https://example.com"}'></textarea>
+                </div>
+
+                <div class="flex items-center justify-between p-3.5 bg-muted/40 border border-border rounded-lg">
+                    <div>
+                        <span class="text-xs font-medium text-foreground block">Enabled</span>
+                        <span class="text-[10px] text-muted-foreground">Disabled providers stay saved but are
+                            hidden</span>
+                    </div>
+                    <label class="switch scale-90">
+                        <input type="checkbox" id="prov_enabled" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div id="prov_test_result" class="hidden text-xs p-3 rounded-lg border"></div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 p-5 border-t border-border sticky bottom-0 bg-card">
+                <button type="button" onclick="testProviderConnection()" id="prov_test_btn"
+                    class="shadcn-btn shadcn-btn-outline py-1.5 px-3 text-xs gap-1.5">
+                    <i data-lucide="plug-zap" class="w-3.5 h-3.5"></i>
+                    <span>Test Connection</span>
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeProviderModal()"
+                        class="px-3.5 py-1.5 bg-muted hover:bg-accent text-foreground rounded-md text-xs font-medium border border-border transition">
+                        Cancel
+                    </button>
+                    <button type="button" onclick="saveProvider()"
+                        class="px-4 py-1.5 bg-primary text-primary-foreground hover:opacity-90 rounded-md text-xs font-semibold transition shadow-sm">
+                        Save Provider
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Delete Model Confirmation Dialog (shadcn AlertDialog) -->
     <div id="deleteModelModal"
         class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4 z-[80]"
@@ -1447,6 +1592,42 @@
                     class="px-4 py-1.5 bg-muted hover:bg-accent text-foreground rounded-md text-xs font-semibold border border-border transition flex items-center gap-1.5">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                     <span>Delete Model</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Custom Provider Confirmation Dialog (shadcn AlertDialog) -->
+    <div id="deleteProviderModal"
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4 z-[85]"
+        onclick="if(event.target===this) closeDeleteProviderModal()">
+        <div class="bg-card border border-border rounded-xl p-6 w-full max-w-md shadow-2xl space-y-4">
+            <div class="flex items-start gap-3.5">
+                <div
+                    class="h-10 w-10 rounded-full bg-destructive/10 text-destructive border border-destructive/20 flex items-center justify-center shrink-0 mt-0.5">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div class="space-y-1.5 flex-1">
+                    <h3 class="text-sm font-semibold text-foreground">Delete Custom Provider</h3>
+                    <p class="text-xs text-muted-foreground leading-relaxed">
+                        Are you sure you want to remove <span id="deleteProviderTargetName"
+                            class="font-mono text-foreground font-semibold px-1.5 py-0.5 bg-muted rounded border border-border"></span>?
+                    </p>
+                    <p class="text-[11px] text-muted-foreground">
+                        Its API keys, base URL and model list will be permanently deleted. This cannot be undone.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-border">
+                <button type="button" onclick="closeDeleteProviderModal()"
+                    class="px-3.5 py-1.5 bg-muted hover:bg-accent text-foreground rounded-md text-xs font-medium border border-border transition">
+                    Cancel
+                </button>
+                <button type="button" id="confirmDeleteProviderBtn" onclick="confirmDeleteProvider()"
+                    class="px-4 py-1.5 bg-destructive text-destructive-foreground hover:opacity-90 rounded-md text-xs font-semibold transition shadow-sm flex items-center gap-1.5">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>Delete Provider</span>
                 </button>
             </div>
         </div>
@@ -1712,11 +1893,18 @@
                 });
                 closeModelModal();
                 closeDeleteModelModal();
+                closeDeleteProviderModal();
             } else if (e.key === 'Enter') {
                 const delModal = document.getElementById('deleteModelModal');
                 if (delModal && !delModal.classList.contains('hidden')) {
                     e.preventDefault();
                     confirmDeleteModel();
+                    return;
+                }
+                const delProvModal = document.getElementById('deleteProviderModal');
+                if (delProvModal && !delProvModal.classList.contains('hidden')) {
+                    e.preventDefault();
+                    confirmDeleteProvider();
                 }
             }
         });
@@ -1786,6 +1974,253 @@
         let currentModelModalMode = null;
         let currentModelModalTargetVal = null;
 
+        // ---------------- Custom providers ----------------
+        let customProviders = [];          // saved provider objects
+        let editingProviderId = null;      // null = adding a new one
+
+        function slugifyProvider(name) {
+            return (name || '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '_')
+                .replace(/^_+|_+$/g, '') || 'provider';
+        }
+
+        function uniqueProviderId(name, ignoreId) {
+            const base = slugifyProvider(name);
+            let candidate = base;
+            let n = 2;
+            while (customProviders.some(p => p.id === candidate && p.id !== ignoreId)) {
+                candidate = base + '_' + n++;
+            }
+            return candidate;
+        }
+
+        function renderProviderList() {
+            const list = document.getElementById('custom_provider_list');
+            const empty = document.getElementById('custom_provider_empty');
+            const select = document.getElementById('llm_service');
+            if (!list) return;
+
+            list.innerHTML = '';
+            if (empty) empty.classList.toggle('hidden', customProviders.length > 0);
+
+            customProviders.forEach(p => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-3 p-3 bg-muted/40 border border-border rounded-lg';
+                const enabled = p.enabled !== false;
+                row.innerHTML = `
+                    <div class="h-8 w-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+                        <i data-lucide="server" class="w-3.5 h-3.5"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold text-foreground truncate">${escapeHtml(p.name || p.id)}</span>
+                            ${enabled ? '' : '<span class="text-[9px] px-1.5 py-0.5 rounded bg-muted border border-border text-muted-foreground">disabled</span>'}
+                        </div>
+                        <p class="text-[10px] text-muted-foreground font-mono truncate">${escapeHtml(p.model || '')} · ${escapeHtml(p.base_url || '')}</p>
+                    </div>
+                    <button type="button" onclick="openProviderModal('${p.id}')"
+                        class="shadcn-btn shadcn-btn-outline h-8 px-2 text-xs" title="Edit">
+                        <i data-lucide="edit-2" class="w-3 h-3"></i>
+                    </button>
+                    <button type="button" onclick="deleteProvider('${p.id}')"
+                        class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-8 px-2 text-xs" title="Delete">
+                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                    </button>`;
+                list.appendChild(row);
+            });
+
+            // Rebuild the provider dropdown: built-ins first, then custom ones.
+            if (select) {
+                const current = select.value;
+                select.querySelectorAll('option[data-custom="1"]').forEach(o => o.remove());
+                customProviders.filter(p => p.enabled !== false).forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.id;
+                    opt.textContent = (p.name || p.id) + ' (Custom)';
+                    opt.dataset.custom = '1';
+                    select.appendChild(opt);
+                });
+                if ([...select.options].some(o => o.value === current)) select.value = current;
+                if (select._syncCustomSelect) select._syncCustomSelect();
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function escapeHtml(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function openProviderModal(providerId) {
+            editingProviderId = providerId || null;
+            const p = providerId ? customProviders.find(x => x.id === providerId) : null;
+
+            document.getElementById('providerModalTitle').textContent =
+                p ? 'Edit Custom Provider' : 'Add Custom Provider';
+            document.getElementById('prov_name').value = p ? (p.name || '') : '';
+            document.getElementById('prov_api_type').value = p ? (p.api_type || 'chat-completions') : 'chat-completions';
+            document.getElementById('prov_base_url').value = p ? (p.base_url || '') : '';
+            document.getElementById('prov_api_keys').value = p
+                ? (Array.isArray(p.api_keys) ? p.api_keys.join('\n') : (p.api_keys || '')) : '';
+            document.getElementById('prov_model').value = p ? (p.model || '') : '';
+            document.getElementById('prov_models').value = p && Array.isArray(p.models) ? p.models.join('\n') : '';
+            document.getElementById('prov_headers').value =
+                p && p.headers && Object.keys(p.headers).length ? JSON.stringify(p.headers, null, 2) : '';
+            document.getElementById('prov_enabled').checked = p ? (p.enabled !== false) : true;
+
+            const result = document.getElementById('prov_test_result');
+            result.classList.add('hidden');
+            result.textContent = '';
+
+            document.getElementById('providerModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+            setTimeout(() => document.getElementById('prov_name').focus(), 100);
+        }
+
+        function closeProviderModal() {
+            document.getElementById('providerModal').classList.add('hidden');
+            editingProviderId = null;
+        }
+
+        function collectProviderForm() {
+            const name = document.getElementById('prov_name').value.trim();
+            const baseUrl = document.getElementById('prov_base_url').value.trim();
+            const model = document.getElementById('prov_model').value.trim();
+            const keys = document.getElementById('prov_api_keys').value
+                .split('\n').map(k => k.trim()).filter(Boolean);
+            const extraModels = document.getElementById('prov_models').value
+                .split('\n').map(m => m.trim()).filter(Boolean);
+
+            let headers = {};
+            const headersRaw = document.getElementById('prov_headers').value.trim();
+            if (headersRaw) {
+                try {
+                    headers = JSON.parse(headersRaw);
+                } catch (e) {
+                    throw new Error('Extra Headers must be valid JSON.');
+                }
+            }
+
+            if (!name) throw new Error('Provider name is required.');
+            if (!baseUrl) throw new Error('Base URL is required.');
+            if (!model) throw new Error('Model ID is required.');
+            if (!keys.length) throw new Error('At least one API key is required.');
+
+            return {
+                id: editingProviderId || uniqueProviderId(name),
+                name,
+                api_type: document.getElementById('prov_api_type').value,
+                base_url: baseUrl,
+                api_keys: keys,
+                model,
+                models: extraModels,
+                headers,
+                enabled: document.getElementById('prov_enabled').checked,
+            };
+        }
+
+        function saveProvider() {
+            let provider;
+            try {
+                provider = collectProviderForm();
+            } catch (e) {
+                showToast(e.message, true);
+                return;
+            }
+
+            const idx = customProviders.findIndex(p => p.id === provider.id);
+            if (idx >= 0) customProviders[idx] = provider;
+            else customProviders.push(provider);
+
+            renderProviderList();
+            closeProviderModal();
+            saveAllSettings();
+            showToast(`Provider "${provider.name}" saved.`);
+        }
+
+        let pendingDeleteProviderId = null;
+
+        function deleteProvider(providerId) {
+            const p = customProviders.find(x => x.id === providerId);
+            if (!p) return;
+
+            pendingDeleteProviderId = providerId;
+            document.getElementById('deleteProviderTargetName').textContent = p.name || p.id;
+            document.getElementById('deleteProviderModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+            setTimeout(() => document.getElementById('confirmDeleteProviderBtn')?.focus(), 80);
+        }
+
+        function closeDeleteProviderModal() {
+            document.getElementById('deleteProviderModal').classList.add('hidden');
+            pendingDeleteProviderId = null;
+        }
+
+        function confirmDeleteProvider() {
+            const providerId = pendingDeleteProviderId;
+            if (!providerId) return;
+
+            const p = customProviders.find(x => x.id === providerId);
+            const label = p ? (p.name || p.id) : providerId;
+
+            customProviders = customProviders.filter(x => x.id !== providerId);
+            const select = document.getElementById('llm_service');
+            if (select && select.value === providerId) {
+                select.value = 'deepseek';
+                if (select._syncCustomSelect) select._syncCustomSelect();
+            }
+
+            closeDeleteProviderModal();
+            renderProviderList();
+            saveAllSettings();
+            showToast(`Provider "${label}" deleted.`);
+        }
+
+        async function testProviderConnection() {
+            let provider;
+            try {
+                provider = collectProviderForm();
+            } catch (e) {
+                showToast(e.message, true);
+                return;
+            }
+
+            const btn = document.getElementById('prov_test_btn');
+            const result = document.getElementById('prov_test_result');
+            const original = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="animate-spin inline-block">⏳</span> Testing...';
+            result.classList.add('hidden');
+
+            try {
+                const resp = await fetch('/test_custom_provider', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(provider)
+                });
+                const res = await resp.json();
+
+                result.classList.remove('hidden');
+                if (res.success) {
+                    result.className = 'text-xs p-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
+                    result.innerHTML = `<strong>Connected</strong> in ${res.elapsed}s — reply: <code class="font-mono">${escapeHtml(res.reply)}</code>`;
+                } else {
+                    result.className = 'text-xs p-3 rounded-lg border border-destructive/30 bg-destructive/10 text-destructive';
+                    result.textContent = res.error || 'Connection failed.';
+                }
+            } catch (e) {
+                result.classList.remove('hidden');
+                result.className = 'text-xs p-3 rounded-lg border border-destructive/30 bg-destructive/10 text-destructive';
+                result.textContent = 'Request failed: ' + e.message;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = original;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
         // Load settings on startup
         window.addEventListener('DOMContentLoaded', async () => {
             populateTransitions();
@@ -1828,10 +2263,25 @@
                         });
                         continue;
                     }
+                    if (id === 'custom_providers') continue;   // handled below
                     const el = document.getElementById(id);
                     if (el) {
                         if (el.type === 'checkbox') el.checked = val;
                         else el.value = val;
+                    }
+                }
+
+                // Custom providers must be loaded before the dropdown is built
+                // so their options exist when the saved selection is applied.
+                customProviders = Array.isArray(settings.custom_providers)
+                    ? settings.custom_providers.filter(p => p && p.id) : [];
+                renderProviderList();
+                const savedService = settings.llm_service;
+                if (savedService) {
+                    const sel = document.getElementById('llm_service');
+                    if (sel && [...sel.options].some(o => o.value === savedService)) {
+                        sel.value = savedService;
+                        if (sel._syncCustomSelect) sel._syncCustomSelect();
                     }
                 }
 
@@ -2029,6 +2479,11 @@
                 const el = document.getElementById(s + '_settings');
                 if (el) el.classList.toggle('hidden', s !== service);
             });
+            // The custom provider panel is a management area, not per-provider
+            // settings, so it must always stay visible. Hiding it behind a
+            // custom selection made it unreachable when no provider existed yet.
+            const customPanel = document.getElementById('custom_provider_settings');
+            if (customPanel) customPanel.classList.remove('hidden');
         }
 
         function toggleShortsThumbCard() {
@@ -2071,6 +2526,9 @@
             for (const service of ['longcat', 'openrouter', 'gemini', 'openai', 'deepseek']) {
                 data[service + '_models_list'] = modelsState[service] || [];
             }
+
+            // Persist custom providers (keys, URLs, models, enabled flags)
+            data['custom_providers'] = customProviders;
 
             try {
                 const resp = await fetch('/save_settings', {

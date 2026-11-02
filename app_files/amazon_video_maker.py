@@ -65,6 +65,23 @@ OPENROUTER_MODEL = "google/gemini-2.0-flash-exp:free"
 DEEPSEEK_API_KEYS = []
 DEEPSEEK_MODEL = "deepseek-chat"
 DEEPSEEK_ENDPOINT = "https://api.deepseek.com/chat/completions"
+
+# --- Custom LLM Providers -------------------------------------------------
+# User-defined providers (any OpenAI-compatible or Gemini-style endpoint).
+# Each entry is a dict:
+#   {
+#     "id": "river_ai",              # unique slug, used as llm_service value
+#     "name": "River AI",            # display name
+#     "api_type": "chat-completions",# chat-completions | gemini
+#     "base_url": "https://api.river.ai/v1",
+#     "api_keys": ["sk-..."],        # rotation list
+#     "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+#     "models": ["..."],             # optional list for the UI
+#     "headers": {},                 # optional extra headers
+#     "enabled": True,
+#   }
+CUSTOM_PROVIDERS = []
+
 PARTNER_TAG = "your-tag-20"
 USE_YEAR = True
 USE_BEST = True
@@ -205,6 +222,7 @@ def load_settings_from_external():
     """Loads configuration from web_app/settings.json if it exists."""
     global LLM_SERVICE, LONGCAT_API_KEYS, LONGCAT_ENDPOINT, LONGCAT_MODEL, PARTNER_TAG
     global GEMINI_API_KEYS, GEMINI_MODEL, OPENAI_API_KEYS, OPENAI_MODEL, OPENROUTER_API_KEYS, OPENROUTER_MODEL, DEEPSEEK_API_KEYS, DEEPSEEK_MODEL, DEEPSEEK_ENDPOINT
+    global CUSTOM_PROVIDERS
     global USE_YEAR, USE_BEST, YEAR
     global TTS_SERVICE, ELEVENLABS_API_KEY, ELEVENLABS_VOICE_ID, AI33PRO_API_KEY, AI33PRO_VOICE_ID, AI33PRO_MODEL_ID, CARTESIA_API_KEY, CARTESIA_VOICE_ID, CARTESIA_MODEL_ID, EDGE_VOICE, EDGE_RATE, EDGE_PITCH
     global LOGO_TEXT, INTRO_TEXT, OUTRO_TEXT, COLOR_INTRO_TITLE, COLOR_INTRO_BG, VAL_INTRO_BG_OPACITY, ENABLE_INTRO_BG, COLOR_OUTRO_TITLE, COLOR_OUTRO_BG, VAL_OUTRO_BG_OPACITY, ENABLE_OUTRO_BG, COLOR_PRODUCT_TITLE
@@ -261,6 +279,15 @@ def load_settings_from_external():
                     DEEPSEEK_API_KEYS = [k.strip() for k in dk.split('\n') if k.strip()]
                 DEEPSEEK_MODEL = s.get('deepseek_model', DEEPSEEK_MODEL)
                 DEEPSEEK_ENDPOINT = s.get('deepseek_endpoint', DEEPSEEK_ENDPOINT)
+
+                # Custom providers (user-defined, any OpenAI-compatible API)
+                raw_providers = s.get('custom_providers', [])
+                if isinstance(raw_providers, list):
+                    CUSTOM_PROVIDERS = [p for p in raw_providers if isinstance(p, dict)]
+                    enabled = [p for p in CUSTOM_PROVIDERS if p.get('enabled', True)]
+                    if CUSTOM_PROVIDERS:
+                        print(f"[SYSTEM] Loaded {len(CUSTOM_PROVIDERS)} custom provider(s) "
+                              f"({len(enabled)} enabled)")
 
                 PARTNER_TAG = s.get('partner_tag', PARTNER_TAG)
                 USE_YEAR = s.get('use_year', USE_YEAR)
@@ -1573,9 +1600,155 @@ def download_assets(asin, base_dir="files_created"):
 
     return downloaded_video, downloaded_images, title, features
 
+def get_custom_provider(provider_id):
+    """Returns the custom provider dict for ``provider_id`` (or None)."""
+    if not provider_id:
+        return None
+    for prov in CUSTOM_PROVIDERS:
+        if str(prov.get('id', '')).strip().lower() == str(provider_id).strip().lower():
+            return prov
+    return None
+
+
+def _normalize_chat_url(base_url):
+    """Turns a base URL into a chat-completions endpoint.
+
+    Accepts any of these and produces a working endpoint:
+      https://api.river.ai/v1
+      https://api.river.ai/v1/
+      https://api.river.ai/v1/chat/completions
+      https://api.river.ai
+    """
+    url = (base_url or '').strip()
+    if not url:
+        return ''
+    url = url.rstrip('/')
+    if url.endswith('/chat/completions'):
+        return url
+    if url.endswith('/v1') or url.endswith('/v1beta') or url.endswith('/openai'):
+        return url + '/chat/completions'
+    return url + '/v1/chat/completions'
+
+
+def _normalize_gemini_url(base_url, model, key):
+    """Builds a Gemini generateContent URL from a base URL."""
+    url = (base_url or 'https://generativelanguage.googleapis.com').strip().rstrip('/')
+    if 'generateContent' in url:
+        sep = '&' if '?' in url else '?'
+        return f"{url}{sep}key={key}"
+    if '/v1beta' not in url and '/v1' not in url:
+        url += '/v1beta'
+    return f"{url}/models/{model}:generateContent?key={key}"
+
+
+def _extract_chat_text(payload):
+    """Pulls the assistant text out of an OpenAI-compatible response."""
+    try:
+        choice = payload['choices'][0]
+        message = choice.get('message') or {}
+        content = message.get('content')
+        if isinstance(content, list):
+            # Some providers return content parts instead of a plain string.
+            parts = []
+            for part in content:
+                if isinstance(part, dict) and part.get('text'):
+                    parts.append(part['text'])
+                elif isinstance(part, str):
+                    parts.append(part)
+            content = ''.join(parts)
+        if content:
+            return str(content).strip()
+        # Fall back to the legacy completion field.
+        if choice.get('text'):
+            return str(choice['text']).strip()
+    except (KeyError, IndexError, TypeError):
+        pass
+    return ''
+
+
+def call_custom_provider(provider, prompt, max_retries=3):
+    """Calls a user-defined provider with key rotation and 429 backoff."""
+    if not provider:
+        return ""
+    name = provider.get('name') or provider.get('id') or 'Custom'
+    api_type = (provider.get('api_type') or 'chat-completions').strip().lower()
+    keys = provider.get('api_keys') or []
+    if isinstance(keys, str):
+        keys = [k.strip() for k in keys.split('\n') if k.strip()]
+    keys = [k for k in keys if k]
+    if not keys:
+        print(f"Error: No API keys configured for custom provider '{name}'.")
+        return ""
+
+    model = (provider.get('model') or '').strip()
+    if not model:
+        models = provider.get('models') or []
+        model = models[0] if models else ''
+    if not model:
+        print(f"Error: No model configured for custom provider '{name}'.")
+        return ""
+
+    extra_headers = provider.get('headers') or {}
+    if not isinstance(extra_headers, dict):
+        extra_headers = {}
+
+    for key in keys:
+        if api_type == 'gemini':
+            url = _normalize_gemini_url(provider.get('base_url'), model, key)
+            headers = {'Content-Type': 'application/json', **extra_headers}
+            data = {"contents": [{"parts": [{"text": prompt}]}]}
+        else:
+            url = _normalize_chat_url(provider.get('base_url'))
+            if not url:
+                print(f"Error: No base URL configured for custom provider '{name}'.")
+                return ""
+            headers = {
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+                **extra_headers,
+            }
+            data = {"model": model, "messages": [{"role": "user", "content": prompt}]}
+
+        for attempt in range(max_retries):
+            try:
+                r = requests.post(url, headers=headers, json=data, timeout=60)
+                if r.status_code == 429:
+                    wait_time = 2 * (attempt + 1)
+                    print(f"[RETRY] {name} key {key[:6]}... rate limit (429), "
+                          f"waiting {wait_time}s (attempt {attempt+1}/{max_retries})...")
+                    time.sleep(wait_time)
+                    continue
+                if r.status_code >= 400:
+                    # Surface the provider's own error text: it is usually the
+                    # fastest way to spot a wrong model id or base URL.
+                    print(f"[ERROR] {name} HTTP {r.status_code}: {r.text[:300]}")
+                    r.raise_for_status()
+                payload = r.json()
+                if api_type == 'gemini':
+                    text = payload['candidates'][0]['content']['parts'][0]['text'].strip()
+                else:
+                    text = _extract_chat_text(payload)
+                if text:
+                    return text
+                print(f"[WARNING] {name} returned an empty response.")
+            except Exception as e:
+                print(f"Error calling {name} with key {key[:6]}... "
+                      f"(attempt {attempt+1}/{max_retries}): {e}")
+                time.sleep(1)
+                continue
+    return ""
+
+
 def call_llm_local(prompt):
     """Bridge to call LLM based on service selection with key rotation and rate limit retry support."""
     max_retries = 3
+
+    # Custom providers are resolved first so a user-defined id can never be
+    # shadowed by a built-in name.
+    custom = get_custom_provider(LLM_SERVICE)
+    if custom:
+        return call_custom_provider(custom, prompt, max_retries=max_retries)
+
     if LLM_SERVICE == "gemini":
         if not GEMINI_API_KEYS:
             print("Error: No Gemini API keys found.")
