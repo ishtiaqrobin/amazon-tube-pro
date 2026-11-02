@@ -76,7 +76,7 @@
     "thumb_text_top": "#00ccff",
     "thumb_text_bot": "#fbff00",
     "thumb_text_bg_color": "#000000",
-    "thumbnail_method": "avatar_canvas",
+    "thumbnail_method": "brush_badge",
     "thumb_use_top": true,
     "thumb_use_year": true,
     "thumb_year_bg_color": "#4f01df",

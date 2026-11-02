@@ -2414,7 +2414,22 @@ def _generate_landscape_thumbnail_asset(base_dir, keyword, human_kw, meta, thumb
     )
 
     thumb_generated = False
-    if THUMBNAIL_METHOD == "google_labs":
+    if THUMBNAIL_METHOD == "brush_badge":
+        print("[THUMBNAIL] Using High-CTR Brush & Badge generator method...")
+        try:
+            thumb_generated = thumbnail_generator.generate_brush_badge_thumbnail(
+                product_image_paths=thumb_source_imgs,
+                title_text=meta.get('title', ''),
+                output_path=thumb_path,
+                bg_folder=bg_dir,
+                model_name=REMBG_MODEL,
+                year=YEAR,
+                font_name=THUMB_FONT if THUMB_FONT else "BebasNeue Bold.ttf"
+            )
+        except Exception as bb_e:
+            print(f"[WARNING] High-CTR Brush Badge generation failed: {bb_e}. Falling back to standard canvas generator.")
+
+    elif THUMBNAIL_METHOD == "google_labs":
         print("[THUMBNAIL] Using Google Labs Playwright AI generator method...")
         try:
             import google_labs_thumbnail

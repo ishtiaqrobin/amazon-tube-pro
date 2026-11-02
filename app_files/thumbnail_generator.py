@@ -1012,6 +1012,335 @@ def generate_avatar_thumbnail(product_image_paths, title_text, output_path,
     return True
 
 # ---------------------------------------------------------------------------
+# HIGH-CTR BRUSH & BADGE (16:9) THUMBNAIL GENERATOR
+# ---------------------------------------------------------------------------
+
+def parse_thumbnail_title_components(title_text, default_year="2026"):
+    """
+    Intelligently splits a product review YouTube title into high-CTR thumbnail components:
+    - count_badge: '5 BEST', '6 BEST', 'TOP 5', etc.
+    - qualifier: 'CORDLESS ELECTRIC', 'POLARIZED', 'PORTABLE'
+    - hero_words: ['LAWN', 'MOWER'] or ['SUNGLASSES'] (for giant yellow 3D text)
+    - target_badge: 'FOR MEN', 'FOR CAMPING' (if present)
+    - year_badge: '2026'
+    """
+    clean = title_text.split('|')[0].strip() if title_text else "TOP 5 BEST PRODUCTS"
+    
+    # 1. Year
+    year_match = re.search(r'\b(202\d|203\d)\b', clean)
+    year_badge = year_match.group(1) if year_match else default_year
+    clean = re.sub(r'\b(202\d|203\d)\b', '', clean).strip()
+    
+    # 2. Target audience / use-case (e.g. "FOR MEN", "FOR CAMPING", "FOR TRAVEL", "FOR HOME")
+    target_badge = None
+    target_match = re.search(r'\b(FOR\s+[A-Za-z0-9\s]+?|UNDER\s+\$?\d+)\b', clean, flags=re.IGNORECASE)
+    if target_match:
+        target_badge = target_match.group(1).strip().upper()
+        clean = clean[:target_match.start()] + clean[target_match.end():]
+        clean = re.sub(r'\s+', ' ', clean).strip()
+
+    # 3. Count / Number badge
+    count_badge = "5 BEST"
+    count_match = re.search(r'^(?:THE\s+)?(?:TOP\s+)?(\d+)\s*(?:BEST)?', clean, flags=re.IGNORECASE)
+    if count_match:
+        num = count_match.group(1)
+        count_badge = f"{num} BEST"
+        clean = clean[count_match.end():].strip()
+    elif clean.upper().startswith("TOP"):
+        count_badge = "TOP PICKS"
+        clean = re.sub(r'^TOP\s*(?:BEST)?', '', clean, flags=re.IGNORECASE).strip()
+    elif clean.upper().startswith("BEST"):
+        count_badge = "TOP BEST"
+        clean = re.sub(r'^BEST', '', clean, flags=re.IGNORECASE).strip()
+        
+    clean = re.sub(r'^[-:,\s]+', '', clean).strip()
+    clean = re.sub(r'[-:,\s]+$', '', clean).strip()
+    
+    # Common singularization for thumbnail impact
+    words = clean.split()
+    singular_fixes = {
+        "MOWERS": "MOWER", "TENTS": "TENT", "CAMERAS": "CAMERA",
+        "LAPTOPS": "LAPTOP", "CHAIRS": "CHAIR", "DRONES": "DRONE",
+        "VACUUMS": "VACUUM", "MATTRESSES": "MATTRESS", "BLENDERS": "BLENDER"
+    }
+    words = [singular_fixes.get(w.upper(), w.upper()) for w in words]
+    
+    if len(words) == 0:
+        qualifier = "PREMIUM"
+        hero_words = ["PRODUCTS"]
+    elif len(words) == 1:
+        qualifier = ""
+        hero_words = [words[0]]
+    elif len(words) == 2:
+        qualifier = words[0]
+        hero_words = [words[1]]
+    elif len(words) == 3:
+        qualifier = words[0]
+        hero_words = words[1:]
+    else:
+        hero_words = words[-2:]
+        qualifier = " ".join(words[:-2])
+        
+    return {
+        "count_badge": count_badge,
+        "qualifier": qualifier,
+        "hero_words": hero_words,
+        "target_badge": target_badge,
+        "year_badge": year_badge
+    }
+
+def _draw_extruded_text(draw, pos, text, font, fill_color, stroke_color, stroke_width, shadow_depth=8):
+    x, y = pos
+    for depth in range(shadow_depth, 0, -1):
+        sx = x + depth
+        sy = y + depth
+        draw.text((sx, sy), text, font=font, fill=(0, 0, 0, 255),
+                  stroke_width=stroke_width, stroke_fill=(0, 0, 0, 255))
+    draw.text((x, y), text, font=font, fill=fill_color,
+              stroke_width=stroke_width, stroke_fill=stroke_color)
+
+def _draw_brush_badge(canvas, brush_img, text, font, text_color, pos, target_h=80, padding_h=55):
+    dummy = ImageDraw.Draw(canvas)
+    bbox = dummy.textbbox((0, 0), text, font=font)
+    tw = bbox[2] - bbox[0]
+    th = bbox[3] - bbox[1]
+    
+    bw = tw + padding_h * 2
+    bh = target_h
+    
+    brush_resized = brush_img.resize((bw, bh), Image.Resampling.LANCZOS)
+    
+    shadow_pad = 14
+    shadow = Image.new("RGBA", (bw + shadow_pad * 2, bh + shadow_pad * 2), (0, 0, 0, 0))
+    brush_alpha = brush_resized.split()[3].filter(ImageFilter.GaussianBlur(radius=5))
+    black_fill = Image.new("RGBA", (bw, bh), (0, 0, 0, 180))
+    shadow.paste(black_fill, (shadow_pad + 4, shadow_pad + 5), brush_alpha)
+    
+    canvas.alpha_composite(shadow, (pos[0] - shadow_pad, pos[1] - shadow_pad))
+    canvas.alpha_composite(brush_resized, pos)
+    
+    tx = pos[0] + (bw - tw) // 2 - bbox[0]
+    ty = pos[1] + (bh - th) // 2 - bbox[1] - 3
+    
+    draw = ImageDraw.Draw(canvas)
+    draw.text((tx + 2, ty + 2), text, font=font, fill=(0, 0, 0, 190))
+    draw.text((tx, ty), text, font=font, fill=text_color)
+    return bw, bh
+
+def _get_brush_asset(name, fallback_color=(255, 222, 0)):
+    assets_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "thumbnail_assets")
+    path = os.path.join(assets_dir, f"{name}.png")
+    if os.path.exists(path):
+        return Image.open(path).convert("RGBA")
+    # Resilient procedural fallback
+    img = Image.new("RGBA", (600, 140), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([10, 10, 590, 130], radius=15, fill=(*fallback_color, 255))
+    return img
+
+def generate_brush_badge_thumbnail(
+    product_image_paths,
+    title_text,
+    output_path,
+    bg_folder=None,
+    bg_path=None,
+    model_name="birefnet-general",
+    year="2026",
+    font_name="BebasNeue Bold.ttf"
+):
+    """
+    Renders high-CTR YouTube thumbnail matching the exact 3-tier brush badge & extruded typography layout.
+    """
+    canvas_w, canvas_h = 1280, 720
+    
+    # 1. Parse Title
+    parsed = parse_thumbnail_title_components(title_text, default_year=str(year))
+    print(f"[HIGH-CTR BRUSH THUMBNAIL] Parsed elements: {parsed}")
+    
+    # 2. Select Background
+    selected_bg = None
+    if bg_path and os.path.exists(bg_path):
+        selected_bg = bg_path
+    elif bg_folder and os.path.exists(bg_folder):
+        selected_bg = get_product_background(title_text, bg_folder)
+        
+    if selected_bg and os.path.exists(selected_bg):
+        try:
+            bg = Image.open(selected_bg).convert("RGBA").resize((canvas_w, canvas_h))
+        except Exception:
+            bg = Image.new("RGBA", (canvas_w, canvas_h), (30, 32, 38, 255))
+    else:
+        bg = Image.new("RGBA", (canvas_w, canvas_h), (30, 32, 38, 255))
+        
+    bg = bg.filter(ImageFilter.GaussianBlur(radius=5))
+    
+    # 3. Cinematic Left Vignette / Gradient Overlay
+    vignette = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
+    v_draw = ImageDraw.Draw(vignette)
+    for x in range(0, 740):
+        factor = 1.0 - (x / 740.0)
+        alpha = int(220 * (factor ** 1.35))
+        v_draw.line([(x, 0), (x, canvas_h)], fill=(10, 12, 16, alpha))
+    bg = Image.alpha_composite(bg, vignette)
+    
+    # 4. Product Cutout on Right Side
+    prod_path = None
+    if isinstance(product_image_paths, list) and len(product_image_paths) > 0:
+        prod_path = product_image_paths[0]
+    elif isinstance(product_image_paths, str) and os.path.exists(product_image_paths):
+        prod_path = product_image_paths
+        
+    if prod_path and os.path.exists(prod_path):
+        prod = _process_product_cutout(prod_path, remove_bg=True, model_name=model_name)
+        if prod:
+            max_pw = 620
+            max_ph = 600
+            pw, ph = prod.size
+            scale = min(max_pw / pw, max_ph / ph)
+            new_pw = int(pw * scale)
+            new_ph = int(ph * scale)
+            prod = prod.resize((new_pw, new_ph), Image.Resampling.LANCZOS)
+            
+            px = 640 + (610 - new_pw) // 2
+            py = max(50, canvas_h - new_ph - 30)
+            
+            # Glow
+            glow_layer = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
+            g_draw = ImageDraw.Draw(glow_layer)
+            gcx = px + new_pw // 2
+            gcy = py + new_ph // 2
+            gradius = int(max(new_pw, new_ph) * 0.72)
+            for r in range(gradius, 0, -8):
+                g_alpha = int(95 * (1.0 - r / gradius))
+                g_draw.ellipse([gcx - r, gcy - r, gcx + r, gcy + r], fill=(255, 255, 255, g_alpha))
+            bg = Image.alpha_composite(bg, glow_layer)
+            
+            # Ground Contact Shadow
+            shadow_layer = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
+            s_draw = ImageDraw.Draw(shadow_layer)
+            scx = px + new_pw // 2
+            scy = min(canvas_h - 25, py + new_ph - 10)
+            s_rx = int(new_pw * 0.45)
+            s_ry = 24
+            s_draw.ellipse([scx - s_rx, scy - s_ry, scx + s_rx, scy + s_ry], fill=(0, 0, 0, 175))
+            shadow_layer = shadow_layer.filter(ImageFilter.GaussianBlur(radius=12))
+            bg = Image.alpha_composite(bg, shadow_layer)
+            
+            bg.paste(prod, (px, py), prod)
+            
+    # 5. Load Brush Assets
+    brush_yellow = _get_brush_asset("brush_yellow", (255, 222, 0))
+    brush_red = _get_brush_asset("brush_red", (229, 9, 20))
+    brush_white = _get_brush_asset("brush_white", (255, 255, 255))
+    
+    # 6. Typography Layout & Dynamic Sizing
+    text_canvas = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(text_canvas)
+    
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    def load_font(size):
+        candidates = [
+            os.path.join(script_dir, font_name) if font_name else None,
+            os.path.join(script_dir, "BebasNeue Bold.ttf"),
+            os.path.join(script_dir, "Roboto_Condensed-Black.ttf"),
+            os.path.join(script_dir, "Roboto_Condensed-Bold.ttf"),
+            "C:\\Windows\\Fonts\\impact.ttf",
+            "C:\\Windows\\Fonts\\arialbd.ttf"
+        ]
+        for p in candidates:
+            if p and os.path.exists(p):
+                try: return ImageFont.truetype(p, size)
+                except Exception: pass
+        return ImageFont.load_default()
+        
+    f_badge = load_font(62)
+    f_qualifier = load_font(72)
+    f_year = load_font(58)
+    
+    hero_words = parsed["hero_words"]
+    hero_lines = hero_words if len(hero_words) <= 2 else [" ".join(hero_words)]
+    base_hero_size = 110 if len(hero_lines) == 2 else 125
+    hero_fonts = []
+    for hline in hero_lines:
+        font_h = load_font(base_hero_size)
+        bbox_h = draw.textbbox((0, 0), hline, font=font_h)
+        if (bbox_h[2] - bbox_h[0]) > 580:
+            scale_f = 580.0 / (bbox_h[2] - bbox_h[0])
+            font_h = load_font(max(75, int(base_hero_size * scale_f)))
+        hero_fonts.append(font_h)
+        
+    q_text = parsed["qualifier"]
+    if q_text:
+        q_bbox = draw.textbbox((0, 0), q_text, font=f_qualifier)
+        if (q_bbox[2] - q_bbox[0]) > 560:
+            scale_q = 560.0 / (q_bbox[2] - q_bbox[0])
+            f_qualifier = load_font(max(52, int(72 * scale_q)))
+            
+    badge_h = 80
+    gap_1 = 18
+    q_h = (draw.textbbox((0, 0), q_text, font=f_qualifier)[3] - draw.textbbox((0, 0), q_text, font=f_qualifier)[1]) if q_text else 0
+    gap_2 = 20 if q_text else 0
+    
+    hero_heights = []
+    for hl, hf in zip(hero_lines, hero_fonts):
+        bb = draw.textbbox((0, 0), hl, font=hf)
+        hero_heights.append(bb[3] - bb[1])
+    gap_hero = 12 if len(hero_lines) > 1 else 0
+    
+    target_h = 72 if parsed["target_badge"] else 0
+    gap_target = 18 if parsed["target_badge"] else 0
+    year_h = 74
+    gap_year = 18
+    
+    total_block_h = (
+        badge_h + gap_1 +
+        (q_h + gap_2 if q_text else 0) +
+        sum(hero_heights) + (gap_hero if len(hero_lines) > 1 else 0) +
+        (target_h + gap_target if target_h else 0) +
+        gap_year + year_h
+    )
+    
+    start_x = 45
+    start_y = max(45, (canvas_h - total_block_h) // 2)
+    cur_y = start_y
+    
+    # 1. Top Badge (5 BEST)
+    bw, bh = _draw_brush_badge(text_canvas, brush_yellow, parsed["count_badge"], f_badge,
+                               text_color=(15, 15, 15), pos=(start_x, cur_y), target_h=badge_h, padding_h=55)
+    cur_y += bh + gap_1
+    
+    # 2. Qualifier
+    if q_text:
+        _draw_extruded_text(draw, (start_x + 5, cur_y), q_text, f_qualifier,
+                            fill_color=(255, 255, 255), stroke_color=(0, 0, 0),
+                            stroke_width=7, shadow_depth=6)
+        cur_y += q_h + gap_2
+        
+    # 3. Hero Word(s) in Yellow
+    for hl, hf, hh in zip(hero_lines, hero_fonts, hero_heights):
+        _draw_extruded_text(draw, (start_x + 5, cur_y), hl, hf,
+                            fill_color=(255, 222, 0), stroke_color=(0, 0, 0),
+                            stroke_width=10, shadow_depth=8)
+        cur_y += hh + (gap_hero if len(hero_lines) > 1 else 0)
+    cur_y += 18
+    
+    # 4. Target Badge (Red)
+    if parsed["target_badge"]:
+        f_target = load_font(54)
+        bw_r, bh_r = _draw_brush_badge(text_canvas, brush_red, parsed["target_badge"], f_target,
+                                       text_color=(255, 255, 255), pos=(start_x + 6, cur_y), target_h=target_h, padding_h=50)
+        cur_y += bh_r + gap_year
+        
+    # 5. Year Badge (White)
+    bw_y, bh_y = _draw_brush_badge(text_canvas, brush_white, parsed["year_badge"], f_year,
+                                   text_color=(15, 15, 15), pos=(start_x + 6, cur_y), target_h=year_h, padding_h=45)
+    
+    final_img = Image.alpha_composite(bg, text_canvas).convert("RGB")
+    final_img.save(output_path, quality=95)
+    print(f"[HIGH-CTR BRUSH THUMBNAIL] Successfully saved: {output_path}")
+    return True
+
+# ---------------------------------------------------------------------------
 # SHORTS / REELS (9:16) THUMBNAIL GENERATOR
 # ---------------------------------------------------------------------------
 # This section is intentionally self-contained so the landscape generators

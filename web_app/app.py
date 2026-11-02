@@ -1323,7 +1323,24 @@ def edit_thumbnail():
         )
         
         generated = False
-        if thumb_method == 'google_labs':
+        if thumb_method == 'brush_badge':
+            print("[THUMBNAIL] Using High-CTR Brush & Badge generator for edit_thumbnail...")
+            try:
+                bg_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app_files', 'bg_img')
+                generated = thumbnail_generator.generate_brush_badge_thumbnail(
+                    product_image_paths=prod_path,
+                    title_text=title,
+                    output_path=temp_thumb,
+                    bg_folder=bg_dir,
+                    bg_path=bg_path,
+                    model_name=settings_data.get('rembg_model', 'birefnet-general'),
+                    year=str(settings_data.get('year', '2026')),
+                    font_name=params.get('font_name', 'BebasNeue Bold.ttf')
+                )
+            except Exception as bb_err:
+                print(f"[WARNING] High-CTR Brush Badge edit_thumbnail failed: {bb_err}. Falling back to standard canvas generator.")
+
+        elif thumb_method == 'google_labs':
             print("[THUMBNAIL] Using Google Labs Playwright generator for edit_thumbnail...")
             try:
                 import google_labs_thumbnail
