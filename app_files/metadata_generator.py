@@ -243,11 +243,29 @@ def call_deepseek(prompt):
     return ""
 
 def call_llm(prompt):
+    """Dispatches to the configured provider.
+
+    Custom providers are delegated to ``amazon_video_maker`` so both modules
+    share one implementation. Without this, a custom provider id fell through
+    to LongCat and returned an empty string, which silently produced empty
+    Keywords/Hashtags in every generated description.
+    """
     if LLM_SERVICE == "gemini": return call_gemini(prompt)
     if LLM_SERVICE == "openrouter": return call_openrouter(prompt)
     if LLM_SERVICE == "openai": return call_openai(prompt)
     if LLM_SERVICE == "deepseek": return call_deepseek(prompt)
-    return call_longcat(prompt)
+    if LLM_SERVICE == "longcat": return call_longcat(prompt)
+
+    # Anything else is a user-defined custom provider.
+    try:
+        import amazon_video_maker as _avm
+        provider = _avm.get_custom_provider(LLM_SERVICE)
+        if provider:
+            return _avm.call_custom_provider(provider, prompt)
+        print(f"[WARNING] Unknown LLM service '{LLM_SERVICE}'; no provider matched.")
+    except Exception as e:
+        print(f"[WARNING] Custom provider call failed for '{LLM_SERVICE}': {e}")
+    return ""
 
 def generate_youtube_metadata(keyword, products, partner_tag=""):
     """Generates YouTube Title, Description, and Tags with strict toggle respect."""
@@ -317,6 +335,23 @@ def generate_youtube_metadata(keyword, products, partner_tag=""):
             final_tags.append(t)
             seen.add(t.lower())
             total_len += len(t)
+
+    # Never ship an empty keyword list: fall back to the keyword itself plus
+    # the product titles, which are always available.
+    if not final_tags:
+        print("[WARNING] LLM returned no tags; using keyword/product fallback.")
+        fallback_terms = [keyword]
+        for p in products:
+            p_title = (p.get('title') or '').strip()
+            if p_title:
+                fallback_terms.append(p_title)
+        for t in fallback_terms:
+            t = re.sub(r'[^a-zA-Z0-9\s.-]', '', t).strip()
+            if t and t.lower() not in seen and total_len + len(t) < 450:
+                final_tags.append(t)
+                seen.add(t.lower())
+                total_len += len(t)
+
     tags_str = ", ".join(final_tags)
     
     if SHOW_KEYWORDS:
@@ -324,6 +359,21 @@ def generate_youtube_metadata(keyword, products, partner_tag=""):
         
     h_prompt = f"Generate 5 American English (US) hashtags for {keyword}. Output ONLY hashtags."
     hashtags = call_llm(h_prompt).replace("*", "").replace("\n", " ").strip()
+
+    # Same guarantee for hashtags: derive them from the keyword when the LLM
+    # gives nothing back, so the section is never blank.
+    if not hashtags:
+        print("[WARNING] LLM returned no hashtags; using keyword fallback.")
+        words = [w for w in re.findall(r'[A-Za-z0-9]+', keyword) if len(w) > 2]
+        derived = ["#" + "".join(w.capitalize() for w in words)] if words else []
+        derived.append("#AmazonFinds")
+        derived.append("#ProductReview")
+        hashtags = " ".join(dict.fromkeys(derived))
+    elif not hashtags.lstrip().startswith("#"):
+        # Some models return bare words; normalise them into hashtags.
+        parts = [p for p in re.split(r'[\s,]+', hashtags) if p]
+        hashtags = " ".join(p if p.startswith("#") else "#" + p.lstrip("#") for p in parts)
+
     if SHOW_HASHTAGS:
         description_parts.append(f"\nHashtags: {hashtags}\n")
     
