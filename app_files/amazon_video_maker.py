@@ -83,6 +83,12 @@ DEEPSEEK_ENDPOINT = "https://api.deepseek.com/chat/completions"
 CUSTOM_PROVIDERS = []
 
 PARTNER_TAG = "your-tag-20"
+# Channel-level settings. These are overridden per run by a channel profile
+# (see apply_channel_profile) so each YouTube channel can have its own
+# affiliate tag, channel URL, API key and website.
+CHANNEL_URL = ""
+YOUTUBE_API_KEY = ""
+WEBSITE_URL = ""
 USE_YEAR = True
 USE_BEST = True
 YEAR = "2026"
@@ -217,10 +223,155 @@ SHORTS_THUMB_DUAL_16X9 = True
 ACTIVE_TRANSITIONS = ["fade", "wipeleft", "wiperight", "wipeup", "wipedown", "slideleft", "slideright", "slideup", "slidedown", "circlecrop", "rectcrop", "distance", "fadeblack", "fadewhite", "radial", "smoothleft", "smoothright", "smoothup", "smoothdown", "circleopen", "circleclose", "vertopen", "vertclose", "horzopen", "horzclose", "dissolve", "pixelize", "diagtl", "diagtr", "diagbl", "diagbr", "hlslice"]
 SHORTS_MODE = False
 
+# --- Channel Profiles -----------------------------------------------------
+# Each profile carries the branding for one YouTube channel: partner tag,
+# channel URL, logo, intro clip and every colour/font used by the intro,
+# product, outro and branding slides. Selecting a profile overrides the
+# global defaults below, so one installation can serve several channels.
+CHANNEL_PROFILES = []
+ACTIVE_PROFILE = ""
+INTRO_CLIP_FILE = "intro_clip.mp4"
+
+# Keys a profile may override. Anything not listed here stays global.
+PROFILE_STYLE_KEYS = [
+    "logo_text", "intro_text", "outro_text",
+    "intro_title_color", "intro_title_bg_color", "intro_title_bg_opacity",
+    "intro_title_bg_enable", "intro_overlay_bg_color", "intro_overlay_opacity",
+    "intro_font",
+    "outro_title_color", "outro_title_bg_color", "outro_title_bg_opacity",
+    "outro_title_bg_enable", "outro_overlay_bg_color", "outro_overlay_opacity",
+    "outro_font",
+    "product_title_color", "product_bg_color", "product_bg_opacity",
+    "bluebar_color", "rank_bg_color", "rank_text_color",
+    "enable_rank_slide", "enable_rank_badge",
+    "logo_text_color", "logo_bg_color", "logo_bg_opacity",
+    "link_check_text_color", "link_check_bg_color",
+]
+
+
+def get_channel_profile(profile_id):
+    """Returns the profile dict for ``profile_id`` (or None)."""
+    if not profile_id:
+        return None
+    for prof in CHANNEL_PROFILES:
+        if str(prof.get('id', '')).strip().lower() == str(profile_id).strip().lower():
+            return prof
+    return None
+
+
+def apply_channel_profile(profile_id):
+    """Overrides the global branding variables with a profile's values.
+
+    Returns the profile dict that was applied, or None when the id is unknown.
+    Unknown or missing keys keep their global value, so a partial profile is
+    always safe.
+    """
+    global PARTNER_TAG, CHANNEL_URL, YOUTUBE_API_KEY, WEBSITE_URL
+    global LOGO_TEXT, INTRO_TEXT, OUTRO_TEXT
+    global COLOR_INTRO_TITLE, COLOR_INTRO_BG, VAL_INTRO_BG_OPACITY, ENABLE_INTRO_BG
+    global COLOR_INTRO_OVERLAY_BG, VAL_INTRO_OVERLAY_OPACITY, INTRO_FONT
+    global COLOR_OUTRO_TITLE, COLOR_OUTRO_BG, VAL_OUTRO_BG_OPACITY, ENABLE_OUTRO_BG
+    global COLOR_OUTRO_OVERLAY_BG, VAL_OUTRO_OVERLAY_OPACITY, OUTRO_FONT
+    global COLOR_PRODUCT_TITLE, COLOR_PRODUCT_BG, VAL_PRODUCT_BG_OPACITY
+    global COLOR_BLUEBAR, COLOR_RANK_BG, COLOR_RANK_TEXT
+    global ENABLE_RANK_SLIDE, ENABLE_RANK_BADGE
+    global COLOR_LOGO_TEXT, COLOR_LOGO_BG, VAL_LOGO_BG_OPACITY
+    global COLOR_LINK_CHECK_TEXT, COLOR_LINK_CHECK_BG
+    global INTRO_CLIP_FILE, ACTIVE_PROFILE
+
+    prof = get_channel_profile(profile_id)
+    if not prof:
+        return None
+
+    ACTIVE_PROFILE = prof.get('id', '')
+
+    # Simple string fields
+    if prof.get('partner_tag'):
+        PARTNER_TAG = prof['partner_tag']
+    if prof.get('channel_url'):
+        CHANNEL_URL = prof['channel_url']
+    if prof.get('youtube_api_key'):
+        YOUTUBE_API_KEY = prof['youtube_api_key']
+    if prof.get('website_url') is not None:
+        WEBSITE_URL = prof['website_url']
+    if prof.get('intro_clip'):
+        INTRO_CLIP_FILE = prof['intro_clip']
+
+    # Style overrides (colours, fonts, toggles)
+    style = prof.get('style') or {}
+    for key in PROFILE_STYLE_KEYS:
+        if key not in style:
+            continue
+        val = style[key]
+        if key == 'logo_text':
+            LOGO_TEXT = val
+        elif key == 'intro_text':
+            INTRO_TEXT = val
+        elif key == 'outro_text':
+            OUTRO_TEXT = val
+        elif key == 'intro_title_color':
+            COLOR_INTRO_TITLE = val
+        elif key == 'intro_title_bg_color':
+            COLOR_INTRO_BG = val
+        elif key == 'intro_title_bg_opacity':
+            VAL_INTRO_BG_OPACITY = float(val)
+        elif key == 'intro_title_bg_enable':
+            ENABLE_INTRO_BG = bool(val)
+        elif key == 'intro_overlay_bg_color':
+            COLOR_INTRO_OVERLAY_BG = val
+        elif key == 'intro_overlay_opacity':
+            VAL_INTRO_OVERLAY_OPACITY = float(val)
+        elif key == 'intro_font':
+            INTRO_FONT = val
+        elif key == 'outro_title_color':
+            COLOR_OUTRO_TITLE = val
+        elif key == 'outro_title_bg_color':
+            COLOR_OUTRO_BG = val
+        elif key == 'outro_title_bg_opacity':
+            VAL_OUTRO_BG_OPACITY = float(val)
+        elif key == 'outro_title_bg_enable':
+            ENABLE_OUTRO_BG = bool(val)
+        elif key == 'outro_overlay_bg_color':
+            COLOR_OUTRO_OVERLAY_BG = val
+        elif key == 'outro_overlay_opacity':
+            VAL_OUTRO_OVERLAY_OPACITY = float(val)
+        elif key == 'outro_font':
+            OUTRO_FONT = val
+        elif key == 'product_title_color':
+            COLOR_PRODUCT_TITLE = val
+        elif key == 'product_bg_color':
+            COLOR_PRODUCT_BG = val
+        elif key == 'product_bg_opacity':
+            VAL_PRODUCT_BG_OPACITY = float(val)
+        elif key == 'bluebar_color':
+            COLOR_BLUEBAR = val
+        elif key == 'rank_bg_color':
+            COLOR_RANK_BG = val
+        elif key == 'rank_text_color':
+            COLOR_RANK_TEXT = val
+        elif key == 'enable_rank_slide':
+            ENABLE_RANK_SLIDE = bool(val)
+        elif key == 'enable_rank_badge':
+            ENABLE_RANK_BADGE = bool(val)
+        elif key == 'logo_text_color':
+            COLOR_LOGO_TEXT = val
+        elif key == 'logo_bg_color':
+            COLOR_LOGO_BG = val
+        elif key == 'logo_bg_opacity':
+            VAL_LOGO_BG_OPACITY = float(val)
+        elif key == 'link_check_text_color':
+            COLOR_LINK_CHECK_TEXT = val
+        elif key == 'link_check_bg_color':
+            COLOR_LINK_CHECK_BG = val
+
+    print(f"[PROFILE] Applied channel profile '{prof.get('name', ACTIVE_PROFILE)}'")
+    return prof
+
 
 def load_settings_from_external():
     """Loads configuration from web_app/settings.json if it exists."""
     global LLM_SERVICE, LONGCAT_API_KEYS, LONGCAT_ENDPOINT, LONGCAT_MODEL, PARTNER_TAG
+    global CHANNEL_URL, YOUTUBE_API_KEY, WEBSITE_URL
     global GEMINI_API_KEYS, GEMINI_MODEL, OPENAI_API_KEYS, OPENAI_MODEL, OPENROUTER_API_KEYS, OPENROUTER_MODEL, DEEPSEEK_API_KEYS, DEEPSEEK_MODEL, DEEPSEEK_ENDPOINT
     global CUSTOM_PROVIDERS
     global USE_YEAR, USE_BEST, YEAR
@@ -239,6 +390,7 @@ def load_settings_from_external():
     global SHORTS_THUMB_TEXT_OUTLINE
     global SHORTS_THUMB_GLOW_COLOR, SHORTS_THUMB_GLOW_RADIUS, SHORTS_THUMB_GLOW_OPACITY
     global SHORTS_THUMB_FONT, SHORTS_THUMB_MAX_WORDS, SHORTS_THUMB_VARIATION_SALT, SHORTS_THUMB_DUAL_16X9
+    global CHANNEL_PROFILES, ACTIVE_PROFILE, INTRO_CLIP_FILE
     global ACTIVE_TRANSITIONS, SHORTS_MODE
     
     script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -290,6 +442,9 @@ def load_settings_from_external():
                               f"({len(enabled)} enabled)")
 
                 PARTNER_TAG = s.get('partner_tag', PARTNER_TAG)
+                CHANNEL_URL = s.get('channel_url', CHANNEL_URL)
+                YOUTUBE_API_KEY = s.get('youtube_api_key', YOUTUBE_API_KEY)
+                WEBSITE_URL = s.get('website_url', WEBSITE_URL)
                 USE_YEAR = s.get('use_year', USE_YEAR)
                 USE_BEST = s.get('use_best', USE_BEST)
                 YEAR = str(s.get('year', YEAR))
@@ -387,6 +542,13 @@ def load_settings_from_external():
                 SHORTS_THUMB_MAX_WORDS = int(s.get('shorts_thumb_max_words', SHORTS_THUMB_MAX_WORDS))
                 SHORTS_THUMB_VARIATION_SALT = s.get('shorts_thumb_variation_salt', SHORTS_THUMB_VARIATION_SALT)
                 SHORTS_THUMB_DUAL_16X9 = s.get('shorts_thumb_dual_16x9', SHORTS_THUMB_DUAL_16X9)
+
+                # Channel profiles (per-channel branding)
+                raw_profiles = s.get('channel_profiles', [])
+                if isinstance(raw_profiles, list):
+                    CHANNEL_PROFILES = [p for p in raw_profiles if isinstance(p, dict) and p.get('id')]
+                    if CHANNEL_PROFILES:
+                        print(f"[SYSTEM] Loaded {len(CHANNEL_PROFILES)} channel profile(s)")
                 
                 at = s.get('active_transitions', [])
                 if at and isinstance(at, list):
@@ -2754,6 +2916,7 @@ async def main_pipeline():
     parser.add_argument("--quota", help="Video creation quota", default="unlimited")
     parser.add_argument("--used", help="Current used count", type=int, default=0)
     parser.add_argument("--shorts", action="store_true", help="Enable 9:16 Shorts Mode")
+    parser.add_argument("--profile", help="Channel profile id to apply", default="")
     args, unknown = parser.parse_known_args()
     quota = args.quota
     used_count_arg = args.used
@@ -2764,6 +2927,14 @@ async def main_pipeline():
     else:
         # Explicitly set to False if not passed via CLI to ensure global availability
         SHORTS_MODE = SHORTS_MODE if 'SHORTS_MODE' in globals() else False
+
+    # Apply the selected channel profile (branding, tag, intro clip, colours).
+    if args.profile:
+        applied = apply_channel_profile(args.profile)
+        if not applied:
+            print(f"[WARNING] Channel profile '{args.profile}' not found; using global settings.")
+    else:
+        print("[SYSTEM] No channel profile selected; using global settings.")
     
     # Track count internally instead of using mykota.dat
     internal_used_count = used_count_arg
@@ -2835,6 +3006,14 @@ async def main_pipeline():
         print("\n--- Generating YouTube Metadata ---")
         meta = None
         try:
+            # Push the active channel profile's channel-level values into the
+            # metadata module so the description, website link and related
+            # videos match the selected channel.
+            metadata_generator.apply_profile_overrides({
+                'website_url': WEBSITE_URL,
+                'channel_url': CHANNEL_URL,
+                'youtube_api_key': YOUTUBE_API_KEY,
+            })
             meta = metadata_generator.generate_youtube_metadata(human_kw, processed, partner_tag=PARTNER_TAG)
         except Exception as e:
             print(f"[ERROR] Failed to generate YouTube metadata: {e}")
@@ -2960,7 +3139,11 @@ async def main_pipeline():
         # For Single ASIN Normal Mode: If Intro Clip exists, it plays after the Intro text slide.
         # We will keep this as is.
         if not SHORTS_MODE:
-            intro_clip_src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "intro_clip.mp4")
+            # The clip name comes from the active channel profile, so each
+            # channel can have its own intro video.
+            intro_clip_src = os.path.join(os.path.dirname(os.path.abspath(__file__)), INTRO_CLIP_FILE)
+            if not os.path.exists(intro_clip_src):
+                print(f"[WARNING] Intro clip not found: {INTRO_CLIP_FILE}; skipping intro clip.")
             if os.path.exists(intro_clip_src):
                 intro_clip_dest = os.path.join(base_dir, "segment_0_clip.mp4")
                 res_w, res_h = (720, 1280) if SHORTS_MODE else (1280, 720)

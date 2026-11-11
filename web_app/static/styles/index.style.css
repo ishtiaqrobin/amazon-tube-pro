@@ -8,35 +8,50 @@
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
     /* Light Theme (Crisp Clean White & Subtle Zinc Grays) */
-    --background: 0 0% 100%;             /* #ffffff */
-    --foreground: 240 10% 3.9%;          /* #09090b */
+    --background: 0 0% 100%;
+    /* #ffffff */
+    --foreground: 240 10% 3.9%;
+    /* #09090b */
 
-    --card: 0 0% 100%;                   /* #ffffff */
-    --card-foreground: 240 10% 3.9%;     /* #09090b */
+    --card: 0 0% 100%;
+    /* #ffffff */
+    --card-foreground: 240 10% 3.9%;
+    /* #09090b */
 
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 3.9%;
 
-    --primary: 240 5.9% 10%;             /* #18181b */
-    --primary-foreground: 0 0% 98%;      /* #fafafa */
+    --primary: 240 5.9% 10%;
+    /* #18181b */
+    --primary-foreground: 0 0% 98%;
+    /* #fafafa */
 
-    --secondary: 240 4.8% 95.9%;         /* #f4f4f5 */
+    --secondary: 240 4.8% 95.9%;
+    /* #f4f4f5 */
     --secondary-foreground: 240 5.9% 10%;
 
-    --muted: 240 4.8% 95.9%;             /* #f4f4f5 */
-    --muted-foreground: 240 3.8% 46.1%;  /* #71717a */
+    --muted: 240 4.8% 95.9%;
+    /* #f4f4f5 */
+    --muted-foreground: 240 3.8% 46.1%;
+    /* #71717a */
 
-    --accent: 240 4.8% 95.9%;            /* #f4f4f5 */
+    --accent: 240 4.8% 95.9%;
+    /* #f4f4f5 */
     --accent-foreground: 240 5.9% 10%;
 
-    --destructive: 0 84.2% 60.2%;        /* #ef4444 */
+    --destructive: 0 84.2% 60.2%;
+    /* #ef4444 */
     --destructive-foreground: 0 0% 98%;
 
-    --border: 240 5.9% 90%;              /* #e4e4e7 */
-    --input: 240 5.9% 90%;               /* #e4e4e7 */
-    --ring: 240 5.9% 10%;                /* #18181b */
+    --border: 240 5.9% 90%;
+    /* #e4e4e7 */
+    --input: 240 5.9% 90%;
+    /* #e4e4e7 */
+    --ring: 240 5.9% 10%;
+    /* #18181b */
 
-    --radius: 0.5rem;                    /* 8px */
+    --radius: 0.5rem;
+    /* 8px */
 }
 
 .dark {
@@ -44,33 +59,50 @@
        - Main Background: #393939 (0 0% 22.4%)
        - Card Component: #1a1a1a (0 0% 10.2%)
        - Buttons / Accents: #616161 (0 0% 38%) */
-    --background: 0 0% 22.4%;             /* #393939 */
-    --foreground: 0 0% 98%;               /* #fafafa */
+    --background: 0 0% 22.4%;
+    /* #393939 */
+    --foreground: 0 0% 98%;
+    /* #fafafa */
 
-    --card: 0 0% 10.2%;                   /* #1a1a1a */
-    --card-foreground: 0 0% 98%;          /* #fafafa */
+    --card: 0 0% 10.2%;
+    /* #1a1a1a */
+    --card-foreground: 0 0% 98%;
+    /* #fafafa */
 
-    --popover: 0 0% 10.2%;                /* #1a1a1a */
+    --popover: 0 0% 10.2%;
+    /* #1a1a1a */
     --popover-foreground: 0 0% 98%;
 
-    --primary: 0 0% 98%;                  /* #fafafa */
-    --primary-foreground: 0 0% 10.2%;     /* #1a1a1a */
+    --primary: 0 0% 98%;
+    /* #fafafa */
+    --primary-foreground: 0 0% 10.2%;
+    /* #1a1a1a */
 
-    --secondary: 0 0% 38%;                /* #616161 */
-    --secondary-foreground: 0 0% 100%;    /* #ffffff */
+    --secondary: 0 0% 38%;
+    /* #616161 */
+    --secondary-foreground: 0 0% 100%;
+    /* #ffffff */
 
-    --muted: 0 0% 15%;                    /* #262626 */
-    --muted-foreground: 0 0% 72%;         /* #b8b8b8 */
+    --muted: 0 0% 15%;
+    /* #262626 */
+    --muted-foreground: 0 0% 72%;
+    /* #b8b8b8 */
 
-    --accent: 0 0% 38%;                   /* #616161 */
-    --accent-foreground: 0 0% 100%;       /* #ffffff */
+    --accent: 0 0% 38%;
+    /* #616161 */
+    --accent-foreground: 0 0% 100%;
+    /* #ffffff */
 
-    --destructive: 0 84.2% 60.2%;         /* #ef4444 */
+    --destructive: 0 84.2% 60.2%;
+    /* #ef4444 */
     --destructive-foreground: 0 0% 98%;
 
-    --border: 0 0% 18%;                   /* #2e2e2e */
-    --input: 0 0% 24%;                    /* #3d3d3d */
-    --ring: 0 0% 38%;                     /* #616161 */
+    --border: 0 0% 18%;
+    /* #2e2e2e */
+    --input: 0 0% 24%;
+    /* #3d3d3d */
+    --ring: 0 0% 38%;
+    /* #616161 */
 }
 
 /* ==========================================================================
@@ -288,6 +320,165 @@ select option:checked {
     font-weight: 600;
 }
 
+/* ==========================================================================
+   shadcn/ui Custom Select & Combobox Component
+   ========================================================================== */
+.shadcn-custom-select-wrapper {
+    position: relative;
+    display: inline-block;
+    width: 100%;
+    z-index: 20;
+}
+
+.shadcn-custom-select-wrapper.open {
+    z-index: 60;
+}
+
+.shadcn-custom-select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 2.25rem;
+    /* h-9 */
+    padding: 0 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    border-radius: calc(var(--radius) - 2px);
+    border: 1px solid hsl(var(--input));
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    outline: none;
+}
+
+.shadcn-custom-select-trigger:hover {
+    border-color: hsl(var(--muted-foreground) / 0.5);
+    background-color: hsl(var(--accent) / 0.25);
+}
+
+.shadcn-custom-select-trigger:focus,
+.shadcn-custom-select-wrapper.open .shadcn-custom-select-trigger {
+    border-color: hsl(var(--ring));
+    box-shadow: 0 0 0 0.1px hsl(var(--ring)), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.shadcn-custom-select-trigger .chevron-icon {
+    transition: transform 0.2s ease, opacity 0.15s ease;
+    color: hsl(var(--muted-foreground));
+    flex-shrink: 0;
+}
+
+.shadcn-custom-select-wrapper.open .shadcn-custom-select-trigger .chevron-icon {
+    transform: rotate(180deg);
+}
+
+.shadcn-custom-select-content {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    min-width: 100%;
+    background-color: hsl(var(--card));
+    color: hsl(var(--card-foreground));
+    border: 1px solid hsl(var(--border));
+    border-radius: calc(var(--radius) - 2px);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px) scale(0.98);
+    transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+    overflow: hidden;
+}
+
+.dark .shadcn-custom-select-content {
+    background-color: hsl(var(--card));
+    border-color: hsl(var(--border));
+    box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.6), 0 8px 12px -6px rgba(0, 0, 0, 0.5);
+}
+
+.shadcn-custom-select-wrapper.open .shadcn-custom-select-content {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+}
+
+.shadcn-custom-select-search {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 0.65rem;
+    border-bottom: 1px solid hsl(var(--border));
+    background-color: hsl(var(--background) / 0.5);
+    gap: 0.5rem;
+}
+
+.shadcn-custom-select-search input {
+    border: none !important;
+    background: transparent !important;
+    outline: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    font-size: 0.75rem !important;
+    color: hsl(var(--foreground)) !important;
+    width: 100% !important;
+    height: 1.25rem !important;
+}
+
+.shadcn-custom-select-search input::placeholder {
+    color: hsl(var(--muted-foreground)) !important;
+}
+
+.shadcn-custom-select-items {
+    max-height: 13rem;
+    overflow-y: auto;
+    padding: 0.25rem;
+}
+
+.shadcn-custom-select-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    border-radius: calc(var(--radius) - 4px);
+    color: hsl(var(--foreground));
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.shadcn-custom-select-item:hover {
+    background-color: hsl(var(--accent));
+    color: hsl(var(--accent-foreground));
+}
+
+.shadcn-custom-select-item.selected {
+    background-color: hsl(var(--accent) / 0.5);
+    font-weight: 600;
+}
+
+.shadcn-custom-select-item .check-icon {
+    opacity: 0;
+    color: hsl(var(--foreground));
+    transition: opacity 0.1s ease;
+}
+
+.shadcn-custom-select-item.selected .check-icon {
+    opacity: 1;
+}
+
+.shadcn-custom-select-empty {
+    padding: 0.85rem;
+    text-align: center;
+    font-size: 0.75rem;
+    color: hsl(var(--muted-foreground));
+}
+
 /* Badges */
 .shadcn-badge {
     display: inline-flex;
@@ -365,11 +556,11 @@ select option:checked {
     transition: transform 0.2s ease;
 }
 
-.shadcn-switch input:checked + .slider {
+.shadcn-switch input:checked+.slider {
     background-color: hsl(var(--primary));
 }
 
-.shadcn-switch input:checked + .slider:before {
+.shadcn-switch input:checked+.slider:before {
     transform: translateX(1rem);
     background-color: hsl(var(--primary-foreground));
 }
@@ -434,11 +625,11 @@ select option:checked {
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
-.dark .shadcn-switch input:checked + .slider {
+.dark .shadcn-switch input:checked+.slider {
     background-color: #616161;
 }
 
-.dark .shadcn-switch input:checked + .slider:before {
+.dark .shadcn-switch input:checked+.slider:before {
     background-color: #ffffff;
 }
 

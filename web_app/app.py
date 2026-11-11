@@ -607,7 +607,16 @@ def run_process():
     except (ValueError, TypeError):
         initial_used = 0
 
-    def generate(is_auth, email, name, m_id, q, start_count):
+    # IMPORTANT: read everything that needs the request context HERE.
+    # The generator below runs lazily while the response is being streamed,
+    # at which point Flask's request context is already gone. Touching
+    # ``request`` inside it raises "Working outside of request context" and
+    # kills the stream before the subprocess ever starts.
+    settings = get_settings()
+    shorts_mode = bool(settings.get('shorts_mode', False))
+    profile_id = (request.args.get('profile') or settings.get('active_profile') or '').strip()
+
+    def generate(is_auth, email, name, m_id, q, start_count, profile, shorts):
         global CURRENT_GENERATION_PROCESS
         session_video_count = 0 
         try:
@@ -638,12 +647,17 @@ def run_process():
             env["PYTHONUNBUFFERED"] = "1"
             env["PYTHONIOENCODING"] = "utf-8"
             
-            settings = get_settings()
-            shorts_arg = ["--shorts"] if settings.get('shorts_mode', False) else []
+            shorts_arg = ["--shorts"] if shorts else []
+
+            # Channel profile chosen on the home page (falls back to the saved one).
+            profile_arg = ["--profile", profile] if profile else []
+            if profile:
+                print(f"[GENERATE] Using channel profile: {profile}")
             
             kill_current_process()
             process = subprocess.Popen(
-                [python_exe, script_path, "--quota", str(q), "--used", str(current_used)] + shorts_arg,
+                [python_exe, script_path, "--quota", str(q), "--used", str(current_used)]
+                + shorts_arg + profile_arg,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
@@ -654,6 +668,7 @@ def run_process():
                 env=env
             )
             CURRENT_GENERATION_PROCESS = process
+            print(f"[GENERATE] Subprocess started pid={process.pid} cmd={python_exe} {script_path}")
             
             for line in iter(process.stdout.readline, ''):
                 if line:
@@ -673,20 +688,26 @@ def run_process():
                             yield f"data: __SYNC_QUOTA__:{current_used}\n\n"
                             yield f"data: __SESSION_COUNT__:{session_video_count}\n\n"
                             
-                            # Update session to keep it fresh
-                            session['video_used'] = current_used
+                            # NOTE: do not touch ``session`` here — the request
+                            # context is gone while streaming. The client keeps
+                            # its own copy via __SYNC_QUOTA__ and the next
+                            # license check refreshes the server-side value.
                         except Exception as e:
                             print(f"Real-time sync error: {e}")
             
             process.stdout.close()
             process.wait()
 
+        except Exception as e:
+            print(f"[GENERATE] EXCEPTION: {e}")
+            traceback.print_exc()
+            yield f"data: [ERROR] {e}\n\n"
         finally:
             CURRENT_GENERATION_PROCESS = None
             yield "data: __DONE__\n\n"
 
 
-    res = Response(generate(authorized, user_email, user_name, machine_id, quota, initial_used), mimetype='text/event-stream')
+    res = Response(generate(authorized, user_email, user_name, machine_id, quota, initial_used, profile_id, shorts_mode), mimetype='text/event-stream')
     res.headers['Cache-Control'] = 'no-cache'
     res.headers['X-Accel-Buffering'] = 'no'
     return res
@@ -975,6 +996,28 @@ def logout_youtube():
 
     print(f"[AUTH] Disconnected account(s): {removed or 'none'}")
     return jsonify({"success": True, "disconnected": removed})
+
+@app.route('/channel_profiles')
+def list_channel_profiles():
+    """Returns the saved channel profiles plus the active one."""
+    settings = get_settings()
+    profiles = settings.get('channel_profiles') or []
+    if not isinstance(profiles, list):
+        profiles = []
+    return jsonify({
+        "profiles": [p for p in profiles if isinstance(p, dict) and p.get('id')],
+        "active_profile": settings.get('active_profile', ''),
+    })
+
+
+@app.route('/set_active_profile', methods=['POST'])
+def set_active_profile():
+    """Remembers which profile the home page should use next time."""
+    data = request.json or {}
+    profile_id = (data.get('profile') or '').strip()
+    save_settings({'active_profile': profile_id})
+    return jsonify({"success": True, "active_profile": profile_id})
+
 
 @app.route('/channels')
 def list_channels():

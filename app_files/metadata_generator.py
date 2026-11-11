@@ -36,6 +36,15 @@ WEBSITE_URL = ""
 CHANNEL_URL = ""
 YOUTUBE_API_KEY = ""
 
+# Channel-profile overrides. ``load_settings()`` re-reads settings.json and
+# would otherwise clobber these values, so they are stored here and re-applied
+# at the end of every load. ``None`` means "no override for this key".
+_PROFILE_OVERRIDES = {
+    'website_url': None,
+    'channel_url': None,
+    'youtube_api_key': None,
+}
+
 # --- SEO Optimisation Settings ---
 # Rotating title templates. A fixed "Top N Best ..." prefix wastes the first
 # 50-60 characters (the highest-weighted part of a YouTube title) and makes
@@ -124,52 +133,128 @@ def load_settings():
         except Exception as e:
             print(f"Error loading settings: {e}")
 
+    # Re-apply any channel-profile overrides so a reload does not wipe them.
+    _apply_stored_overrides()
+
+
+def _apply_stored_overrides():
+    """Re-applies the stored channel-profile overrides to the module globals."""
+    global WEBSITE_URL, CHANNEL_URL, YOUTUBE_API_KEY
+    if _PROFILE_OVERRIDES['website_url'] is not None:
+        WEBSITE_URL = _PROFILE_OVERRIDES['website_url']
+    if _PROFILE_OVERRIDES['channel_url'] is not None:
+        CHANNEL_URL = _PROFILE_OVERRIDES['channel_url']
+    if _PROFILE_OVERRIDES['youtube_api_key'] is not None:
+        YOUTUBE_API_KEY = _PROFILE_OVERRIDES['youtube_api_key']
+
 load_settings()
 
+def apply_profile_overrides(overrides):
+    """Applies channel-profile values on top of the loaded settings.
+
+    ``load_settings()`` reads the global settings.json, but a channel profile
+    may override the affiliate tag, channel URL, API key or website. The
+    pipeline calls this right after loading so the description and related
+    videos use the selected channel's values.
+
+    Values are stored in ``_PROFILE_OVERRIDES`` so that a later
+    ``load_settings()`` call (e.g. from ``generate_youtube_metadata``) does not
+    silently revert them.
+    """
+    global WEBSITE_URL, CHANNEL_URL, YOUTUBE_API_KEY
+    if not isinstance(overrides, dict):
+        return
+    if 'website_url' in overrides and overrides['website_url'] is not None:
+        _PROFILE_OVERRIDES['website_url'] = overrides['website_url']
+        WEBSITE_URL = overrides['website_url']
+    if overrides.get('channel_url'):
+        _PROFILE_OVERRIDES['channel_url'] = overrides['channel_url']
+        CHANNEL_URL = overrides['channel_url']
+    if overrides.get('youtube_api_key'):
+        _PROFILE_OVERRIDES['youtube_api_key'] = overrides['youtube_api_key']
+        YOUTUBE_API_KEY = overrides['youtube_api_key']
+
+
 def get_related_videos(channel_url, keyword):
-    """Fetch 5 most recent related videos from a YouTube channel using YouTube Data API v3"""
+    """Fetch up to 5 recent videos from a YouTube channel using YouTube Data API v3.
+
+    Quota note: ``search.list`` costs 100 units per call and the free daily
+    allowance is only 10,000 units, so a handful of videos exhausts it. This
+    uses ``channels.list`` (1 unit) to resolve the handle and read the uploads
+    playlist id, then ``playlistItems.list`` (1 unit) to list the videos — a
+    total of 2 units instead of 200.
+    """
     if not CHANNEL_URL or not YOUTUBE_API_KEY:
         return []
-    
+
     # Extract handle/channel ID
     handle = ""
     if "/@" in CHANNEL_URL:
         handle = CHANNEL_URL.split("/@")[-1].split("/")[0].split("?")[0]
     elif "/channel/" in CHANNEL_URL:
         handle = CHANNEL_URL.split("/channel/")[-1].split("/")[0].split("?")[0]
-    
+
     if not handle:
         return []
 
     try:
         channel_id = ""
-        # 1. Resolve handle to channelId if needed
+        uploads_playlist = ""
+
+        # 1. Resolve the channel (1 quota unit). ``forHandle`` works for @handles
+        #    and ``id`` works when the URL already contains a channel id.
         if "/channel/" in CHANNEL_URL:
-            channel_id = handle
+            ch_url = (f"https://www.googleapis.com/youtube/v3/channels"
+                      f"?part=id,contentDetails&id={handle}&key={YOUTUBE_API_KEY}")
         else:
-            # Search for the channel by handle
-            id_url = f"https://www.googleapis.com/youtube/v3/search?part=snippet&q={handle}&type=channel&key={YOUTUBE_API_KEY}"
-            id_res = requests.get(id_url, timeout=10).json()
-            if 'items' in id_res and len(id_res['items']) > 0:
-                channel_id = id_res['items'][0]['id']['channelId']
-        
-        if not channel_id:
+            ch_url = (f"https://www.googleapis.com/youtube/v3/channels"
+                      f"?part=id,contentDetails&forHandle={handle}&key={YOUTUBE_API_KEY}")
+
+        ch_res = requests.get(ch_url, timeout=10).json()
+        if 'error' in ch_res:
+            print(f"[RELATED] channels.list error: {ch_res['error'].get('message', '')[:160]}")
             return []
 
-        # 2. Fetch up to 5 most recent videos
-        v_url = f"https://www.googleapis.com/youtube/v3/search?part=snippet&channelId={channel_id}&maxResults=5&order=date&type=video&key={YOUTUBE_API_KEY}"
-        v_res = requests.get(v_url, timeout=10).json()
-        
+        items = ch_res.get('items') or []
+        if not items:
+            print(f"[RELATED] No channel found for handle '{handle}'")
+            return []
+
+        channel_id = items[0].get('id', '')
+        uploads_playlist = (items[0].get('contentDetails', {})
+                            .get('relatedPlaylists', {})
+                            .get('uploads', ''))
+
+        if not uploads_playlist:
+            print(f"[RELATED] Channel '{handle}' has no uploads playlist")
+            return []
+
+        # 2. List the most recent uploads (1 quota unit).
+        pl_url = (f"https://www.googleapis.com/youtube/v3/playlistItems"
+                  f"?part=snippet,contentDetails&playlistId={uploads_playlist}"
+                  f"&maxResults=5&key={YOUTUBE_API_KEY}")
+        pl_res = requests.get(pl_url, timeout=10).json()
+        if 'error' in pl_res:
+            print(f"[RELATED] playlistItems.list error: {pl_res['error'].get('message', '')[:160]}")
+            return []
+
         related = []
-        if 'items' in v_res:
-            for item in v_res['items'][:5]:
-                if 'snippet' in item and 'id' in item and isinstance(item['id'], dict) and 'videoId' in item['id']:
-                    v_title = item['snippet']['title']
-                    v_id = item['id']['videoId']
-                    related.append({
-                        "title": v_title,
-                        "url": f"https://www.youtube.com/watch?v={v_id}"
-                    })
+        for item in (pl_res.get('items') or [])[:5]:
+            snippet = item.get('snippet') or {}
+            video_id = (snippet.get('resourceId') or {}).get('videoId', '')
+            title = snippet.get('title', '')
+            # Skip private/deleted placeholders YouTube sometimes returns.
+            if not video_id or title in ('Private video', 'Deleted video'):
+                continue
+            related.append({
+                "title": title,
+                "url": f"https://www.youtube.com/watch?v={video_id}"
+            })
+
+        if related:
+            print(f"[RELATED] Found {len(related)} related video(s) for '{handle}'")
+        else:
+            print(f"[RELATED] Channel '{handle}' has no public videos yet")
         return related[:5]
 
     except Exception as e:

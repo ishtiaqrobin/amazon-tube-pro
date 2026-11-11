@@ -506,7 +506,7 @@
                         <div>
                             <label class="block text-xs font-semibold text-foreground mb-1">YouTube Data API Key
                                 (Optional)</label>
-                            <input type="password" id="youtube_api_key" class="w-full p-2.5 text-xs font-mono"
+                            <input type="text" id="youtube_api_key" class="w-full p-2.5 text-xs font-mono"
                                 placeholder="AIzaSy...">
                             <p class="text-[10px] text-muted-foreground mt-1">Used to discover related tags & videos
                                 automatically</p>
@@ -616,6 +616,52 @@
                         characters of a title most. A fixed "Top N Best" prefix wastes that space and makes every
                         upload look like template spam. These options put the keyword first and vary the structure.
                     </p>
+                </div>
+            </div>
+
+            <!-- ============ CHANNEL PROFILES ============ -->
+            <div class="glass-card mt-6">
+                <button type="button" onclick="toggleProfilesCard()"
+                    class="w-full flex items-center gap-3 p-5 text-left">
+                    <div
+                        class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                        <i data-lucide="tv" class="w-4 h-4"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="text-sm font-semibold tracking-tight text-foreground">Channel Profiles</h3>
+                        <p class="text-xs text-muted-foreground">Per-channel branding: logo, affiliate tag, intro clip,
+                            colours</p>
+                    </div>
+                    <i data-lucide="chevron-down" id="profiles_chevron"
+                        class="w-4 h-4 text-muted-foreground transition-transform"></i>
+                </button>
+
+                <div id="profiles_body" class="px-5 pb-5 space-y-4 hidden border-t border-border pt-5">
+                    <div
+                        class="flex items-start justify-between gap-3 p-3.5 bg-muted/40 border border-border rounded-lg">
+                        <div>
+                            <span class="text-xs font-semibold text-foreground block">Profiles</span>
+                            <span class="text-[10px] text-muted-foreground leading-relaxed">
+                                Each profile overrides the branding for one YouTube channel. Pick the active
+                                profile on the Creator page before generating videos.
+                            </span>
+                        </div>
+                        <button type="button" onclick="openProfileModal()"
+                            class="shadcn-btn shadcn-btn-outline h-9 px-3 text-xs gap-1.5 shrink-0">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Add Profile</span>
+                        </button>
+                    </div>
+
+                    <div id="profile_list" class="space-y-2"></div>
+
+                    <div id="profile_empty" class="text-center py-6 border border-dashed border-border rounded-lg">
+                        <i data-lucide="tv" class="w-6 h-6 mx-auto text-muted-foreground mb-2"></i>
+                        <p class="text-xs text-muted-foreground">No channel profiles yet.</p>
+                        <p class="text-[10px] text-muted-foreground mt-1">
+                            Add one per YouTube channel to keep branding separate.
+                        </p>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1311,7 +1357,7 @@
                                 Accent</span>
                             <div>
                                 <label class="block text-xs font-medium text-foreground mb-1">Template</label>
-                                <select id="shorts_thumb_template" class="w-full text-xs font-medium p-2">
+                                <select id="shorts_thumb_template" class="shadcn-select w-full text-xs">
                                     <option value="auto">Auto (varied — recommended)</option>
                                     <option value="hero">Hero — big product, title on top</option>
                                     <option value="split">Split — product above, title block below</option>
@@ -1322,7 +1368,7 @@
                             <div>
                                 <label class="block text-xs font-medium text-foreground mb-1">Accent Colour
                                     Source</label>
-                                <select id="shorts_thumb_accent_mode" class="w-full text-xs font-medium p-2">
+                                <select id="shorts_thumb_accent_mode" class="shadcn-select w-full text-xs">
                                     <option value="auto">Auto — from product (falls back to brand)</option>
                                     <option value="fixed">Fixed — use brand colour only</option>
                                 </select>
@@ -1696,6 +1742,227 @@
                     class="px-4 py-1.5 bg-muted hover:bg-accent text-foreground rounded-md text-xs font-semibold border border-border transition flex items-center gap-1.5">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                     <span>Delete Model</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= CHANNEL PROFILE EDITOR MODAL ================= -->
+    <div id="profileModal"
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4 z-[75]"
+        onclick="if(event.target===this) closeProfileModal()">
+        <div class="bg-card border border-border rounded-xl w-full max-w-3xl shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center gap-2.5 border-b border-border p-5 sticky top-0 bg-card z-10">
+                <div
+                    class="h-8 w-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+                    <i data-lucide="tv" class="w-4 h-4"></i>
+                </div>
+                <div class="flex-1">
+                    <h3 id="profileModalTitle" class="text-sm font-semibold text-foreground">Add Channel Profile</h3>
+                    <p class="text-xs text-muted-foreground">Branding for one YouTube channel</p>
+                </div>
+                <button type="button" onclick="closeProfileModal()"
+                    class="text-muted-foreground hover:text-foreground transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-5">
+                <!-- Identity -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-foreground mb-1.5">Profile Name</label>
+                        <input type="text" id="prof_name" class="w-full p-2.5 text-xs rounded-md"
+                            placeholder="Neat Habitat">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-foreground mb-1.5">Logo / Channel Name</label>
+                        <input type="text" id="prof_logo_text" class="w-full p-2.5 text-xs rounded-md"
+                            placeholder="Neat Habitat">
+                    </div>
+                </div>
+
+                <!-- Channel & affiliate -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-foreground mb-1.5">Amazon Partner Tag</label>
+                        <input type="text" id="prof_partner_tag" class="w-full p-2.5 text-xs font-mono rounded-md"
+                            placeholder="your-tag-20">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-foreground mb-1.5">YouTube Channel URL</label>
+                        <input type="text" id="prof_channel_url" class="w-full p-2.5 text-xs font-mono rounded-md"
+                            placeholder="https://youtube.com/@channel">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-foreground mb-1.5">YouTube Data API Key</label>
+                        <input type="text" id="prof_youtube_api_key" class="w-full p-2.5 text-xs font-mono rounded-md"
+                            placeholder="AIzaSy...">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-foreground mb-1.5">Website URL</label>
+                        <input type="text" id="prof_website_url" class="w-full p-2.5 text-xs font-mono rounded-md"
+                            placeholder="https://example.com">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-foreground mb-1.5">Intro Clip File</label>
+                        <input type="text" id="prof_intro_clip" class="w-full p-2.5 text-xs font-mono rounded-md"
+                            placeholder="intro_clip.mp4">
+                        <p class="text-[10px] text-muted-foreground mt-1">File inside app_files/</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-foreground mb-1.5">Linked YouTube Channel</label>
+                        <select id="prof_channel_index" class="shadcn-select w-full text-xs">
+                            <option value="">Not linked</option>
+                        </select>
+                        <p class="text-[10px] text-muted-foreground mt-1">Used to warn on mismatched uploads</p>
+                    </div>
+                </div>
+
+                <!-- Style -->
+                <div class="border-t border-border pt-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold text-primary uppercase tracking-wider">Slide Styling</span>
+                        <button type="button" onclick="copyGlobalStyleToProfile()"
+                            class="text-[10px] text-muted-foreground hover:text-foreground underline">
+                            Copy from current settings
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Intro -->
+                        <div class="p-3.5 bg-muted/40 border border-border rounded-lg space-y-2">
+                            <span class="text-[10px] font-semibold text-foreground uppercase tracking-wider block">Intro
+                                Slide</span>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Title Color</span>
+                                <input type="color" id="prof_intro_title_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Box BG Color</span>
+                                <input type="color" id="prof_intro_title_bg_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Overlay Color</span>
+                                <input type="color" id="prof_intro_overlay_bg_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Overlay Opacity</span>
+                                <input type="range" id="prof_intro_overlay_opacity" min="0" max="1" step="0.05"
+                                    class="w-20">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-muted-foreground mb-1">Font</label>
+                                <input type="text" id="prof_intro_font"
+                                    class="w-full p-1.5 text-[11px] font-mono rounded">
+                            </div>
+                        </div>
+
+                        <!-- Product -->
+                        <div class="p-3.5 bg-muted/40 border border-border rounded-lg space-y-2">
+                            <span
+                                class="text-[10px] font-semibold text-foreground uppercase tracking-wider block">Product
+                                Review</span>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Title Color</span>
+                                <input type="color" id="prof_product_title_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Title Box BG</span>
+                                <input type="color" id="prof_product_bg_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Accent Blue Bar</span>
+                                <input type="color" id="prof_bluebar_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Number Badge BG</span>
+                                <input type="color" id="prof_rank_bg_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Number Badge Text</span>
+                                <input type="color" id="prof_rank_text_color">
+                            </div>
+                        </div>
+
+                        <!-- Outro -->
+                        <div class="p-3.5 bg-muted/40 border border-border rounded-lg space-y-2">
+                            <span class="text-[10px] font-semibold text-foreground uppercase tracking-wider block">Outro
+                                Slide</span>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Title Color</span>
+                                <input type="color" id="prof_outro_title_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Box BG Color</span>
+                                <input type="color" id="prof_outro_title_bg_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Overlay Color</span>
+                                <input type="color" id="prof_outro_overlay_bg_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Overlay Opacity</span>
+                                <input type="range" id="prof_outro_overlay_opacity" min="0" max="1" step="0.05"
+                                    class="w-20">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-muted-foreground mb-1">Font</label>
+                                <input type="text" id="prof_outro_font"
+                                    class="w-full p-1.5 text-[11px] font-mono rounded">
+                            </div>
+                        </div>
+
+                        <!-- Branding -->
+                        <div class="p-3.5 bg-muted/40 border border-border rounded-lg space-y-2">
+                            <span
+                                class="text-[10px] font-semibold text-foreground uppercase tracking-wider block">Branding
+                                &amp; Logo</span>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Logo Text Color</span>
+                                <input type="color" id="prof_logo_text_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Logo BG Color</span>
+                                <input type="color" id="prof_logo_bg_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Logo BG Opacity</span>
+                                <input type="range" id="prof_logo_bg_opacity" min="0" max="1" step="0.05" class="w-20">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Link Check Text</span>
+                                <input type="color" id="prof_link_check_text_color">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-muted-foreground">Link Check BG</span>
+                                <input type="color" id="prof_link_check_bg_color">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between p-3.5 bg-muted/40 border border-border rounded-lg">
+                    <div>
+                        <span class="text-xs font-medium text-foreground block">Enabled</span>
+                        <span class="text-[10px] text-muted-foreground">Disabled profiles are hidden on the Creator
+                            page</span>
+                    </div>
+                    <label class="switch scale-90">
+                        <input type="checkbox" id="prof_enabled" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 p-5 border-t border-border sticky bottom-0 bg-card">
+                <button type="button" onclick="closeProfileModal()"
+                    class="px-3.5 py-1.5 bg-muted hover:bg-accent text-foreground rounded-md text-xs font-medium border border-border transition">
+                    Cancel
+                </button>
+                <button type="button" onclick="saveProfile()"
+                    class="px-4 py-1.5 bg-primary text-primary-foreground hover:opacity-90 rounded-md text-xs font-semibold transition shadow-sm">
+                    Save Profile
                 </button>
             </div>
         </div>
@@ -2368,6 +2635,7 @@
                         continue;
                     }
                     if (id === 'custom_providers') continue;   // handled below
+                    if (id === 'channel_profiles') continue;   // handled below
                     const el = document.getElementById(id);
                     if (el) {
                         if (el.type === 'checkbox') el.checked = val;
@@ -2380,6 +2648,12 @@
                 customProviders = Array.isArray(settings.custom_providers)
                     ? settings.custom_providers.filter(p => p && p.id) : [];
                 renderProviderList();
+
+                // Channel profiles (per-channel branding)
+                channelProfiles = Array.isArray(settings.channel_profiles)
+                    ? settings.channel_profiles.filter(p => p && p.id) : [];
+                renderProfileList();
+                await populateProfileChannelOptions();
                 const savedService = settings.llm_service;
                 if (savedService) {
                     const sel = document.getElementById('llm_service');
@@ -2398,6 +2672,9 @@
                     searchPlaceholder: 'Search voices (e.g. US, Guy, Jenny)...'
                 });
                 initShadcnSelect(document.getElementById('thumbnail_method'));
+                initShadcnSelect(document.getElementById('shorts_thumb_template'));
+                initShadcnSelect(document.getElementById('shorts_thumb_accent_mode'));
+                initShadcnSelect(document.getElementById('prof_channel_index'));
 
                 // Synchronize custom dropdowns with loaded values
                 document.querySelectorAll('select').forEach(sel => {
@@ -2599,6 +2876,243 @@
             if (!isHidden && window.lucide) lucide.createIcons();
         }
 
+        // ---------------- Channel profiles ----------------
+        let channelProfiles = [];
+        let editingProfileId = null;
+
+        const PROFILE_STYLE_FIELDS = [
+            'intro_title_color', 'intro_title_bg_color', 'intro_overlay_bg_color',
+            'intro_overlay_opacity', 'intro_font',
+            'product_title_color', 'product_bg_color', 'bluebar_color',
+            'rank_bg_color', 'rank_text_color',
+            'outro_title_color', 'outro_title_bg_color', 'outro_overlay_bg_color',
+            'outro_overlay_opacity', 'outro_font',
+            'logo_text_color', 'logo_bg_color', 'logo_bg_opacity',
+            'link_check_text_color', 'link_check_bg_color',
+        ];
+
+        function toggleProfilesCard() {
+            const body = document.getElementById('profiles_body');
+            const chevron = document.getElementById('profiles_chevron');
+            if (!body) return;
+            const isHidden = body.classList.toggle('hidden');
+            if (chevron) chevron.style.transform = isHidden ? '' : 'rotate(180deg)';
+            if (!isHidden && window.lucide) lucide.createIcons();
+        }
+
+        function slugifyProfile(name) {
+            return (name || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'profile';
+        }
+
+        function uniqueProfileId(name, ignoreId) {
+            const base = slugifyProfile(name);
+            let candidate = base, n = 2;
+            while (channelProfiles.some(p => p.id === candidate && p.id !== ignoreId)) {
+                candidate = base + '_' + n++;
+            }
+            return candidate;
+        }
+
+        function renderProfileList() {
+            const list = document.getElementById('profile_list');
+            const empty = document.getElementById('profile_empty');
+            if (!list) return;
+            list.innerHTML = '';
+            if (empty) empty.classList.toggle('hidden', channelProfiles.length > 0);
+
+            channelProfiles.forEach(p => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-3 p-3 bg-muted/40 border border-border rounded-lg';
+                const enabled = p.enabled !== false;
+                const styleCount = Object.keys(p.style || {}).length;
+                row.innerHTML = `
+                    <div class="h-8 w-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+                        <i data-lucide="tv" class="w-3.5 h-3.5"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold text-foreground truncate">${escapeHtml(p.name || p.id)}</span>
+                            ${enabled ? '' : '<span class="text-[9px] px-1.5 py-0.5 rounded bg-muted border border-border text-muted-foreground">disabled</span>'}
+                        </div>
+                        <p class="text-[10px] text-muted-foreground font-mono truncate">
+                            ${escapeHtml(p.partner_tag || 'no tag')} · ${escapeHtml(p.intro_clip || 'no clip')} · ${styleCount} style
+                        </p>
+                    </div>
+                    <button type="button" onclick="openProfileModal('${p.id}')"
+                        class="shadcn-btn shadcn-btn-outline h-8 px-2 text-xs" title="Edit">
+                        <i data-lucide="edit-2" class="w-3 h-3"></i>
+                    </button>
+                    <button type="button" onclick="deleteProfile('${p.id}')"
+                        class="shadcn-btn shadcn-btn-outline text-destructive hover:bg-destructive/10 border-destructive/30 h-8 px-2 text-xs" title="Delete">
+                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                    </button>`;
+                list.appendChild(row);
+            });
+            if (window.lucide) lucide.createIcons();
+        }
+
+        async function loadChannelProfiles() {
+            try {
+                const resp = await fetch('/channel_profiles');
+                const data = await resp.json();
+                channelProfiles = (data.profiles || []).filter(p => p && p.id);
+                renderProfileList();
+                await populateProfileChannelOptions();
+            } catch (e) {
+                console.error('Could not load channel profiles:', e);
+            }
+        }
+
+        async function populateProfileChannelOptions() {
+            const sel = document.getElementById('prof_channel_index');
+            if (!sel) return;
+            try {
+                const resp = await fetch('/channels');
+                const data = await resp.json();
+                const opts = ['<option value="">Not linked</option>'];
+                (data.channels || []).forEach(c => {
+                    const label = c.name ? `${c.name} (Account ${c.index + 1})` : `Account ${c.index + 1}`;
+                    opts.push(`<option value="${c.index}">${escapeHtml(label)}</option>`);
+                });
+                sel.innerHTML = opts.join('');
+                if (sel._syncCustomSelect) sel._syncCustomSelect();
+            } catch (e) { /* keep the default option */ }
+        }
+
+        function openProfileModal(profileId) {
+            editingProfileId = profileId || null;
+            const p = profileId ? channelProfiles.find(x => x.id === profileId) : null;
+            const style = (p && p.style) || {};
+
+            document.getElementById('profileModalTitle').textContent =
+                p ? 'Edit Channel Profile' : 'Add Channel Profile';
+
+            document.getElementById('prof_name').value = p ? (p.name || '') : '';
+            document.getElementById('prof_logo_text').value = style.logo_text || (p ? (p.name || '') : '');
+            document.getElementById('prof_partner_tag').value = p ? (p.partner_tag || '') : '';
+            document.getElementById('prof_channel_url').value = p ? (p.channel_url || '') : '';
+            document.getElementById('prof_youtube_api_key').value = p ? (p.youtube_api_key || '') : '';
+            document.getElementById('prof_website_url').value = p ? (p.website_url || '') : '';
+            document.getElementById('prof_intro_clip').value = p ? (p.intro_clip || '') : '';
+            document.getElementById('prof_channel_index').value =
+                (p && p.channel_index !== undefined && p.channel_index !== null) ? String(p.channel_index) : '';
+            document.getElementById('prof_enabled').checked = p ? (p.enabled !== false) : true;
+
+            PROFILE_STYLE_FIELDS.forEach(f => {
+                const el = document.getElementById('prof_' + f);
+                if (!el) return;
+                if (style[f] !== undefined && style[f] !== null && style[f] !== '') {
+                    el.value = style[f];
+                } else {
+                    el.value = el.type === 'range' ? '0.5' : (el.type === 'color' ? '#000000' : '');
+                }
+            });
+
+            document.getElementById('profileModal').classList.remove('hidden');
+            // Keep the custom dropdown in sync with the value we just set.
+            const chSel = document.getElementById('prof_channel_index');
+            if (chSel && chSel._syncCustomSelect) chSel._syncCustomSelect();
+            if (window.lucide) lucide.createIcons();
+            setTimeout(() => document.getElementById('prof_name').focus(), 100);
+        }
+
+        function closeProfileModal() {
+            document.getElementById('profileModal').classList.add('hidden');
+            editingProfileId = null;
+        }
+
+        function copyGlobalStyleToProfile() {
+            // Pull the current global values from the existing settings inputs.
+            const map = {
+                intro_title_color: 'intro_title_color',
+                intro_title_bg_color: 'intro_title_bg_color',
+                intro_overlay_bg_color: 'intro_overlay_bg_color',
+                intro_overlay_opacity: 'intro_overlay_opacity',
+                intro_font: 'intro_font',
+                product_title_color: 'product_title_color',
+                product_bg_color: 'product_bg_color',
+                bluebar_color: 'bluebar_color',
+                rank_bg_color: 'rank_bg_color',
+                rank_text_color: 'rank_text_color',
+                outro_title_color: 'outro_title_color',
+                outro_title_bg_color: 'outro_title_bg_color',
+                outro_overlay_bg_color: 'outro_overlay_bg_color',
+                outro_overlay_opacity: 'outro_overlay_opacity',
+                outro_font: 'outro_font',
+                logo_text_color: 'logo_text_color',
+                logo_bg_color: 'logo_bg_color',
+                logo_bg_opacity: 'logo_bg_opacity',
+                link_check_text_color: 'link_check_text_color',
+                link_check_bg_color: 'link_check_bg_color',
+            };
+            Object.entries(map).forEach(([target, source]) => {
+                const src = document.getElementById(source);
+                const dst = document.getElementById('prof_' + target);
+                if (src && dst && src.value) dst.value = src.value;
+            });
+            const logo = document.getElementById('logo_text');
+            const profLogo = document.getElementById('prof_logo_text');
+            if (logo && profLogo && logo.value) profLogo.value = logo.value;
+            showToast('Copied current styling into this profile.');
+        }
+
+        function collectProfileForm() {
+            const name = document.getElementById('prof_name').value.trim();
+            if (!name) throw new Error('Profile name is required.');
+
+            const style = {};
+            PROFILE_STYLE_FIELDS.forEach(f => {
+                const el = document.getElementById('prof_' + f);
+                if (!el) return;
+                const v = el.value;
+                if (v !== '' && v !== null && v !== undefined) style[f] = v;
+            });
+            const logoText = document.getElementById('prof_logo_text').value.trim();
+            if (logoText) style.logo_text = logoText;
+
+            const idxRaw = document.getElementById('prof_channel_index').value;
+            return {
+                id: editingProfileId || uniqueProfileId(name),
+                name,
+                partner_tag: document.getElementById('prof_partner_tag').value.trim(),
+                channel_url: document.getElementById('prof_channel_url').value.trim(),
+                youtube_api_key: document.getElementById('prof_youtube_api_key').value.trim(),
+                website_url: document.getElementById('prof_website_url').value.trim(),
+                intro_clip: document.getElementById('prof_intro_clip').value.trim(),
+                channel_index: idxRaw === '' ? null : parseInt(idxRaw, 10),
+                enabled: document.getElementById('prof_enabled').checked,
+                style,
+            };
+        }
+
+        function saveProfile() {
+            let profile;
+            try {
+                profile = collectProfileForm();
+            } catch (e) {
+                showToast(e.message, true);
+                return;
+            }
+            const idx = channelProfiles.findIndex(p => p.id === profile.id);
+            if (idx >= 0) channelProfiles[idx] = profile;
+            else channelProfiles.push(profile);
+
+            renderProfileList();
+            closeProfileModal();
+            saveAllSettings();
+            showToast(`Profile "${profile.name}" saved.`);
+        }
+
+        function deleteProfile(profileId) {
+            const p = channelProfiles.find(x => x.id === profileId);
+            if (!p) return;
+            if (!confirm(`Delete profile "${p.name || p.id}"? This cannot be undone.`)) return;
+            channelProfiles = channelProfiles.filter(x => x.id !== profileId);
+            renderProfileList();
+            saveAllSettings();
+            showToast(`Profile "${p.name || p.id}" deleted.`);
+        }
+
         function toggleShortsThumbCard() {
             const body = document.getElementById('shorts_thumb_body');
             const chevron = document.getElementById('shorts_thumb_chevron');
@@ -2642,6 +3156,9 @@
 
             // Persist custom providers (keys, URLs, models, enabled flags)
             data['custom_providers'] = customProviders;
+
+            // Persist channel profiles (branding per YouTube channel)
+            data['channel_profiles'] = channelProfiles;
 
             try {
                 const resp = await fetch('/save_settings', {

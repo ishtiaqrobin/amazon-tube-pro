@@ -6,10 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Amazon Tube Pro - Professional AI Video Maker</title>
     <link rel="icon" type="image/x-icon" href="/static/icons/favicon.ico">
-    
+
     <!-- Theme Flash Prevention Script -->
     <script>
-        (function() {
+        (function () {
             const savedTheme = localStorage.getItem('theme') || 'system';
             const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
             if (savedTheme === 'dark' || (savedTheme === 'system' && prefersDark)) {
@@ -78,19 +78,23 @@
 <body class="min-h-screen bg-background text-foreground flex flex-col justify-between">
     <div class="w-full">
         <!-- Navigation Bar -->
-        <header class="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <header
+            class="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
                 <!-- Brand / Logo -->
                 <div class="flex items-center gap-3">
-                    <div class="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
+                    <div
+                        class="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
                         <i data-lucide="video" class="w-5 h-5"></i>
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
                             <span class="font-semibold text-base tracking-tight">Amazon Tube Pro</span>
-                            <span class="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border">v6.7b</span>
+                            <span
+                                class="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border">v6.7b</span>
                         </div>
-                        <p class="text-xs text-muted-foreground hidden sm:block">Professional AI Video Maker for Amazon Affiliates</p>
+                        <p class="text-xs text-muted-foreground hidden sm:block">Professional AI Video Maker for Amazon
+                            Affiliates</p>
                     </div>
                 </div>
 
@@ -104,18 +108,17 @@
                     {% endif %}
 
                     <!-- YouTube Studio Link -->
-                    <a href="/upload" target="_blank"
-                        class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5"
+                    <a href="/upload" target="_blank" class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5"
                         title="Open YouTube Publishing Studio">
                         <svg class="w-4 h-4 text-red-500 fill-current" viewBox="0 0 24 24">
-                            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                            <path
+                                d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
                         </svg>
                         <span class="hidden sm:inline">Studio</span>
                     </a>
 
                     <!-- Settings Link -->
-                    <a href="/settings" target="_blank"
-                        class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5"
+                    <a href="/settings" target="_blank" class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5"
                         title="AI & Visual Settings">
                         <i data-lucide="settings" class="w-4 h-4"></i>
                         <span class="hidden sm:inline">Settings</span>
@@ -123,8 +126,7 @@
 
                     <!-- Reload Button -->
                     <button type="button" onclick="window.location.reload()"
-                        class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0"
-                        title="Reload Page" aria-label="Reload Page">
+                        class="shadcn-btn shadcn-btn-outline h-9 w-9 p-0" title="Reload Page" aria-label="Reload Page">
                         <i data-lucide="rotate-cw" class="w-4 h-4"></i>
                     </button>
 
@@ -137,24 +139,31 @@
                             <i data-lucide="moon" class="theme-icon-moon w-4 h-4 hidden"></i>
                             <i data-lucide="laptop" class="theme-icon-system w-4 h-4 hidden"></i>
                         </button>
-                        <div class="theme-dropdown-menu hidden absolute right-0 mt-1.5 w-32 rounded-lg border border-border bg-card p-1 text-card-foreground shadow-xl z-[100] animate-in fade-in zoom-in-95 duration-100">
+                        <div
+                            class="theme-dropdown-menu hidden absolute right-0 mt-1.5 w-32 rounded-lg border border-border bg-card p-1 text-card-foreground shadow-xl z-[100] animate-in fade-in zoom-in-95 duration-100">
                             <button type="button" onclick="setAppTheme('light')"
-                                class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="light">
+                                class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer"
+                                data-theme="light">
                                 <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
                                 <span>Light</span>
-                                <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                                <i data-lucide="check"
+                                    class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
                             </button>
                             <button type="button" onclick="setAppTheme('dark')"
-                                class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="dark">
+                                class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer"
+                                data-theme="dark">
                                 <i data-lucide="moon" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i>
                                 <span>Dark</span>
-                                <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                                <i data-lucide="check"
+                                    class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
                             </button>
                             <button type="button" onclick="setAppTheme('system')"
-                                class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer" data-theme="system">
+                                class="theme-opt-btn flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer"
+                                data-theme="system">
                                 <i data-lucide="laptop" class="w-3.5 h-3.5 text-muted-foreground shrink-0"></i>
                                 <span>System</span>
-                                <i data-lucide="check" class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
+                                <i data-lucide="check"
+                                    class="theme-check-icon ml-auto w-3.5 h-3.5 text-primary hidden shrink-0"></i>
                             </button>
                         </div>
                     </div>
@@ -179,13 +188,15 @@
                         <p class="text-xs font-medium text-muted-foreground">License Status</p>
                         <div class="flex items-center gap-2 mt-1">
                             <span class="relative flex h-2 w-2">
-                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span
+                                    class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                                 <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                             </span>
                             <span class="text-sm font-semibold text-foreground">Verified & Active</span>
                         </div>
                     </div>
-                    <div class="h-9 w-9 rounded-md bg-secondary/80 flex items-center justify-center text-muted-foreground">
+                    <div
+                        class="h-9 w-9 rounded-md bg-secondary/80 flex items-center justify-center text-muted-foreground">
                         <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
                     </div>
                 </div>
@@ -197,20 +208,23 @@
                             <p class="text-xs font-medium text-muted-foreground">Video Quota</p>
                             {% set q_int = video_quota|int %}
                             <div class="text-sm font-semibold text-foreground mt-0.5" id="total_quota_container">
-                                <span id="used_quota_display">{{ current_videos }}</span> / <span id="total_quota_val">{{ video_quota }}</span>
+                                <span id="used_quota_display">{{ current_videos }}</span> / <span
+                                    id="total_quota_val">{{ video_quota }}</span>
                             </div>
                         </div>
                         {% if q_int > 0 %}
                         {% set used_percent = (current_videos / q_int * 100)|round|int %}
                         {% set bar_width = [used_percent, 100]|min %}
-                        <span id="quota_percent_text" class="text-xs font-medium text-muted-foreground bg-secondary px-2 py-0.5 rounded">
+                        <span id="quota_percent_text"
+                            class="text-xs font-medium text-muted-foreground bg-secondary px-2 py-0.5 rounded">
                             {{ used_percent }}% Used
                         </span>
                         {% endif %}
                     </div>
                     {% if q_int > 0 %}
                     <div class="w-full bg-secondary h-1.5 rounded-full overflow-hidden">
-                        <div id="dashboard_quota_bar" class="h-full bg-primary transition-all duration-300 rounded-full" data-width="{{ bar_width }}"></div>
+                        <div id="dashboard_quota_bar" class="h-full bg-primary transition-all duration-300 rounded-full"
+                            data-width="{{ bar_width }}"></div>
                     </div>
                     {% endif %}
                 </div>
@@ -220,10 +234,12 @@
                     <div>
                         <p class="text-xs font-medium text-muted-foreground">Expires On</p>
                         <p class="text-sm font-semibold text-foreground mt-1 tracking-tight">
-                            {{ expiry_date }} <span class="text-xs text-muted-foreground font-normal">{{ expiry_time }}</span>
+                            {{ expiry_date }} <span class="text-xs text-muted-foreground font-normal">{{ expiry_time
+                                }}</span>
                         </p>
                     </div>
-                    <div class="h-9 w-9 rounded-md bg-secondary/80 flex items-center justify-center text-muted-foreground">
+                    <div
+                        class="h-9 w-9 rounded-md bg-secondary/80 flex items-center justify-center text-muted-foreground">
                         <i data-lucide="calendar" class="w-4 h-4"></i>
                     </div>
                 </div>
@@ -232,20 +248,53 @@
             <!-- Project Configuration Card -->
             <div class="shadcn-card p-6 space-y-6">
                 <!-- Card Header -->
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
+                <div
+                    class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
                     <div>
                         <h2 class="shadcn-heading flex items-center gap-2">
                             <i data-lucide="file-text" class="w-5 h-5 text-primary"></i>
                             Project Data & Configuration
                         </h2>
-                        <p class="shadcn-subheading mt-0.5">Enter Amazon keywords and ASIN list to batch create videos.</p>
+                        <p class="shadcn-subheading mt-0.5">Enter Amazon keywords and ASIN list to batch create videos.
+                        </p>
                     </div>
 
                     <div class="flex items-center gap-3">
-                        <button type="button" onclick="saveSettings()" class="shadcn-btn shadcn-btn-outline text-xs h-8 gap-1.5 shadow-sm">
+                        <button type="button" onclick="saveSettings()"
+                            class="shadcn-btn shadcn-btn-outline text-xs h-8 gap-1.5 shadow-sm">
                             <i data-lucide="save" class="w-3.5 h-3.5"></i>
                             Save Config
                         </button>
+                    </div>
+                </div>
+
+                <!-- Channel Profile Selector -->
+                <div id="profileSelectorWrap" class="hidden">
+                    <div
+                        class="flex flex-col sm:flex-row sm:items-center gap-3 p-4 bg-muted/40 border border-border rounded-lg">
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <div
+                                class="h-8 w-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center">
+                                <i data-lucide="tv" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <span class="text-xs font-semibold text-foreground block">Creating for</span>
+                                <span class="text-[10px] text-muted-foreground">Branding, logo &amp; affiliate
+                                    tag</span>
+                            </div>
+                        </div>
+                        <!-- Change Channel Profile -->
+                        <div class="flex-1 min-w-0">
+                            <select id="profileSelector" onchange="switchProfile(this.value)"
+                                class="shadcn-select w-full text-xs font-medium">
+                            </select>
+                        </div>
+                        <a href="/settings" target="_blank"
+                            class="shadcn-btn shadcn-btn-outline text-xs h-9 gap-1.5 shrink-0"
+                            title="Manage channel profiles in Settings">
+                            <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Manage</span>
+                        </a>
                     </div>
                 </div>
 
@@ -253,11 +302,14 @@
                 <div class="space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <label for="keywords_asin" class="text-xs font-medium text-foreground">
-                            Keywords & ASINs List <span class="text-muted-foreground font-normal hidden sm:inline">(Format: Keyword, ASIN1, ASIN2...)</span>
+                            Keywords & ASINs List <span
+                                class="text-muted-foreground font-normal hidden sm:inline">(Format: Keyword, ASIN1,
+                                ASIN2...)</span>
                         </label>
                         <div class="flex items-center gap-1.5">
                             <span class="shadcn-badge rounded-md shadcn-badge-secondary gap-1 mr-1">
-                                Total Keywords: <strong id="total_kw_count" class="font-semibold text-foreground">0</strong>
+                                Total Keywords: <strong id="total_kw_count"
+                                    class="font-semibold text-foreground">0</strong>
                             </span>
                             <!-- Action Buttons: Copy, Paste, Clear -->
                             <button type="button" onclick="copyKeywords()"
@@ -282,13 +334,13 @@
                     </div>
 
                     <!-- New Keyword & ASIN input field -->
-                    <textarea id="keywords_asin" rows="4"
-                        class="shadcn-textarea font-mono text-xs leading-relaxed"
+                    <textarea id="keywords_asin" rows="4" class="shadcn-textarea font-mono text-xs leading-relaxed"
                         placeholder="Walking Shoes, B000W93Q32, B09BN1XPQC&#10;Wireless Earbuds, B0C3Y58D4S, B0BY3R9V8M"
                         oninput="updateASINStats()"></textarea>
 
                     <!-- Realtime Keyword & ASIN Stats Badges -->
-                    <div id="asin_stats_container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 pt-1 hidden">
+                    <div id="asin_stats_container"
+                        class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 pt-1 hidden">
                         <!-- Injected via JavaScript -->
                     </div>
                 </div>
@@ -297,7 +349,8 @@
                 <div class="pt-2 border-t border-border/80 grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <!-- Left: Year & Title Modifiers -->
                     <div class="space-y-4">
-                        <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Title & Badge Options</h3>
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Title & Badge
+                            Options</h3>
 
                         <div class="flex items-center gap-4 flex-wrap">
                             <!-- Use Year Toggle -->
@@ -339,10 +392,12 @@
                         <!-- Website URL -->
                         <div class="pt-2">
                             <label for="website_url" class="block text-xs font-medium text-foreground mb-1.5">
-                                Website / Affiliate Blog URL <span class="text-muted-foreground font-normal">(Included in video description)</span>
+                                Website / Affiliate Blog URL <span class="text-muted-foreground font-normal">(Included
+                                    in video description)</span>
                             </label>
                             <div class="relative">
-                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground">
+                                <div
+                                    class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground">
                                     <i data-lucide="globe" class="w-4 h-4"></i>
                                 </div>
                                 <input type="text" id="website_url" class="shadcn-input pl-9 h-9 text-xs"
@@ -353,11 +408,13 @@
 
                     <!-- Right: Content & Visual Toggles -->
                     <div class="space-y-4">
-                        <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Slide & Metadata Elements</h3>
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Slide &
+                            Metadata Elements</h3>
 
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                             <!-- Affiliate Link -->
-                            <div class="flex items-center justify-between p-2.5 rounded-md border border-border bg-card">
+                            <div
+                                class="flex items-center justify-between p-2.5 rounded-md border border-border bg-card">
                                 <span class="text-xs font-medium text-foreground">Affiliate Link</span>
                                 <label class="shadcn-switch scale-90">
                                     <input type="checkbox" id="show_affiliate" checked onchange="saveSettings(true)">
@@ -366,7 +423,8 @@
                             </div>
 
                             <!-- Description -->
-                            <div class="flex items-center justify-between p-2.5 rounded-md border border-border bg-card">
+                            <div
+                                class="flex items-center justify-between p-2.5 rounded-md border border-border bg-card">
                                 <span class="text-xs font-medium text-foreground">Description</span>
                                 <label class="shadcn-switch scale-90">
                                     <input type="checkbox" id="show_description" checked onchange="saveSettings(true)">
@@ -375,7 +433,8 @@
                             </div>
 
                             <!-- Keywords -->
-                            <div class="flex items-center justify-between p-2.5 rounded-md border border-border bg-card">
+                            <div
+                                class="flex items-center justify-between p-2.5 rounded-md border border-border bg-card">
                                 <span class="text-xs font-medium text-foreground">Keywords</span>
                                 <label class="shadcn-switch scale-90">
                                     <input type="checkbox" id="show_keywords" checked onchange="saveSettings(true)">
@@ -384,7 +443,8 @@
                             </div>
 
                             <!-- Hashtags -->
-                            <div class="flex items-center justify-between p-2.5 rounded-md border border-border bg-card">
+                            <div
+                                class="flex items-center justify-between p-2.5 rounded-md border border-border bg-card">
                                 <span class="text-xs font-medium text-foreground">Hashtags</span>
                                 <label class="shadcn-switch scale-90">
                                     <input type="checkbox" id="show_hashtags" checked onchange="saveSettings(true)">
@@ -393,7 +453,8 @@
                             </div>
 
                             <!-- Disclaimer -->
-                            <div class="flex items-center justify-between p-2.5 rounded-md border border-border bg-card">
+                            <div
+                                class="flex items-center justify-between p-2.5 rounded-md border border-border bg-card">
                                 <span class="text-xs font-medium text-foreground">Disclaimer</span>
                                 <label class="shadcn-switch scale-90">
                                     <input type="checkbox" id="show_disclaimer" checked onchange="saveSettings(true)">
@@ -402,7 +463,8 @@
                             </div>
 
                             <!-- Number Slide -->
-                            <div class="flex items-center justify-between p-2.5 rounded-md border border-border bg-card">
+                            <div
+                                class="flex items-center justify-between p-2.5 rounded-md border border-border bg-card">
                                 <span class="text-xs font-medium text-foreground">Number Slide</span>
                                 <label class="shadcn-switch scale-90">
                                     <input type="checkbox" id="enable_rank_slide" checked onchange="saveSettings(true)">
@@ -411,7 +473,8 @@
                             </div>
 
                             <!-- Number Badge with Color Pickers -->
-                            <div class="col-span-2 sm:col-span-3 flex items-center justify-between p-2.5 rounded-md border border-border bg-card">
+                            <div
+                                class="col-span-2 sm:col-span-3 flex items-center justify-between p-2.5 rounded-md border border-border bg-card">
                                 <div class="flex items-center gap-2">
                                     <span class="text-xs font-medium text-foreground">Rank Badge Colors</span>
                                     <div class="flex items-center gap-1.5 ml-2">
@@ -465,7 +528,8 @@
                     </div>
 
                     <div class="flex items-center gap-2">
-                        <span id="videoCountDisplay" class="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-muted text-foreground border border-border mr-1">
+                        <span id="videoCountDisplay"
+                            class="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-muted text-foreground border border-border mr-1">
                             0/0
                         </span>
                         <button type="button" onclick="copyLogs()"
@@ -484,7 +548,8 @@
                 </div>
 
                 <!-- Progress Bar & Status Area -->
-                <div class="bg-muted/40 border-b border-border px-4 py-2 flex items-center justify-between text-[11px] text-muted-foreground">
+                <div
+                    class="bg-muted/40 border-b border-border px-4 py-2 flex items-center justify-between text-[11px] text-muted-foreground">
                     <div class="flex items-center gap-2">
                         <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
                         Status: <span id="progressStatus" class="text-foreground font-medium">Idle</span>
@@ -493,13 +558,14 @@
                 </div>
 
                 <div class="w-full bg-muted/60 h-1">
-                    <div id="progressBar" class="bg-primary h-full transition-all duration-300" style="width: 0%;"></div>
+                    <div id="progressBar" class="bg-primary h-full transition-all duration-300" style="width: 0%;">
+                    </div>
                 </div>
 
                 <!-- Monospace Log Stream -->
                 <div id="logArea"
                     class="h-80 overflow-y-auto p-4 bg-[#18181a] font-mono text-xs text-[#d8d8de] leading-relaxed whitespace-pre-wrap selection:bg-accent selection:text-white">
-Waiting for start...
+                    Waiting for start...
                 </div>
             </div>
         </main>
@@ -523,8 +589,10 @@ Waiting for start...
     </div>
 
     <!-- UI Alert Dialog (shadcn Modal) -->
-    <div id="uimodal" class="fixed inset-0 bg-background/80 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
-        <div class="shadcn-card max-w-md w-full p-6 text-center shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+    <div id="uimodal"
+        class="fixed inset-0 bg-background/80 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
+        <div
+            class="shadcn-card max-w-md w-full p-6 text-center shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div id="uimodalIcon" class="flex justify-center"></div>
             <div>
                 <h3 id="uimodalTitle" class="text-lg font-semibold text-foreground"></h3>
@@ -727,8 +795,8 @@ Waiting for start...
             if (textEl) textEl.textContent = msg;
             const iconEl = t.querySelector('i, svg');
             if (iconEl) {
-                iconEl.outerHTML = isError 
-                    ? '<i data-lucide="alert-circle" class="w-4 h-4 text-destructive shrink-0"></i>' 
+                iconEl.outerHTML = isError
+                    ? '<i data-lucide="alert-circle" class="w-4 h-4 text-destructive shrink-0"></i>'
                     : '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 shrink-0"></i>';
             }
             if (window.lucide) lucide.createIcons();
@@ -880,9 +948,222 @@ Waiting for start...
         }
 
         // Execution Pipeline Trigger
+        // ---------------- shadcn custom select ----------------
+        function initShadcnSelect(selectEl, options = {}) {
+            if (!selectEl) return;
+            const isSearchable = options.searchable || false;
+            const searchPlaceholder = options.searchPlaceholder || 'Search...';
+
+            selectEl.style.setProperty('display', 'none', 'important');
+            let wrapper = selectEl.nextElementSibling;
+            if (!wrapper || !wrapper.classList.contains('shadcn-custom-select-wrapper')) {
+                wrapper = document.createElement('div');
+                wrapper.className = 'shadcn-custom-select-wrapper';
+                selectEl.parentNode.insertBefore(wrapper, selectEl.nextSibling);
+            }
+
+            function render() {
+                const selectedOpt = selectEl.selectedOptions[0] || selectEl.options[0];
+                const selectedText = selectedOpt ? selectedOpt.text : 'Select an option';
+                const selectedVal = selectedOpt ? selectedOpt.value : '';
+
+                wrapper.innerHTML = `
+                    <button type="button" class="shadcn-custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+                        <span class="select-label truncate text-left flex-1">${selectedText}</span>
+                        <i data-lucide="${isSearchable ? 'chevrons-up-down' : 'chevron-down'}" class="chevron-icon w-3.5 h-3.5 shrink-0 ml-2 text-muted-foreground"></i>
+                    </button>
+                    <div class="shadcn-custom-select-content">
+                        ${isSearchable ? `
+                        <div class="shadcn-custom-select-search">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-muted-foreground shrink-0"></i>
+                            <input type="text" class="search-input" placeholder="${searchPlaceholder}" autocomplete="off">
+                        </div>
+                        ` : ''}
+                        <div class="shadcn-custom-select-items scrollbar-thin">
+                            ${Array.from(selectEl.options).map(opt => `
+                                <div class="shadcn-custom-select-item ${opt.value === selectedVal ? 'selected' : ''}" data-value="${opt.value}" data-label="${opt.text.replace(/"/g, '&quot;')}">
+                                    <span class="truncate">${opt.text}</span>
+                                    <i data-lucide="check" class="check-icon w-3.5 h-3.5 shrink-0 ml-2"></i>
+                                </div>
+                            `).join('')}
+                            ${isSearchable ? `<div class="shadcn-custom-select-empty hidden">No matching options found.</div>` : ''}
+                        </div>
+                    </div>
+                `;
+
+                if (window.lucide) lucide.createIcons({ root: wrapper });
+
+                const trigger = wrapper.querySelector('.shadcn-custom-select-trigger');
+                const searchInput = wrapper.querySelector('.search-input');
+                const items = wrapper.querySelectorAll('.shadcn-custom-select-item');
+                const emptyEl = wrapper.querySelector('.shadcn-custom-select-empty');
+                const parentCard = wrapper.closest('.shadcn-card');
+
+                trigger.onclick = (e) => {
+                    e.stopPropagation();
+                    const isOpen = wrapper.classList.contains('open');
+
+                    document.querySelectorAll('.shadcn-custom-select-wrapper.open').forEach(w => {
+                        if (w !== wrapper) {
+                            w.classList.remove('open');
+                            w.querySelector('.shadcn-custom-select-trigger')?.setAttribute('aria-expanded', 'false');
+                            const pc = w.closest('.shadcn-card');
+                            if (pc) pc.style.zIndex = '';
+                        }
+                    });
+
+                    if (isOpen) {
+                        wrapper.classList.remove('open');
+                        trigger.setAttribute('aria-expanded', 'false');
+                        if (parentCard) parentCard.style.zIndex = '';
+                    } else {
+                        wrapper.classList.add('open');
+                        trigger.setAttribute('aria-expanded', 'true');
+                        if (parentCard) parentCard.style.zIndex = '50';
+                        if (searchInput) {
+                            searchInput.value = '';
+                            filterItems('');
+                            setTimeout(() => searchInput.focus(), 60);
+                        }
+                    }
+                };
+
+                function filterItems(query) {
+                    let count = 0;
+                    items.forEach(item => {
+                        const text = (item.getAttribute('data-label') || '').toLowerCase();
+                        if (!query || text.includes(query)) {
+                            item.style.display = 'flex';
+                            count++;
+                        } else {
+                            item.style.display = 'none';
+                        }
+                    });
+                    if (emptyEl) {
+                        emptyEl.classList.toggle('hidden', count !== 0);
+                    }
+                }
+
+                if (searchInput) {
+                    searchInput.onclick = (e) => e.stopPropagation();
+                    searchInput.oninput = (e) => filterItems(e.target.value.trim().toLowerCase());
+                    searchInput.onkeydown = (e) => {
+                        if (e.key === 'Escape') {
+                            wrapper.classList.remove('open');
+                            trigger.setAttribute('aria-expanded', 'false');
+                            if (parentCard) parentCard.style.zIndex = '';
+                            trigger.focus();
+                        } else if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const visibleItems = Array.from(items).filter(it => it.style.display !== 'none');
+                            if (visibleItems.length > 0) visibleItems[0].click();
+                        }
+                    };
+                }
+
+                items.forEach(item => {
+                    item.onclick = (e) => {
+                        e.stopPropagation();
+                        const val = item.getAttribute('data-value');
+                        selectEl.value = val;
+
+                        items.forEach(i => i.classList.remove('selected'));
+                        item.classList.add('selected');
+                        wrapper.querySelector('.select-label').textContent = item.getAttribute('data-label');
+
+                        wrapper.classList.remove('open');
+                        trigger.setAttribute('aria-expanded', 'false');
+                        if (parentCard) parentCard.style.zIndex = '';
+
+                        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                    };
+                });
+            }
+
+            render();
+            selectEl._syncCustomSelect = render;
+        }
+
+        // Global dismiss listeners for the custom select
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.shadcn-custom-select-wrapper')) {
+                document.querySelectorAll('.shadcn-custom-select-wrapper.open').forEach(w => {
+                    w.classList.remove('open');
+                    w.querySelector('.shadcn-custom-select-trigger')?.setAttribute('aria-expanded', 'false');
+                    const pc = w.closest('.shadcn-card');
+                    if (pc) pc.style.zIndex = '';
+                });
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.shadcn-custom-select-wrapper.open').forEach(w => {
+                    w.classList.remove('open');
+                    w.querySelector('.shadcn-custom-select-trigger')?.setAttribute('aria-expanded', 'false');
+                    const pc = w.closest('.shadcn-card');
+                    if (pc) pc.style.zIndex = '';
+                });
+            }
+        });
+
+        // ---------------- Channel profiles ----------------
+        let activeProfileId = '';
+
+        async function loadChannelProfiles() {
+            try {
+                const resp = await fetch('/channel_profiles');
+                const data = await resp.json();
+                const profiles = (data.profiles || []).filter(p => p.enabled !== false);
+                const wrap = document.getElementById('profileSelectorWrap');
+                const sel = document.getElementById('profileSelector');
+                if (!wrap || !sel) return;
+
+                if (profiles.length === 0) {
+                    wrap.classList.add('hidden');
+                    return;
+                }
+
+                // Prefer the profile saved on this device, then the server's.
+                const stored = localStorage.getItem('active_profile');
+                const preferred = stored || data.active_profile || '';
+                activeProfileId = profiles.some(p => p.id === preferred)
+                    ? preferred
+                    : profiles[0].id;
+
+                sel.innerHTML = profiles.map(p =>
+                    `<option value="${p.id}" ${p.id === activeProfileId ? 'selected' : ''}>${escapeHtml(p.name || p.id)}</option>`
+                ).join('');
+
+                wrap.classList.remove('hidden');
+                if (typeof initShadcnSelect === 'function') initShadcnSelect(sel);
+            } catch (e) {
+                console.error('Could not load channel profiles:', e);
+            }
+        }
+
+        async function switchProfile(profileId) {
+            activeProfileId = profileId;
+            localStorage.setItem('active_profile', profileId);
+            try {
+                await fetch('/set_active_profile', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ profile: profileId })
+                });
+            } catch (e) {
+                console.error('Could not save active profile:', e);
+            }
+        }
+
+        function escapeHtml(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
         async function startGeneration() {
             await saveSettings(true);
-
             const logArea = document.getElementById('logArea');
             const startBtn = document.getElementById('startBtn');
             const stopBtn = document.getElementById('stopBtn');
@@ -917,7 +1198,7 @@ Waiting for start...
                 activeEventSource.close();
             }
 
-            const eventSource = new EventSource('/run_process');
+            const eventSource = new EventSource('/run_process?profile=' + encodeURIComponent(activeProfileId || ''));
             activeEventSource = eventSource;
 
             eventSource.onmessage = (e) => {
@@ -1018,6 +1299,7 @@ Waiting for start...
         window.onload = () => {
             applyTheme();
             loadSettings();
+            loadChannelProfiles();
             document.getElementById('currentYear').innerText = new Date().getFullYear();
 
             const qBar = document.getElementById('dashboard_quota_bar');
