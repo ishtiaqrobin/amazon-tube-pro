@@ -942,27 +942,113 @@ def get_youtube_service(allow_manual_auth=True, index=None):
 
 @app.route('/logout_youtube')
 def logout_youtube():
+    """Disconnects ONE channel (or all, when index is omitted).
+
+    Previously this always deleted every token file, so switching accounts
+    forced the user to re-authenticate every channel. Pass ?index=N to
+    disconnect a single channel; omit it to disconnect all.
+    """
     global YOUTUBE_SERVICE_CACHE
-    # Clear tokens for all accounts
-    for token_path in TOKEN_FILES_LIST:
+
+    raw_index = request.args.get('index')
+    if raw_index is None:
+        targets = list(range(len(TOKEN_FILES_LIST)))
+    else:
+        try:
+            idx = int(raw_index)
+        except (TypeError, ValueError):
+            return jsonify({"success": False, "error": "Invalid index"}), 400
+        if idx < 0 or idx >= len(TOKEN_FILES_LIST):
+            return jsonify({"success": False, "error": "Index out of range"}), 400
+        targets = [idx]
+
+    removed = []
+    for idx in targets:
+        token_path = TOKEN_FILES_LIST[idx]
         if os.path.exists(token_path):
             try:
                 os.remove(token_path)
+                removed.append(idx + 1)
             except Exception as e:
                 print(f"Error deleting token file: {e}")
-    
-    YOUTUBE_SERVICE_CACHE = {}
-    return jsonify({"success": True})
+        YOUTUBE_SERVICE_CACHE.pop(idx, None)
+
+    print(f"[AUTH] Disconnected account(s): {removed or 'none'}")
+    return jsonify({"success": True, "disconnected": removed})
+
+@app.route('/channels')
+def list_channels():
+    """Lists every configured channel slot and whether it is connected."""
+    channels = []
+    for idx in range(len(CLIENT_SECRETS_LIST)):
+        token_path = TOKEN_FILES_LIST[idx]
+        connected = os.path.exists(token_path)
+        name = None
+        channel_id = None
+
+        if connected:
+            try:
+                service = get_youtube_service(allow_manual_auth=False, index=idx)
+                if service:
+                    resp = service.channels().list(part='snippet', mine=True).execute()
+                    items = resp.get('items') or []
+                    if items:
+                        name = items[0]['snippet']['title']
+                        channel_id = items[0]['id']
+            except Exception as e:
+                print(f"[CHANNELS] Could not read channel {idx + 1}: {e}")
+
+        channels.append({
+            "index": idx,
+            "label": f"Account {idx + 1}",
+            "connected": connected,
+            "name": name,
+            "channel_id": channel_id,
+            "has_secret": os.path.exists(CLIENT_SECRETS_LIST[idx]),
+        })
+
+    return jsonify({
+        "channels": channels,
+        "current_index": CURRENT_AUTH_INDEX,
+    })
+
+
+@app.route('/set_channel', methods=['POST'])
+def set_channel():
+    """Selects the active channel without logging out of the others."""
+    global CURRENT_AUTH_INDEX
+    data = request.json or {}
+    try:
+        idx = int(data.get('index'))
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "error": "Invalid index"}), 400
+
+    if idx < 0 or idx >= len(CLIENT_SECRETS_LIST):
+        return jsonify({"success": False, "error": "Index out of range"}), 400
+
+    service = get_youtube_service(allow_manual_auth=False, index=idx)
+    if not service:
+        return jsonify({
+            "success": False,
+            "error": f"Account {idx + 1} is not connected yet."
+        }), 400
+
+    CURRENT_AUTH_INDEX = idx
+    print(f"[AUTH] Active channel switched to Account {idx + 1}")
+    return jsonify({"success": True, "current_index": idx})
+
 
 @app.route('/check_auth')
 def check_auth():
-    auth_exists = os.path.exists(TOKEN_FILES_LIST[0])
+    """Reports the ACTIVE channel's auth state (not always slot 1)."""
+    idx = CURRENT_AUTH_INDEX
+    auth_exists = os.path.exists(TOKEN_FILES_LIST[idx])
     channel_name = "Auth Needed"
     error_msg = None
     if auth_exists:
         try:
             # Pass False to avoid opening browser during a background check
-            service = get_youtube_service(allow_manual_auth=False, index=0)
+            service = get_youtube_service(allow_manual_auth=False, index=idx)
             if service:
                 request_channel = service.channels().list(part='snippet', mine=True)
                 response = request_channel.execute()
@@ -977,7 +1063,7 @@ def check_auth():
             error_msg = str(e)
             auth_exists = False
             # Pass False to avoid opening browser during a background check
-            service = get_youtube_service(allow_manual_auth=False)
+            service = get_youtube_service(allow_manual_auth=False, index=idx)
             if service:
                 request_channel = service.channels().list(part='snippet', mine=True)
                 response = request_channel.execute()
@@ -994,8 +1080,9 @@ def check_auth():
             # If we get an SSL or Connection error, don't necessarily delete the token
             # unless it's an explicit "invalid_grant"
             if "invalid_grant" in str(e).lower() or "token expired" in str(e).lower():
-                if os.path.exists(TOKEN_FILE):
-                    try: os.remove(TOKEN_FILE)
+                token_path = TOKEN_FILES_LIST[idx]
+                if os.path.exists(token_path):
+                    try: os.remove(token_path)
                     except: pass
                 auth_exists = False
             
@@ -1006,7 +1093,12 @@ def check_auth():
                 auth_exists = False
                 channel_name = "Auth Needed"
             
-    return jsonify({"authenticated": auth_exists, "channel_name": channel_name, "error": error_msg})
+    return jsonify({
+        "authenticated": auth_exists,
+        "channel_name": channel_name,
+        "error": error_msg,
+        "index": idx,
+    })
 
 @app.route('/get_playlists')
 def get_playlists():
@@ -1044,28 +1136,61 @@ def login():
 
 @app.route('/authenticate')
 def authenticate():
-    if not os.path.exists(CLIENT_SECRETS_FILE):
-        return jsonify({"error": "client_secrets.json missing"}), 404
-    
-    try:
-        # Clear existing token to force a fresh login
-        if os.path.exists(TOKEN_FILE):
-            try: os.remove(TOKEN_FILE)
-            except: pass
-        global YOUTUBE_SERVICE
-        YOUTUBE_SERVICE = None
+    """Authenticates a specific channel slot.
 
-        # Explicitly allow manual auth here
-        service = get_youtube_service(allow_manual_auth=True)
+    Pass ?index=N to connect slot N (0-based). Without it, the first slot that
+    is not yet connected is used, so repeated logins fill slots 1, 2, 3, 4 in
+    order instead of overwriting slot 1 every time.
+    """
+    global CURRENT_AUTH_INDEX
+
+    raw_index = request.args.get('index')
+    if raw_index is not None:
+        try:
+            idx = int(raw_index)
+        except (TypeError, ValueError):
+            return jsonify({"error": "Invalid index"}), 400
+        if idx < 0 or idx >= len(CLIENT_SECRETS_LIST):
+            return jsonify({"error": "Index out of range"}), 400
+    else:
+        # First free slot, falling back to the current one when all are taken.
+        idx = next((i for i, t in enumerate(TOKEN_FILES_LIST) if not os.path.exists(t)),
+                   CURRENT_AUTH_INDEX)
+
+    secrets_path = CLIENT_SECRETS_LIST[idx]
+    token_path = TOKEN_FILES_LIST[idx]
+
+    if not os.path.exists(secrets_path):
+        return jsonify({"error": f"client_secrets_{idx + 1}.json missing"}), 404
+
+    try:
+        # Clear this slot's token to force a fresh login for this channel only.
+        if os.path.exists(token_path):
+            try: os.remove(token_path)
+            except: pass
+        YOUTUBE_SERVICE_CACHE.pop(idx, None)
+
+        print(f"[AUTH] Starting login for Account {idx + 1} "
+              f"({os.path.basename(secrets_path)})")
+
+        # Explicitly allow manual auth for this specific slot.
+        service = get_youtube_service(allow_manual_auth=True, index=idx)
         if service:
-            # Verify it actually works
             try:
-                service.channels().list(part='id', mine=True).execute()
-                return jsonify({"authenticated": True})
+                resp = service.channels().list(part='snippet', mine=True).execute()
+                items = resp.get('items') or []
+                name = items[0]['snippet']['title'] if items else "Unknown"
+                CURRENT_AUTH_INDEX = idx
+                print(f"[AUTH] Account {idx + 1} connected as '{name}'")
+                return jsonify({
+                    "authenticated": True,
+                    "index": idx,
+                    "channel_name": name,
+                })
             except Exception as ve:
                 print(f"Post-auth verification failed: {ve}")
                 return jsonify({"error": f"Auth completed but verification failed: {str(ve)}"}), 401
-        
+
         return jsonify({"error": "Auth failed. Could not initialize YouTube service."}), 401
     except Exception as e:
         print(f"Auth Route Error: {traceback.format_exc()}")
@@ -1614,64 +1739,65 @@ def upload_video():
         if privacy == 'private' and publish_at:
             body['status']['publishAt'] = publish_at
         
-        # --- Rotation Logic ---
+        # --- Upload to the SELECTED channel only ---
+        # Previously this looped through every account and silently moved to the
+        # next one when quota ran out, which could upload a video to the wrong
+        # channel. Uploads now target exactly one channel and fail loudly.
         success = False
         response = None
         last_error = ""
 
-        # Loop through all available accounts
-        for i in range(len(CLIENT_SECRETS_LIST)):
-            print(f"[ROTATION] Attempting upload with Account {i+1}...")
-            service = get_youtube_service(allow_manual_auth=False, index=i)
-            if not service:
-                print(f"[ROTATION] Account {i+1} not authenticated/available. Skipping.")
-                continue
-                
-            try:
-                media = MediaFileUpload(os.path.join(k_path, video_file), mimetype='video/mp4', chunksize=1024*1024, resumable=True)
-                request_upload = service.videos().insert(part='snippet,status', body=body, media_body=media)
-                
-                UPLOAD_PROGRESS[keyword] = 0
-                chunk_response = None
-                while chunk_response is None:
-                    status, chunk_response = request_upload.next_chunk()
-                    if status:
-                        progress = int(status.progress() * 100)
-                        UPLOAD_PROGRESS[keyword] = progress
-                        # print(f"[UPLOAD] Acc {i+1} | {keyword} | {progress}%...")
+        target_index = data.get('channel_index')
+        if target_index is None:
+            target_index = CURRENT_AUTH_INDEX
+        try:
+            target_index = int(target_index)
+        except (TypeError, ValueError):
+            target_index = CURRENT_AUTH_INDEX
+        target_index = max(0, min(target_index, len(CLIENT_SECRETS_LIST) - 1))
 
-                response = chunk_response
+        print(f"[UPLOAD] Target channel: Account {target_index + 1}")
+        service = get_youtube_service(allow_manual_auth=False, index=target_index)
+
+        if not service:
+            UPLOAD_PROGRESS.pop(keyword, None)
+            return jsonify({
+                "error": f"Account {target_index + 1} is not connected. "
+                         f"Connect it in Settings → YouTube Channels."
+            }), 400
+
+        try:
+            media = MediaFileUpload(os.path.join(k_path, video_file), mimetype='video/mp4', chunksize=1024*1024, resumable=True)
+            request_upload = service.videos().insert(part='snippet,status', body=body, media_body=media)
+
+            UPLOAD_PROGRESS[keyword] = 0
+            chunk_response = None
+            while chunk_response is None:
+                status, chunk_response = request_upload.next_chunk()
+                if status:
+                    progress = int(status.progress() * 100)
+                    UPLOAD_PROGRESS[keyword] = progress
+
+            response = chunk_response
+            success = True
+            print(f"[UPLOAD] Upload successful with Account {target_index + 1}!")
+
+        except ResumableUploadError as e:
+            error_content = str(e.content) if e.content else ""
+            if e.resp.status == 403 or "quotaExceeded" in error_content:
+                last_error = (f"Account {target_index + 1} has reached its daily upload quota. "
+                              f"Try again after midnight Pacific Time, or use a different channel.")
+                print(f"[UPLOAD] Account {target_index + 1} quota exceeded.")
+            elif e.resp.status in [200, 201]:
                 success = True
-                print(f"[ROTATION] Upload successful with Account {i+1}!")
-                break # Exit loop on success
-                
-            except ResumableUploadError as e:
-                # Check for Quota Exceeded (403)
-                error_content = str(e.content) if e.content else ""
-                if e.resp.status == 403 or "quotaExceeded" in error_content:
-                    print(f"[ROTATION] Account {i+1} Quota Exceeded. Switching...")
-                    last_error = "All accounts reached daily quota"
-                    continue # Try next account
-                elif e.resp.status in [200, 201]:
-                    # Handle edge case where it actually worked but raised exception
-                    success = True
-                    try: response = json.loads(e.content)
-                    except: response = {'id': 'uploaded'}
-                    break
-                else:
-                    print(f"[UPLOAD ERROR] Account {i+1} Failed: {str(e)}")
-                    last_error = str(e)
-                    break # Fatal error, don't rotate for non-quota issues? Or maybe do?
-                    # The prompt says: "If a 403 Quota Exceeded error occurs... it should switch"
-                    # So for other errors we might want to stop or continue. 
-                    # Usually better to stop on real errors.
-            except Exception as e:
-                print(f"[UPLOAD ERROR] Account {i+1} Exception: {str(e)}")
+                try: response = json.loads(e.content)
+                except: response = {'id': 'uploaded'}
+            else:
+                print(f"[UPLOAD ERROR] Account {target_index + 1} failed: {str(e)}")
                 last_error = str(e)
-                # If it's a "quota" message in a generic exception
-                if "quota" in str(e).lower():
-                    continue
-                break
+        except Exception as e:
+            print(f"[UPLOAD ERROR] Account {target_index + 1} exception: {str(e)}")
+            last_error = str(e)
 
         if not success:
             UPLOAD_PROGRESS.pop(keyword, None)
