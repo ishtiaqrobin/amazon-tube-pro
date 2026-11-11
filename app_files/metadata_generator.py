@@ -36,10 +36,33 @@ WEBSITE_URL = ""
 CHANNEL_URL = ""
 YOUTUBE_API_KEY = ""
 
+# --- SEO Optimisation Settings ---
+# Rotating title templates. A fixed "Top N Best ..." prefix wastes the first
+# 50-60 characters (the highest-weighted part of a YouTube title) and makes
+# every upload look like template spam. Each template puts the keyword first.
+SEO_TITLE_TEMPLATES = True
+SEO_TITLE_MAX_LEN = 65
+SEO_HOOK_DESCRIPTION = True
+SEO_KEYWORD_CHAPTERS = True
+SEO_MAX_HASHTAGS = 5
+SEO_MAX_TAGS = 15
+SEO_TITLE_SALT = ""
+
+TITLE_TEMPLATES = [
+    "{kw} — {n} Best Picks for {year}",
+    "{n} {kw} That Actually Work ({year})",
+    "Best {kw} {year}: {n} Tested & Ranked",
+    "{kw} Review: Top {n} Compared",
+    "Don't Buy {kw} Until You See These {n}",
+    "{n} {kw} Worth Your Money in {year}",
+]
+
 def load_settings():
     global LONGCAT_API_KEYS, LONGCAT_ENDPOINT, LONGCAT_MODEL, USE_YEAR, USE_BEST, YEAR
     global LLM_SERVICE, GEMINI_API_KEYS, GEMINI_MODEL, OPENROUTER_API_KEYS, OPENROUTER_MODEL, OPENAI_API_KEYS, OPENAI_MODEL, DEEPSEEK_API_KEYS, DEEPSEEK_MODEL, DEEPSEEK_ENDPOINT
     global SHOW_AFFILIATE, SHOW_DESCRIPTION, SHOW_KEYWORDS, SHOW_HASHTAGS, SHOW_DISCLAIMER, WEBSITE_URL, CHANNEL_URL, YOUTUBE_API_KEY
+    global SEO_TITLE_TEMPLATES, SEO_TITLE_MAX_LEN, SEO_HOOK_DESCRIPTION, SEO_KEYWORD_CHAPTERS
+    global SEO_MAX_HASHTAGS, SEO_MAX_TAGS, SEO_TITLE_SALT
     
     settings_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'web_app', 'settings.json')
     if os.path.exists(settings_path):
@@ -89,6 +112,15 @@ def load_settings():
                 WEBSITE_URL = s.get('website_url', "")
                 CHANNEL_URL = s.get('channel_url', "")
                 YOUTUBE_API_KEY = s.get('youtube_api_key', "")
+
+                # SEO optimisation toggles
+                SEO_TITLE_TEMPLATES = s.get('seo_title_templates', SEO_TITLE_TEMPLATES)
+                SEO_TITLE_MAX_LEN = int(s.get('seo_title_max_len', SEO_TITLE_MAX_LEN))
+                SEO_HOOK_DESCRIPTION = s.get('seo_hook_description', SEO_HOOK_DESCRIPTION)
+                SEO_KEYWORD_CHAPTERS = s.get('seo_keyword_chapters', SEO_KEYWORD_CHAPTERS)
+                SEO_MAX_HASHTAGS = int(s.get('seo_max_hashtags', SEO_MAX_HASHTAGS))
+                SEO_MAX_TAGS = int(s.get('seo_max_tags', SEO_MAX_TAGS))
+                SEO_TITLE_SALT = s.get('seo_title_salt', SEO_TITLE_SALT)
         except Exception as e:
             print(f"Error loading settings: {e}")
 
@@ -242,6 +274,166 @@ def call_deepseek(prompt):
                 continue
     return ""
 
+def _seo_seed(keyword):
+    """Deterministic seed so a keyword always gets the same title template."""
+    import hashlib
+    basis = f"{keyword}|{SEO_TITLE_SALT}".lower()
+    return int(hashlib.md5(basis.encode('utf-8')).hexdigest()[:8], 16)
+
+
+def _pick_title_template(keyword):
+    """Chooses a title template, stable per keyword but varied across keywords."""
+    if not SEO_TITLE_TEMPLATES:
+        return None
+    return TITLE_TEMPLATES[_seo_seed(keyword) % len(TITLE_TEMPLATES)]
+
+
+def _pluralize(phrase):
+    """Naive pluraliser so "2 Tea Cup Set" reads as "2 Tea Cup Sets".
+
+    Only the head noun is pluralised, and words that are already plural or
+    uncountable are left alone ("Wearable Cameras", "LED Strip Lights").
+    """
+    words = phrase.split()
+    if not words:
+        return phrase
+    last = words[-1]
+    low = last.lower()
+
+    # Already plural / uncountable — leave as-is.
+    if low.endswith('s') or low.endswith('x') or low.endswith('z'):
+        return phrase
+    if low.endswith(('ch', 'sh')):
+        words[-1] = last + 'es'
+    elif low.endswith('y') and len(last) > 1 and last[-2].lower() not in 'aeiou':
+        words[-1] = last[:-1] + 'ies'
+    else:
+        words[-1] = last + 's'
+    return ' '.join(words)
+
+
+def _build_seo_title(keyword, count, alt_keyword=""):
+    """Builds a keyword-first title that fits YouTube's display width.
+
+    Falls back to the legacy "Top N Best ..." format when template mode is off.
+    """
+    kw = (keyword or "").strip()
+    kw_title = kw.title()
+    year = YEAR if USE_YEAR else ""
+    # Plural form reads naturally after a number ("2 Tea Cup Sets").
+    kw_plural = _pluralize(kw_title) if count != 1 else kw_title
+
+    template = _pick_title_template(kw)
+    if not template:
+        best_str = " Best" if USE_BEST else ""
+        year_str = f" {year}" if year else ""
+        if count == 1:
+            return kw_title[:100]
+        return f"Top {count}{best_str} {kw_title}{year_str} | {alt_keyword.title()}"[:100]
+
+    # A single product reads badly with a count ("1 Tea Cup Set Worth Your
+    # Money"), so use review-style templates instead.
+    if count == 1:
+        single_templates = [
+            "{kw} Review: Is It Worth It in {year}?",
+            "{kw} Review — Honest Look Before You Buy",
+            "Is the {kw} Worth It? Full Review ({year})",
+            "{kw} Review: What You Need to Know",
+        ]
+        template = single_templates[_seo_seed(kw) % len(single_templates)]
+
+    title = template.format(kw=kw_plural, n=count, year=year).strip()
+    # Collapse artefacts such as "()" or a trailing "—" when the year is off.
+    title = re.sub(r'\(\s*\)', '', title)
+    title = re.sub(r'\s*[—\-|:]\s*$', '', title).strip()
+    title = re.sub(r'\s{2,}', ' ', title)
+
+    # Templates that already start with the keyword can end up repeating it
+    # ("Tea Cup Set — 2 Tea Cup Set Worth Your Money"). Drop the duplicate.
+    if title.lower().startswith(kw.lower()):
+        rest = title[len(kw):].lstrip(' —-|:')
+        if rest.lower().startswith(kw.lower()):
+            rest = rest[len(kw):].lstrip(' —-|:')
+            title = f"{kw_title} — {rest}" if rest else kw_title
+
+    # Keep the keyword at the front: if the template pushed it back, prepend it.
+    if not title.lower().startswith(kw.lower()):
+        candidate = f"{kw_title} — {title}"
+        if len(candidate) <= SEO_TITLE_MAX_LEN:
+            title = candidate
+
+    if len(title) > SEO_TITLE_MAX_LEN:
+        # Trim at a word boundary rather than cutting mid-word.
+        cut = title[:SEO_TITLE_MAX_LEN]
+        if ' ' in cut:
+            cut = cut[:cut.rfind(' ')]
+        title = cut.rstrip(' ,-—|:')
+
+    return title[:100]
+
+
+def _build_hook(keyword, count):
+    """Writes the first 150 characters — the part shown in search results."""
+    kw = (keyword or "").strip()
+    prompt = (
+        f"Write ONE sentence (maximum 150 characters) that opens a YouTube description "
+        f"for a video about '{kw}'. It MUST contain the exact phrase '{kw}' and the word "
+        f"'best'. Make it a compelling hook that tells viewers what they will get. "
+        f"American English only. Output only the sentence, no quotes."
+    )
+    hook = call_llm(prompt).replace("*", "").replace("`", "").strip().strip('"')
+    hook = re.sub(r'\s+', ' ', hook)
+
+    # Guarantee the keyword is present even if the model ignored the instruction.
+    if kw.lower() not in hook.lower():
+        hook = f"Looking for the best {kw}? We compared the top {count} options — here is which one wins."
+    if len(hook) > 150:
+        cut = hook[:150]
+        if ' ' in cut:
+            cut = cut[:cut.rfind(' ')]
+        hook = cut.rstrip(' ,-—') + "."
+    return hook
+
+
+def _build_chapters(keyword, products, timestamps):
+    """Turns plain timestamps into keyword-rich chapters.
+
+    ``timestamps`` is a list of "M:SS Label" strings produced by the pipeline.
+    Chapters with product names and the main keyword surface as separate
+    YouTube search results, which is free extra traffic.
+    """
+    if not timestamps:
+        return timestamps
+    if not SEO_KEYWORD_CHAPTERS:
+        return timestamps
+
+    kw = (keyword or "").strip().title()
+    out = []
+    for i, entry in enumerate(timestamps):
+        parts = entry.split(' ', 1)
+        if len(parts) != 2:
+            out.append(entry)
+            continue
+        stamp, label = parts[0], parts[1].strip()
+        low = label.lower()
+
+        if 'intro' in low:
+            new_label = f"Intro — Best {kw} {YEAR}".strip()
+        elif 'outro' in low or 'conclusion' in low:
+            new_label = f"Which {kw} Should You Buy?"
+        else:
+            # Rank segments look like "- 1 Product Name"; strip the leading
+            # dash/number so the chapter reads as a clean product review.
+            cleaned = re.sub(r'^[-–—]\s*\d+\s*', '', label).strip()
+            if not cleaned:
+                cleaned = label
+            if len(cleaned) > 55:
+                cleaned = cleaned[:55].rsplit(' ', 1)[0]
+            new_label = f"{cleaned} Review" if not cleaned.lower().endswith('review') else cleaned
+        out.append(f"{stamp} {new_label}")
+    return out
+
+
 def call_llm(prompt):
     """Dispatches to the configured provider.
 
@@ -267,8 +459,12 @@ def call_llm(prompt):
         print(f"[WARNING] Custom provider call failed for '{LLM_SERVICE}': {e}")
     return ""
 
-def generate_youtube_metadata(keyword, products, partner_tag=""):
-    """Generates YouTube Title, Description, and Tags with strict toggle respect."""
+def generate_youtube_metadata(keyword, products, partner_tag="", timestamps=None):
+    """Generates YouTube Title, Description, and Tags with strict toggle respect.
+
+    ``timestamps`` is optional; when supplied, chapters are rewritten to include
+    the main keyword and product names for extra search visibility.
+    """
     load_settings()
     
     # 1. SEO Title
@@ -276,20 +472,20 @@ def generate_youtube_metadata(keyword, products, partner_tag=""):
     alt_keyword = call_llm(prompt).strip('\"').strip().replace("`", "")
     for y in ["2024", "2025", "2026"]: alt_keyword = alt_keyword.replace(y, "").strip()
     if not alt_keyword: alt_keyword = f"Best {keyword.title()}"
-    
-    best_str = " Best" if USE_BEST else ""
-    year_str = f" {YEAR}" if USE_YEAR else ""
-    if len(products) == 1:
-        title = keyword.title()
-    else:
-        title = f"Top {len(products)}{best_str} {keyword.title()}{year_str} | {alt_keyword.title()}"
-    
+
+    title = _build_seo_title(keyword, len(products), alt_keyword)
     title = re.sub(r'[<>]', '', title)[:100].strip()
     
     description_parts = []
     
-    # Order: Title, Affiliate, Website, Timestamps, Global Desc, Related, Keywords, Hashtags, Disclaimer
+    # Order: Title, Hook, Affiliate, Website, Timestamps, Global Desc, Related, Keywords, Hashtags, Disclaimer
     description_parts.append(f"{title}\n")
+
+    # 2. Hook — the first 150 characters are what YouTube shows in search.
+    if SEO_HOOK_DESCRIPTION:
+        hook = _build_hook(keyword, len(products))
+        if hook:
+            description_parts.append(f"\n{hook}\n")
     
     if SHOW_AFFILIATE:
         for i, p in enumerate(products):
@@ -301,8 +497,13 @@ def generate_youtube_metadata(keyword, products, partner_tag=""):
     if WEBSITE_URL:
         site_url = WEBSITE_URL if WEBSITE_URL.startswith("http") else f"https://{WEBSITE_URL}"
         description_parts.append(f"\n🌐 Visit our website for more details: {site_url}\n")
-        
-    description_parts.append("\n[TIMESTAMPS_HERE]\n")
+
+    # 3. Chapters — keyword-rich when timestamps are available.
+    if timestamps:
+        chapters = _build_chapters(keyword, products, timestamps)
+        description_parts.append("\nChapters:\n" + "\n".join(chapters) + "\n")
+    else:
+        description_parts.append("\n[TIMESTAMPS_HERE]\n")
     
     if SHOW_DESCRIPTION:
         if len(products) == 1:
@@ -322,15 +523,34 @@ def generate_youtube_metadata(keyword, products, partner_tag=""):
         for v in related:
             description_parts.append(f"✅ {v['title']}\n🔗 {v['url']}\n")
             
-    tags_prompt = f"Generate 15 comma-separated American English (US) tags for {keyword}. Output ONLY tags."
+    tags_prompt = (
+        f"Generate {SEO_MAX_TAGS} YouTube tags for '{keyword}'. "
+        f"Include: the exact keyword first, 3 close variants, 3 long-tail phrases, "
+        f"2 brand names from these products ({', '.join((p.get('title') or '')[:40] for p in products[:3])}), "
+        f"and 3 broad category terms. Comma-separated, lowercase, no hashtags, no quotes."
+    )
     raw_tags = call_llm(tags_prompt).replace("\n", ", ").replace("*", "").strip()
     t_list = [t.strip() for t in re.split(r'[,\n]', raw_tags) if t.strip()]
     final_tags = []
     seen = set()
     total_len = 0
+
+    # The exact keyword must always be the first tag.
+    first = re.sub(r'[^a-zA-Z0-9\s.-]', '', keyword).strip()
+    if first:
+        final_tags.append(first)
+        seen.add(first.lower())
+        total_len += len(first)
+
     for t in t_list:
+        if len(final_tags) >= SEO_MAX_TAGS:
+            break
         t = re.sub(r'[^a-zA-Z0-9\s.-]', '', t).strip()
-        if not t or t.lower() in seen: continue
+        # Reject fragments: a single character or a bare number is noise.
+        if not t or len(t) < 3 or t.isdigit():
+            continue
+        if t.lower() in seen:
+            continue
         if total_len + len(t) < 450:
             final_tags.append(t)
             seen.add(t.lower())
@@ -338,7 +558,7 @@ def generate_youtube_metadata(keyword, products, partner_tag=""):
 
     # Never ship an empty keyword list: fall back to the keyword itself plus
     # the product titles, which are always available.
-    if not final_tags:
+    if len(final_tags) <= 1:
         print("[WARNING] LLM returned no tags; using keyword/product fallback.")
         fallback_terms = [keyword]
         for p in products:
@@ -346,6 +566,8 @@ def generate_youtube_metadata(keyword, products, partner_tag=""):
             if p_title:
                 fallback_terms.append(p_title)
         for t in fallback_terms:
+            if len(final_tags) >= SEO_MAX_TAGS:
+                break
             t = re.sub(r'[^a-zA-Z0-9\s.-]', '', t).strip()
             if t and t.lower() not in seen and total_len + len(t) < 450:
                 final_tags.append(t)
@@ -357,7 +579,10 @@ def generate_youtube_metadata(keyword, products, partner_tag=""):
     if SHOW_KEYWORDS:
         description_parts.append(f"\nKeywords: {tags_str}\n")
         
-    h_prompt = f"Generate 5 American English (US) hashtags for {keyword}. Output ONLY hashtags."
+    h_prompt = (
+        f"Generate {SEO_MAX_HASHTAGS} American English hashtags for '{keyword}'. "
+        f"The first must be the keyword with no spaces. Output ONLY hashtags separated by spaces."
+    )
     hashtags = call_llm(h_prompt).replace("*", "").replace("\n", " ").strip()
 
     # Same guarantee for hashtags: derive them from the keyword when the LLM
@@ -373,6 +598,11 @@ def generate_youtube_metadata(keyword, products, partner_tag=""):
         # Some models return bare words; normalise them into hashtags.
         parts = [p for p in re.split(r'[\s,]+', hashtags) if p]
         hashtags = " ".join(p if p.startswith("#") else "#" + p.lstrip("#") for p in parts)
+
+    # YouTube only displays the first 3 hashtags above the title, and ignores
+    # ALL of them when more than 15 are present. Cap at a safe number.
+    ht_list = list(dict.fromkeys(h for h in hashtags.split() if h.startswith('#')))
+    hashtags = " ".join(ht_list[:SEO_MAX_HASHTAGS])
 
     if SHOW_HASHTAGS:
         description_parts.append(f"\nHashtags: {hashtags}\n")

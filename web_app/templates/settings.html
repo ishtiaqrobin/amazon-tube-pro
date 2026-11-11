@@ -514,6 +514,110 @@
                     </div>
                 </div>
             </div>
+
+            <!-- ============ SEO OPTIMISATION ============ -->
+            <div class="glass-card mt-6">
+                <button type="button" onclick="toggleSeoCard()" class="w-full flex items-center gap-3 p-5 text-left">
+                    <div
+                        class="h-9 w-9 rounded-lg bg-muted text-foreground border border-border flex items-center justify-center shrink-0">
+                        <i data-lucide="trending-up" class="w-4 h-4"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="text-sm font-semibold tracking-tight text-foreground">SEO Optimisation</h3>
+                        <p class="text-xs text-muted-foreground">Keyword-first titles, search hooks, keyword-rich
+                            chapters</p>
+                    </div>
+                    <i data-lucide="chevron-down" id="seo_chevron"
+                        class="w-4 h-4 text-muted-foreground transition-transform"></i>
+                </button>
+
+                <div id="seo_body" class="px-5 pb-5 space-y-5 hidden border-t border-border pt-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div
+                            class="flex items-center justify-between p-3.5 bg-muted/40 border border-border rounded-lg">
+                            <div>
+                                <span class="text-xs font-medium text-foreground block">Rotating Title Templates</span>
+                                <span class="text-[10px] text-muted-foreground">Keyword first, varied per video</span>
+                            </div>
+                            <label class="switch scale-90">
+                                <input type="checkbox" id="seo_title_templates" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div
+                            class="flex items-center justify-between p-3.5 bg-muted/40 border border-border rounded-lg">
+                            <div>
+                                <span class="text-xs font-medium text-foreground block">Search Hook Line</span>
+                                <span class="text-[10px] text-muted-foreground">Keyword in the first 150
+                                    characters</span>
+                            </div>
+                            <label class="switch scale-90">
+                                <input type="checkbox" id="seo_hook_description" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div
+                            class="flex items-center justify-between p-3.5 bg-muted/40 border border-border rounded-lg">
+                            <div>
+                                <span class="text-xs font-medium text-foreground block">Keyword-Rich Chapters</span>
+                                <span class="text-[10px] text-muted-foreground">Product names in timestamps</span>
+                            </div>
+                            <label class="switch scale-90">
+                                <input type="checkbox" id="seo_keyword_chapters" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="p-3.5 bg-muted/40 border border-border rounded-lg space-y-2">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-medium text-foreground">Max Title Length</span>
+                                    <span id="val_seo_title_max_len"
+                                        class="text-[10px] font-mono text-primary font-semibold">65</span>
+                                </div>
+                                <input type="range" id="seo_title_max_len" min="40" max="100" step="5" value="65"
+                                    class="w-24"
+                                    oninput="document.getElementById('val_seo_title_max_len').innerText = this.value">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-medium text-foreground">Max Hashtags</span>
+                                    <span id="val_seo_max_hashtags"
+                                        class="text-[10px] font-mono text-primary font-semibold">5</span>
+                                </div>
+                                <input type="range" id="seo_max_hashtags" min="3" max="15" step="1" value="5"
+                                    class="w-24"
+                                    oninput="document.getElementById('val_seo_max_hashtags').innerText = this.value">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-medium text-foreground">Max Tags</span>
+                                    <span id="val_seo_max_tags"
+                                        class="text-[10px] font-mono text-primary font-semibold">15</span>
+                                </div>
+                                <input type="range" id="seo_max_tags" min="5" max="30" step="1" value="15" class="w-24"
+                                    oninput="document.getElementById('val_seo_max_tags').innerText = this.value">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-foreground mb-1">Title Variation Salt</label>
+                        <input type="text" id="seo_title_salt" class="w-full p-2 text-xs font-mono"
+                            placeholder="Change this to re-roll all title templates">
+                        <p class="text-[10px] text-muted-foreground mt-1">Same keyword always keeps the same title</p>
+                    </div>
+
+                    <p
+                        class="text-[10px] text-muted-foreground leading-relaxed bg-muted/40 p-3 rounded-lg border border-border">
+                        <strong class="text-foreground">Why this matters:</strong> YouTube weights the first 50-60
+                        characters of a title most. A fixed "Top N Best" prefix wastes that space and makes every
+                        upload look like template spam. These options put the keyword first and vary the structure.
+                    </p>
+                </div>
+            </div>
         </div>
 
         <!-- ================= TAB 2: VOICEOVER (TTS) ================= -->
@@ -2484,6 +2588,15 @@
             // custom selection made it unreachable when no provider existed yet.
             const customPanel = document.getElementById('custom_provider_settings');
             if (customPanel) customPanel.classList.remove('hidden');
+        }
+
+        function toggleSeoCard() {
+            const body = document.getElementById('seo_body');
+            const chevron = document.getElementById('seo_chevron');
+            if (!body) return;
+            const isHidden = body.classList.toggle('hidden');
+            if (chevron) chevron.style.transform = isHidden ? '' : 'rotate(180deg)';
+            if (!isHidden && window.lucide) lucide.createIcons();
         }
 
         function toggleShortsThumbCard() {

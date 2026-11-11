@@ -3140,9 +3140,18 @@ async def main_pipeline():
         segment_files = [s for s in segment_files if s]
         timestamps = []
         for seg in timeline_segments:
-            if seg['type'] == 'intro': timestamps.append(f"{format_timestamp(seg['start'])} Intro")
-            elif seg['type'] == 'rank': timestamps.append(f"{format_timestamp(seg['start'])} - {seg['rank']} {seg['product']['title']}")
-            elif seg['type'] == 'outro': timestamps.append(f"{format_timestamp(seg['start'])} Outro")
+            if seg['type'] == 'intro':
+                timestamps.append(f"{format_timestamp(seg['start'])} Intro")
+            elif seg['type'] == 'rank':
+                timestamps.append(f"{format_timestamp(seg['start'])} - {seg['rank']} {seg['product']['title']}")
+            elif seg['type'] == 'product':
+                # Single-ASIN / product segments also deserve a chapter so the
+                # product name appears in the description.
+                p_title = (seg.get('product') or {}).get('title') or ''
+                if p_title:
+                    timestamps.append(f"{format_timestamp(seg['start'])} {p_title}")
+            elif seg['type'] == 'outro':
+                timestamps.append(f"{format_timestamp(seg['start'])} Outro")
 
         # Final Concatenation
         final_list_txt = os.path.join(base_dir, "final_files.txt")
@@ -3244,7 +3253,14 @@ async def main_pipeline():
         try:
             # Add Timestamps to description
             if timestamps:
-                ts_text = "Timestamps:\n" + "\n".join(timestamps)
+                # Rewrite chapters so they carry the keyword and product names —
+                # keyword-rich chapters surface as separate YouTube search results.
+                try:
+                    chapters = metadata_generator._build_chapters(human_kw, processed, timestamps)
+                except Exception as ch_err:
+                    print(f"[WARNING] Chapter optimisation skipped: {ch_err}")
+                    chapters = timestamps
+                ts_text = "Chapters:\n" + "\n".join(chapters)
                 # Replace [TIMESTAMPS_HERE] if present
                 if "[TIMESTAMPS_HERE]" in meta['description']:
                     meta['description'] = meta['description'].replace("[TIMESTAMPS_HERE]", ts_text)
