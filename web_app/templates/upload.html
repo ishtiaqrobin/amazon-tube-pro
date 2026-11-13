@@ -1170,6 +1170,7 @@
         // ---------------- Multi-channel support ----------------
         let activeChannelIndex = 0;
         let channelGroups = [];   // [{name, slots:[index,...]}]
+        let activeProfileId = ''; // channel profile linked to the active channel
 
         async function loadChannels() {
             try {
@@ -1225,8 +1226,25 @@
 
                 // Rebuild the shadcn dropdown so it reflects the new options.
                 if (typeof initShadcnSelect === 'function') initShadcnSelect(sel);
+
+                // Resolve which channel profile this slot belongs to so the
+                // video list can be filtered to that channel only.
+                await resolveActiveProfile();
             } catch (e) {
                 console.error("Could not load channels:", e);
+            }
+        }
+
+        // Maps the active YouTube slot to its channel profile id.
+        async function resolveActiveProfile() {
+            try {
+                const resp = await fetch('/channel_profiles');
+                const data = await resp.json();
+                const profiles = data.profiles || [];
+                const match = profiles.find(p => Number(p.channel_index) === Number(activeChannelIndex));
+                activeProfileId = match ? (match.id || '') : '';
+            } catch (e) {
+                activeProfileId = '';
             }
         }
 
@@ -1263,6 +1281,12 @@
 
                 // Playlists belong to the channel, so refresh them.
                 await loadPlaylists();
+
+                // Re-resolve the profile and reload the list so only this
+                // channel's videos are shown.
+                await resolveActiveProfile();
+                await loadVideos();
+
                 showModal("Channel Switched",
                     `Uploads will now go to ${group.name}.`, "success");
             } catch (e) {
@@ -1630,7 +1654,11 @@
         }
 
         async function loadVideos() {
-            const resp = await fetch('/list_videos');
+            // Only show videos generated for the currently selected channel.
+            const url = activeProfileId
+                ? `/list_videos?profile=${encodeURIComponent(activeProfileId)}`
+                : '/list_videos';
+            const resp = await fetch(url);
             videos = await resp.json();
             const list = document.getElementById('videoList');
             const selBar = document.getElementById('selectionBar');
@@ -1640,7 +1668,10 @@
             lastClickedIndex = null;
 
             if (videos.length === 0) {
-                list.innerHTML = '<div class="shadcn-card p-12 text-center text-muted-foreground text-xs font-medium">No generated videos found.</div>';
+                const channelLabel = activeProfileId
+                    ? `No videos found for this channel. Generate videos from the Creator page with this channel selected.`
+                    : 'No generated videos found.';
+                list.innerHTML = `<div class="shadcn-card p-12 text-center text-muted-foreground text-xs font-medium">${channelLabel}</div>`;
                 if (selBar) selBar.classList.add('hidden');
                 document.getElementById('bulkControls').classList.add('hidden');
                 return;
@@ -1676,6 +1707,10 @@
                                 </span>
                             </div>
                             <div class="flex items-center gap-2">
+                                ${v.channel_name ? `
+                                <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 inline-flex items-center gap-1">
+                                    <i data-lucide="tv" class="w-3 h-3"></i>${escapeHtml(v.channel_name)}
+                                </span>` : ''}
                                 <span class="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border">
                                     KW: ${v.keyword}
                                 </span>
@@ -2624,7 +2659,8 @@
                         privacy: privacy === 'scheduled' ? 'private' : privacy,
                         playlist_id: pl,
                         publish_at: isoDate,
-                        channel_index: activeChannelIndex
+                        channel_index: activeChannelIndex,
+                        profile: activeProfileId
                     })
                 });
                 clearInterval(progressInterval);
@@ -2818,7 +2854,8 @@
                             privacy: privacy === 'scheduled' ? 'private' : privacy,
                             playlist_id: pl,
                             publish_at: isoDate,
-                            channel_index: activeChannelIndex
+                            channel_index: activeChannelIndex,
+                            profile: activeProfileId
                         })
                     });
                     clearInterval(progressInterval);

@@ -347,6 +347,31 @@ def mark_video_uploaded(keyword, video_id):
     with open(UPLOADED_VIDEOS_FILE, 'w', encoding='utf-8') as f:
         json.dump(uploaded, f, indent=4)
 
+
+def _profile_for_channel_index(channel_index):
+    """Returns the channel profile id linked to a YouTube account slot.
+
+    Profiles store ``channel_index`` (0-based slot). When the caller does not
+    send an explicit profile we use this mapping so the guard still works for
+    older clients.
+    """
+    if channel_index is None:
+        return ''
+    try:
+        idx = int(channel_index)
+    except (TypeError, ValueError):
+        return ''
+    settings = get_settings()
+    for prof in (settings.get('channel_profiles') or []):
+        if not isinstance(prof, dict):
+            continue
+        try:
+            if int(prof.get('channel_index')) == idx:
+                return (prof.get('id') or '').strip()
+        except (TypeError, ValueError):
+            continue
+    return ''
+
 def get_machine_id():
     """পিসির ইউনিক হার্ডওয়্যার আইডি বের করে (Windows এ একাধিক পদ্ধতিতে চেষ্টা করবে)"""
     try:
@@ -1243,6 +1268,13 @@ def authenticate():
 def list_videos():
     folders = []
     uploaded_data = get_uploaded_videos()
+
+    # Optional channel filter. ``?profile=smart_picks`` returns only the videos
+    # that were generated for that channel profile. ``?profile=__unassigned__``
+    # returns videos with no channel tag (older generations).
+    profile_filter = (request.args.get('profile') or '').strip()
+    show_unassigned = profile_filter == '__unassigned__'
+
     if os.path.exists(CREATED_FILES_DIR):
         for keyword_dir in os.listdir(CREATED_FILES_DIR):
             k_path = os.path.join(CREATED_FILES_DIR, keyword_dir)
@@ -1297,6 +1329,27 @@ def list_videos():
                                 yt_title = f.read().strip()
                     except: pass
 
+                # Read the channel tag written by the generator.
+                video_profile = ''
+                video_channel_name = ''
+                meta_file = os.path.join(k_path, 'metadata.json')
+                if os.path.exists(meta_file):
+                    try:
+                        with open(meta_file, 'r', encoding='utf-8') as f:
+                            _m = json.load(f)
+                        video_profile = (_m.get('channel_profile') or '').strip()
+                        video_channel_name = (_m.get('channel_name') or '').strip()
+                    except Exception:
+                        pass
+
+                # Apply the channel filter.
+                if profile_filter:
+                    if show_unassigned:
+                        if video_profile:
+                            continue
+                    elif video_profile != profile_filter:
+                        continue
+
                 folders.append({
                     "keyword": keyword_dir,
                     "yt_title": yt_title,
@@ -1310,7 +1363,9 @@ def list_videos():
                     "video_name": v_name,
                     "file_size": file_size,
                     "duration": duration,
-                    "is_uploaded": keyword_dir in uploaded_data
+                    "is_uploaded": keyword_dir in uploaded_data,
+                    "channel_profile": video_profile,
+                    "channel_name": video_channel_name,
                 })
     return jsonify(folders)
 
@@ -1727,7 +1782,38 @@ def upload_video():
         title = meta.get('title') or keyword
         description = meta.get('description') or ""
         raw_tags = meta.get('tags') or ""
-        
+
+        # --- Channel guard -------------------------------------------------
+        # A video generated for one channel must never be published to another.
+        # The check is a single dict lookup on metadata we already loaded, so it
+        # costs nothing measurable compared to the upload itself.
+        video_profile = (meta.get('channel_profile') or '').strip()
+        if video_profile:
+            requested_profile = (data.get('profile') or '').strip()
+            if not requested_profile:
+                # Fall back to the profile linked to the target channel slot.
+                requested_profile = _profile_for_channel_index(data.get('channel_index'))
+
+            if requested_profile and requested_profile != video_profile:
+                video_channel = meta.get('channel_name') or video_profile
+                settings = get_settings()
+                profiles = settings.get('channel_profiles') or []
+                target = next((p for p in profiles if p.get('id') == requested_profile), None)
+                target_name = (target or {}).get('name') or requested_profile
+                print(f"[UPLOAD BLOCKED] '{keyword}' belongs to '{video_channel}' "
+                      f"but upload was requested for '{target_name}'")
+                return jsonify({
+                    "success": False,
+                    "error": (
+                        f"This video was created for the '{video_channel}' channel. "
+                        f"Switch to that channel before uploading, or regenerate it "
+                        f"for '{target_name}'."
+                    ),
+                    "video_channel": video_channel,
+                    "video_profile": video_profile,
+                    "requested_profile": requested_profile,
+                }), 409
+
         if isinstance(raw_tags, str):
             # Split by comma, newline, or semicolon
             tags_list = [t.strip() for t in re.split(r'[,\n;]', raw_tags) if t.strip()]

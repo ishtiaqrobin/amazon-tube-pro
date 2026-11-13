@@ -3462,6 +3462,19 @@ async def main_pipeline():
                         meta['description'] = f"{ts_text}\n\n{meta['description']}"
 
             # 1. Save metadata as JSON for the web app and text files for manual use
+            # Record which channel profile produced this video so the upload page
+            # can filter by channel and refuse to publish to the wrong account.
+            if ACTIVE_PROFILE:
+                prof = get_channel_profile(ACTIVE_PROFILE) or {}
+                meta['channel_profile'] = ACTIVE_PROFILE
+                meta['channel_name'] = prof.get('name') or ACTIVE_PROFILE
+                if prof.get('channel_index') is not None:
+                    meta['channel_index'] = prof.get('channel_index')
+                print(f"[PROFILE] Tagged metadata with channel profile '{ACTIVE_PROFILE}'")
+            else:
+                meta['channel_profile'] = ''
+                meta['channel_name'] = ''
+
             with open(os.path.join(base_dir, "metadata.json"), "w", encoding="utf-8") as f:
                 json.dump(meta, f, indent=4, ensure_ascii=False)
 
