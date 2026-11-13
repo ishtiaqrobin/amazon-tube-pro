@@ -2771,7 +2771,8 @@ def _generate_landscape_thumbnail_asset(base_dir, keyword, human_kw, meta, thumb
             thumb_generated = google_labs_thumbnail.generate_google_labs_thumbnail(
                 keyword_folder_path=base_dir,
                 output_path=thumb_path,
-                title_text=formatted_thumb_title
+                title_text=formatted_thumb_title,
+                keyword=human_kw,
             )
         except Exception as gl_e:
             print(f"[WARNING] Google Labs Playwright generation failed: {gl_e}. Falling back to standard canvas generator.")

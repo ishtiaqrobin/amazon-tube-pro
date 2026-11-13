@@ -6,3 +6,6 @@ requests
 edge-tts
 aiohttp
 cartesia
+# Google Labs AI thumbnail generator (browser automation).
+# After installing, run: python -m playwright install chromium
+playwright

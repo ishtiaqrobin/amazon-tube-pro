@@ -5,6 +5,183 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+
+# ---------------------------------------------------------------------------
+# Thumbnail text building
+# ---------------------------------------------------------------------------
+# The AI generator used to receive the full YouTube title, which is 40-50
+# characters long. The prompt forces the text into exactly 3 lines at one
+# uniform font size, so long titles shrink the type until it is unreadable on
+# mobile. These helpers build a short, punchy thumbnail text instead.
+#
+# Three modes are supported (selectable in Settings):
+#   keyword  -> just the product keyword, e.g. "TEA CUP SET"
+#   title    -> the legacy behaviour (full YouTube title)
+#   hybrid   -> keyword on top, a short hook line underneath
+#
+# The number of lines adapts to the text length so short keywords stay on one
+# line instead of being split into "TEA / CUP / SET".
+
+THUMB_TEXT_MODES = ("keyword", "title", "hybrid")
+
+# Words that carry no search value on a thumbnail.
+_STOPWORDS = {
+    "a", "an", "the", "for", "and", "or", "of", "to", "in", "on", "with",
+    "best", "top", "review", "reviews", "buy", "guide", "vs", "you", "your",
+    "dont", "don't", "doesnt", "doesn't", "until", "these", "this", "that",
+    "see", "worth", "money", "actually", "work", "works", "compared",
+    "tested", "ranked", "picks", "pick", "new", "get", "make", "makes",
+}
+
+
+def _load_thumb_settings():
+    """Reads the thumbnail-related keys from web_app/settings.json."""
+    defaults = {
+        "thumb_text_mode": "keyword",
+        "thumb_use_top": True,
+        "thumb_use_year": True,
+        "year": "2026",
+    }
+    try:
+        import json
+        settings_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "web_app", "settings.json",
+        )
+        if os.path.exists(settings_path):
+            with open(settings_path, "r", encoding="utf-8") as f:
+                s = json.load(f)
+            defaults["thumb_text_mode"] = s.get("thumb_text_mode", defaults["thumb_text_mode"])
+            defaults["thumb_use_top"] = s.get("thumb_use_top", defaults["thumb_use_top"])
+            defaults["thumb_use_year"] = s.get("thumb_use_year", defaults["thumb_use_year"])
+            defaults["year"] = str(s.get("year", defaults["year"]))
+    except Exception:
+        pass
+    return defaults
+
+
+def _clean_keyword(keyword):
+    """Normalises a keyword: underscores to spaces, collapse whitespace."""
+    if not keyword:
+        return ""
+    text = str(keyword).replace("_", " ").replace("-", " ")
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def _strip_noise(text):
+    """Removes years, pipes and dangling punctuation from a title fragment."""
+    if not text:
+        return ""
+    text = text.split("|")[0]
+    text = re.sub(r"\b20\d{2}\b|\b203\d\b", "", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"^[-:,\s]+|[-:,\s]+$", "", text).strip()
+    return text
+
+
+def _split_into_lines(text, max_lines=3):
+    """Splits text into at most ``max_lines`` balanced lines on word boundaries."""
+    words = text.split()
+    if not words:
+        return []
+    if len(words) <= max_lines:
+        return words
+
+    # Greedy balance: aim for an even character count per line.
+    total = sum(len(w) for w in words) + len(words) - 1
+    target = total / max_lines
+    lines, current = [], ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        remaining_lines = max_lines - len(lines)
+        remaining_words = len(words) - sum(len(l.split()) for l in lines)
+        if current and len(candidate) > target and remaining_lines > 1 and remaining_words >= remaining_lines:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    return lines[:max_lines]
+
+
+def _line_count_for(text):
+    """Picks 1, 2 or 3 lines based on how long the text is."""
+    length = len(text)
+    if length <= 14:
+        return 1
+    if length <= 30:
+        return 2
+    return 3
+
+
+def build_thumbnail_text(keyword, title_text="", mode=None, settings=None):
+    """Builds the text that will be rendered on the thumbnail.
+
+    Returns a dict with:
+        ``text``   - the full string handed to the AI prompt
+        ``lines``  - list of lines (1-3) the prompt should use
+        ``mode``   - the mode that produced it
+    """
+    cfg = settings or _load_thumb_settings()
+    mode = (mode or cfg.get("thumb_text_mode") or "keyword").strip().lower()
+    if mode not in THUMB_TEXT_MODES:
+        mode = "keyword"
+
+    clean_kw = _clean_keyword(keyword)
+    clean_title = _strip_noise(title_text)
+
+    if mode == "title":
+        text = clean_title or clean_kw
+    elif mode == "hybrid":
+        # Keyword on top, short hook underneath. The hook must add information
+        # the keyword does not already carry, otherwise it just repeats it.
+        hook = ""
+        if clean_title:
+            m = re.search(r"\b(\d+)\s+(?:best|top)\b", clean_title, re.IGNORECASE)
+            if m:
+                hook = f"{m.group(1)} BEST PICKS"
+            else:
+                # Drop words that already appear in the keyword, plus filler.
+                kw_words = {w.lower() for w in clean_kw.split()}
+                words = [
+                    re.sub(r"[^A-Za-z0-9']", "", w)
+                    for w in clean_title.split()
+                    if w.lower() not in _STOPWORDS and w.lower() not in kw_words
+                ]
+                words = [w for w in words if w]
+                if words:
+                    hook = " ".join(words[:3]).upper()
+        # Only keep the hook when it is genuinely different from the keyword
+        # and carries enough information to be worth a second line.
+        if hook:
+            hook_clean = hook.strip().upper()
+            if hook_clean == clean_kw.upper() or len(hook_clean) < 6:
+                hook = ""
+        text = f"{clean_kw}\n{hook}".strip() if hook else clean_kw
+    else:  # keyword
+        text = clean_kw
+
+    if not text:
+        text = "BEST PRODUCT"
+
+    # Optional "TOP N" prefix for the keyword modes.
+    if mode in ("keyword", "hybrid") and cfg.get("thumb_use_top"):
+        if not re.match(r"^\s*top\s*\d+", text, re.IGNORECASE):
+            text = f"TOP {text}"
+
+    text = text.upper()
+
+    # Line count: hybrid already has an explicit break.
+    if "\n" in text:
+        lines = [l.strip() for l in text.split("\n") if l.strip()]
+    else:
+        lines = _split_into_lines(text, _line_count_for(text))
+
+    return {"text": text, "lines": lines, "mode": mode}
+
+
 def extract_title_for_prompt(title_text):
     """
     Extracts title before vertical slash '|' and formats according to thumbnail settings (use_top and use_year).
@@ -36,10 +213,17 @@ async def generate_google_labs_thumbnail_async(
     prompt_template_path=None,
     user_data_dir=None,
     headless=False,
-    timeout=60000
+    timeout=60000,
+    keyword=None,
+    text_mode=None
 ):
     """
     Asynchronously generates a YouTube thumbnail using Playwright on Google Labs FX (Flow).
+
+    ``keyword``   - the product keyword (e.g. "Tea Cup Set"). Used as the
+                    thumbnail text when ``text_mode`` is "keyword" or "hybrid".
+    ``text_mode`` - "keyword" | "title" | "hybrid". Falls back to the value
+                    stored in settings.json (``thumb_text_mode``).
     """
     try:
         from playwright.async_api import async_playwright
@@ -49,29 +233,37 @@ async def generate_google_labs_thumbnail_async(
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
 
-    # 1. Determine Title
-    clean_title = ""
+    # 1. Resolve the raw title (used by the "title" and "hybrid" modes)
+    raw_title = ""
     if title_text:
-        clean_title = extract_title_for_prompt(title_text)
+        raw_title = title_text
     elif keyword_folder_path and os.path.exists(keyword_folder_path):
         title_file = os.path.join(keyword_folder_path, "yt_title.txt")
         if os.path.exists(title_file):
             try:
                 with open(title_file, "r", encoding="utf-8") as f:
                     raw_title = f.read().strip()
-                    clean_title = extract_title_for_prompt(raw_title)
             except Exception as e:
                 print(f"[GOOGLE LABS THUMB] Error reading yt_title.txt: {e}")
 
-    if not clean_title and keyword_folder_path:
-        clean_title = extract_title_for_prompt(os.path.basename(keyword_folder_path))
+    # 2. Resolve the keyword (used by the "keyword" and "hybrid" modes)
+    raw_keyword = keyword or ""
+    if not raw_keyword and keyword_folder_path:
+        raw_keyword = os.path.basename(keyword_folder_path)
+
+    # 3. Build the on-thumbnail text according to the selected mode
+    built = build_thumbnail_text(raw_keyword, raw_title, mode=text_mode)
+    clean_title = built["text"]
+    thumb_lines = built["lines"]
 
     if not clean_title:
         clean_title = "BEST PRODUCT REVIEW"
+        thumb_lines = ["BEST", "PRODUCT", "REVIEW"]
 
-    print(f"[GOOGLE LABS THUMB] Extracted Title for Prompt: '{clean_title}'")
+    print(f"[GOOGLE LABS THUMB] Text mode: '{built['mode']}'")
+    print(f"[GOOGLE LABS THUMB] Thumbnail text ({len(thumb_lines)} line(s)): {thumb_lines}")
 
-    # 2. Read Prompt Template
+    # 4. Read Prompt Template
     if not prompt_template_path:
         prompt_template_path = os.path.join(script_dir, "thumbnail_prompt.txt")
 
@@ -84,6 +276,10 @@ async def generate_google_labs_thumbnail_async(
         prompt_template = "Create ONE high-CTR YouTube thumbnail in 16:9 aspect ratio.\nTITLE: [TITLE]"
 
     full_prompt = prompt_template.replace("[TITLE]", clean_title)
+    # Tell the model exactly how many lines to use so short keywords are not
+    # chopped into "TEA / CUP / SET".
+    full_prompt = full_prompt.replace("[LINE_COUNT]", str(len(thumb_lines)))
+    full_prompt = full_prompt.replace("[LINES]", " / ".join(thumb_lines))
 
     # 3. Setup Directories
     if not user_data_dir:

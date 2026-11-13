@@ -15,11 +15,13 @@ Layout:
 Text:
 • Convert TITLE to ALL UPPERCASE.
 • Display ONLY the TITLE.
-• Keep all three text lines exactly the same font size, weight, and spacing for a clean, balanced appearance.
+• Arrange the TITLE in EXACTLY [LINE_COUNT] line(s), split like this: [LINES]
+• Do NOT add, remove, merge or reorder any words. Use the exact line breaks given above.
+• Keep all text lines exactly the same font size, weight, and spacing for a clean, balanced appearance.
+• Make the text as LARGE and BOLD as possible while staying inside the left 45% area. The text must be readable on a small mobile screen.
 • Use bright, highly saturated colors with strong contrast to the background, ensuring maximum readability and visual impact.
 • Do NOT add any other text, numbers, badges, labels, logos, icons, stars, ribbons, stickers, or watermarks.
-• Arrange the TITLE in exactly 3 lines.
-• Use three different vibrant colors (one color per line).
+• Use a different vibrant color per line.
 • Use a bold, condensed, premium sans-serif font with excellent readability on mobile devices.
 • Apply a subtle soft shadow or glow for depth without reducing clarity.
 • Make the TITLE the strongest visual element.

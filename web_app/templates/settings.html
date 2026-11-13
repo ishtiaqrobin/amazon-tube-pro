@@ -1138,7 +1138,8 @@
                     <div>
                         <label class="block text-xs font-semibold text-foreground mb-1.5">YouTube Thumbnail
                             Method</label>
-                        <select id="thumbnail_method" class="w-full text-xs font-medium">
+                        <select id="thumbnail_method" class="w-full text-xs font-medium"
+                            onchange="toggleThumbTextMode()">
                             <option value="brush_badge">High-CTR Brush & Badge Generator (5 Best / Hero / Year)</option>
                             <option value="avatar_canvas">Avatar Canvas Generator (Person Avatar & Product Cutouts)
                             </option>
@@ -1154,6 +1155,37 @@
                         </p>
                     </div>
 
+                    <!-- Thumbnail Text Source (Google Labs AI) -->
+                    <div id="thumb_text_mode_wrap" class="p-4 bg-muted/40 border border-border rounded-lg space-y-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="type" class="w-4 h-4 text-primary"></i>
+                            <span class="text-xs font-semibold text-foreground">Thumbnail Text Source</span>
+                            <span
+                                class="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-medium">Google
+                                Labs AI</span>
+                        </div>
+                        <p class="text-[10px] text-muted-foreground leading-relaxed">
+                            Controls what text the AI writes on the thumbnail. Long YouTube titles force the font to
+                            shrink, so the product keyword is usually the best choice.
+                        </p>
+                        <div>
+                            <label class="block text-xs font-medium text-foreground mb-1">Text Mode</label>
+                            <select id="thumb_text_mode" class="shadcn-select w-full text-xs"
+                                onchange="updateThumbTextPreview()">
+                                <option value="keyword">Keyword only — short &amp; large (recommended)</option>
+                                <option value="hybrid">Hybrid — keyword + short hook line</option>
+                                <option value="title">Full YouTube title — legacy behaviour</option>
+                            </select>
+                        </div>
+                        <div id="thumb_text_preview" class="p-3 bg-background border border-border rounded-md">
+                            <span class="text-[10px] text-muted-foreground block mb-1.5">Preview</span>
+                            <div id="thumb_text_preview_body"
+                                class="font-mono text-[11px] text-foreground leading-relaxed whitespace-pre-line">
+                                —
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Top & Year Toggles -->
                     <div class="space-y-3 pt-2">
                         <label class="block text-xs font-semibold text-foreground">Content Inclusions</label>
@@ -1166,7 +1198,7 @@
                                     Running Shoes"</span>
                             </div>
                             <label class="switch scale-90">
-                                <input type="checkbox" id="thumb_use_top" checked>
+                                <input type="checkbox" id="thumb_use_top" checked onchange="updateThumbTextPreview()">
                                 <span class="slider"></span>
                             </label>
                         </div>
@@ -2672,6 +2704,7 @@
                     searchPlaceholder: 'Search voices (e.g. US, Guy, Jenny)...'
                 });
                 initShadcnSelect(document.getElementById('thumbnail_method'));
+                initShadcnSelect(document.getElementById('thumb_text_mode'));
                 initShadcnSelect(document.getElementById('shorts_thumb_template'));
                 initShadcnSelect(document.getElementById('shorts_thumb_accent_mode'));
                 initShadcnSelect(document.getElementById('prof_channel_index'));
@@ -2683,6 +2716,7 @@
 
                 toggleLLMSettings();
                 toggleTTSSettings();
+                toggleThumbTextMode();
                 syncSlidersFromHidden();
                 if (window.lucide) lucide.createIcons();
             } catch (err) {
@@ -3133,6 +3167,135 @@
             if (elevenLabsSettings) elevenLabsSettings.classList.toggle('hidden', service !== 'elevenlabs');
             if (cartesiaSettings) cartesiaSettings.classList.toggle('hidden', service !== 'cartesia');
             if (ai33proSettings) ai33proSettings.classList.toggle('hidden', service !== 'ai33pro');
+        }
+
+        // ---------------- Thumbnail text source (Google Labs AI) ----------------
+        // Mirrors build_thumbnail_text() in app_files/google_labs_thumbnail.py so
+        // the preview matches what the AI will actually be asked to render.
+        const THUMB_STOPWORDS = new Set([
+            'a', 'an', 'the', 'for', 'and', 'or', 'of', 'to', 'in', 'on', 'with',
+            'best', 'top', 'review', 'reviews', 'buy', 'guide', 'vs', 'you', 'your',
+            'dont', "don't", 'doesnt', "doesn't", 'until', 'these', 'this', 'that',
+            'see', 'worth', 'money', 'actually', 'work', 'works', 'compared',
+            'tested', 'ranked', 'picks', 'pick', 'new', 'get', 'make', 'makes'
+        ]);
+
+        function thumbCleanKeyword(kw) {
+            return String(kw || '').replace(/[_-]/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+
+        function thumbStripNoise(text) {
+            if (!text) return '';
+            let t = String(text).split('|')[0];
+            t = t.replace(/\b20\d{2}\b|\b203\d\b/g, '');
+            t = t.replace(/\s+/g, ' ').trim();
+            t = t.replace(/^[-:,\s]+|[-:,\s]+$/g, '').trim();
+            return t;
+        }
+
+        function thumbSplitLines(text, maxLines) {
+            const words = text.split(/\s+/).filter(Boolean);
+            if (!words.length) return [];
+            if (words.length <= maxLines) return words;
+            const total = words.reduce((a, w) => a + w.length, 0) + words.length - 1;
+            const target = total / maxLines;
+            const lines = [];
+            let current = '';
+            for (const word of words) {
+                const candidate = (current ? current + ' ' : '') + word;
+                const remainingLines = maxLines - lines.length;
+                const usedWords = lines.reduce((a, l) => a + l.split(/\s+/).length, 0);
+                const remainingWords = words.length - usedWords;
+                if (current && candidate.length > target && remainingLines > 1 && remainingWords >= remainingLines) {
+                    lines.push(current);
+                    current = word;
+                } else {
+                    current = candidate;
+                }
+            }
+            if (current) lines.push(current);
+            return lines.slice(0, maxLines);
+        }
+
+        function thumbLineCount(text) {
+            if (text.length <= 14) return 1;
+            if (text.length <= 30) return 2;
+            return 3;
+        }
+
+        function buildThumbTextPreview(keyword, title, mode) {
+            const kw = thumbCleanKeyword(keyword);
+            const cleanTitle = thumbStripNoise(title);
+            let text = '';
+
+            if (mode === 'title') {
+                text = cleanTitle || kw;
+            } else if (mode === 'hybrid') {
+                let hook = '';
+                if (cleanTitle) {
+                    const m = cleanTitle.match(/\b(\d+)\s+(?:best|top)\b/i);
+                    if (m) {
+                        hook = m[1] + ' BEST PICKS';
+                    } else {
+                        const kwWords = new Set(kw.toLowerCase().split(/\s+/).filter(Boolean));
+                        const words = cleanTitle.split(/\s+/)
+                            .map(w => w.replace(/[^A-Za-z0-9']/g, ''))
+                            .filter(w => w && !THUMB_STOPWORDS.has(w.toLowerCase()) && !kwWords.has(w.toLowerCase()));
+                        if (words.length) hook = words.slice(0, 3).join(' ').toUpperCase();
+                    }
+                }
+                if (hook) {
+                    const h = hook.trim().toUpperCase();
+                    if (h === kw.toUpperCase() || h.length < 6) hook = '';
+                }
+                text = hook ? kw + '\n' + hook : kw;
+            } else {
+                text = kw;
+            }
+
+            if (!text) text = 'BEST PRODUCT';
+
+            const useTop = document.getElementById('thumb_use_top')?.checked;
+            if ((mode === 'keyword' || mode === 'hybrid') && useTop) {
+                if (!/^\s*top\s*\d+/i.test(text)) text = 'TOP ' + text;
+            }
+
+            text = text.toUpperCase();
+
+            let lines;
+            if (text.includes('\n')) {
+                lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+            } else {
+                lines = thumbSplitLines(text, thumbLineCount(text));
+            }
+            return { text, lines };
+        }
+
+        function toggleThumbTextMode() {
+            const wrap = document.getElementById('thumb_text_mode_wrap');
+            const method = document.getElementById('thumbnail_method')?.value;
+            if (wrap) wrap.classList.toggle('hidden', method !== 'google_labs');
+            updateThumbTextPreview();
+        }
+
+        function updateThumbTextPreview() {
+            const body = document.getElementById('thumb_text_preview_body');
+            if (!body) return;
+            const sel = document.getElementById('thumb_text_mode');
+            // Keep the custom dropdown label in sync when the value is set
+            // programmatically (e.g. after loading settings).
+            if (sel && sel._syncCustomSelect) sel._syncCustomSelect();
+            const mode = sel?.value || 'keyword';
+
+            // Use the first keyword from the textarea as a realistic sample.
+            const raw = document.getElementById('keywords_asin')?.value || '';
+            const firstLine = raw.split('\n').map(l => l.trim()).filter(Boolean)[0] || '';
+            const sampleKw = firstLine.split(',')[0].trim() || 'Tea Cup Set';
+            const sampleTitle = 'Best ' + sampleKw + ' 2026: 5 Tested & Ranked';
+
+            const built = buildThumbTextPreview(sampleKw, sampleTitle, mode);
+            body.textContent = built.lines.join('\n');
+            body.dataset.lineCount = built.lines.length;
         }
 
         async function saveAllSettings() {
