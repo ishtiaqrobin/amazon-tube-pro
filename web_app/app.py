@@ -372,6 +372,57 @@ def _profile_for_channel_index(channel_index):
             continue
     return ''
 
+
+def _wait_for_video_processing(service, video_id, timeout=180, interval=5):
+    """Blocks until YouTube finishes processing a freshly uploaded video.
+
+    YouTube only applies a custom thumbnail to a **Short** once the video has
+    finished processing. Calling ``thumbnails().set`` earlier returns success
+    but the thumbnail is silently discarded, which is why Shorts appeared to
+    have no thumbnail while regular videos worked.
+
+    Returns True when processing succeeded, False on timeout or error. The
+    caller still attempts the thumbnail upload either way, so a slow video
+    never blocks the whole upload.
+    """
+    if not video_id:
+        return False
+
+    deadline = time.time() + timeout
+    attempt = 0
+    while time.time() < deadline:
+        attempt += 1
+        try:
+            resp = service.videos().list(
+                part='processingDetails,status',
+                id=video_id
+            ).execute()
+            items = resp.get('items') or []
+            if not items:
+                print(f"[PROCESSING] {video_id}: video not visible yet (attempt {attempt})")
+            else:
+                details = items[0].get('processingDetails') or {}
+                status = details.get('processingStatus', '')
+                upload_status = (items[0].get('status') or {}).get('uploadStatus', '')
+                print(f"[PROCESSING] {video_id}: {status or upload_status or 'unknown'} (attempt {attempt})")
+
+                if status == 'succeeded':
+                    return True
+                if status in ('failed', 'terminated'):
+                    print(f"[PROCESSING] {video_id}: processing {status}")
+                    return False
+                # Some uploads report uploadStatus=processed without details.
+                if not status and upload_status == 'processed':
+                    return True
+        except Exception as e:
+            print(f"[PROCESSING] {video_id}: check failed ({str(e)[:120]})")
+
+        time.sleep(interval)
+
+    print(f"[PROCESSING] {video_id}: timed out after {timeout}s; uploading thumbnail anyway")
+    return False
+
+
 def get_machine_id():
     """পিসির ইউনিক হার্ডওয়্যার আইডি বের করে (Windows এ একাধিক পদ্ধতিতে চেষ্টা করবে)"""
     try:
@@ -1946,6 +1997,11 @@ def upload_video():
         thumb_path = next((p for p in thumb_candidates if os.path.exists(p)), thumb_candidates[-1])
 
         if video_id and os.path.exists(thumb_path):
+            # YouTube only applies a custom thumbnail to a Short once the video
+            # has finished processing. Uploading too early silently succeeds but
+            # the thumbnail never appears. Wait for processingStatus=succeeded.
+            _wait_for_video_processing(service, video_id, timeout=180)
+
             try:
                 # Use a small chunksize for thumbnail upload too
                 thumb_media = MediaFileUpload(thumb_path, mimetype='image/jpeg')

@@ -9,8 +9,15 @@ Layout:
 • Left 45%: TITLE only.
 • Right 55%: ONE large hero product image only.
 • Do NOT create a collage or multiple products.
-• Leave comfortable safe margins around all edges to prevent YouTube cropping and timestamp overlap.
 • Keep the overall composition balanced and uncluttered.
+
+SAFE AREA — CRITICAL:
+• The canvas is 1920 px wide. All text and the product MUST stay inside the central 88% of the width (x = 115 px to x = 1805 px).
+• Leave at least 115 px (6% of the width) of empty margin on the LEFT edge and the same on the RIGHT edge.
+• Leave at least 65 px (6% of the height) of empty margin on the TOP edge and the same on the BOTTOM edge.
+• NEVER let any letter, word, product edge or shadow touch or cross the canvas border.
+• If the text is too wide to fit, REDUCE THE FONT SIZE until it fits. Never crop, clip or bleed the text off the edge.
+• The full TITLE must be 100% visible and readable — no letter may be cut off.
 
 Text:
 • Convert TITLE to ALL UPPERCASE.
@@ -18,7 +25,8 @@ Text:
 • Arrange the TITLE in EXACTLY [LINE_COUNT] line(s), split like this: [LINES]
 • Do NOT add, remove, merge or reorder any words. Use the exact line breaks given above.
 • Keep all text lines exactly the same font size, weight, and spacing for a clean, balanced appearance.
-• Make the text as LARGE and BOLD as possible while staying inside the left 45% area. The text must be readable on a small mobile screen.
+• Size the text so the WIDEST line still fits inside the left 45% area with visible margin on both sides.
+• Make the text as LARGE and BOLD as possible while staying inside the safe area. The text must be readable on a small mobile screen.
 • Use bright, highly saturated colors with strong contrast to the background, ensuring maximum readability and visual impact.
 • Do NOT add any other text, numbers, badges, labels, logos, icons, stars, ribbons, stickers, or watermarks.
 • Use a different vibrant color per line.
@@ -31,6 +39,7 @@ Product:
 • No branding, logos, packaging text, labels, or watermarks.
 • Studio-quality lighting with realistic reflections and crisp details.
 • Keep the product large, sharp, and visually dominant on the right side.
+• The product must sit fully inside the safe area — nothing may be cut off at the edges.
 
 Background:
 Create an immersive environment based on the TITLE keyword.

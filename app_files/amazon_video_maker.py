@@ -219,6 +219,9 @@ SHORTS_THUMB_FONT = "Roboto_Condensed-Black.ttf"
 SHORTS_THUMB_MAX_WORDS = 6
 SHORTS_THUMB_VARIATION_SALT = ""
 SHORTS_THUMB_DUAL_16X9 = True
+# Which engine builds the 9:16 thumbnail: "canvas" (PIL, fast) or
+# "google_labs" (AI via Playwright, slower but far more striking).
+SHORTS_THUMB_METHOD = "canvas"
 
 ACTIVE_TRANSITIONS = ["fade", "wipeleft", "wiperight", "wipeup", "wipedown", "slideleft", "slideright", "slideup", "slidedown", "circlecrop", "rectcrop", "distance", "fadeblack", "fadewhite", "radial", "smoothleft", "smoothright", "smoothup", "smoothdown", "circleopen", "circleclose", "vertopen", "vertclose", "horzopen", "horzclose", "dissolve", "pixelize", "diagtl", "diagtr", "diagbl", "diagbr", "hlslice"]
 SHORTS_MODE = False
@@ -390,6 +393,7 @@ def load_settings_from_external():
     global SHORTS_THUMB_TEXT_OUTLINE
     global SHORTS_THUMB_GLOW_COLOR, SHORTS_THUMB_GLOW_RADIUS, SHORTS_THUMB_GLOW_OPACITY
     global SHORTS_THUMB_FONT, SHORTS_THUMB_MAX_WORDS, SHORTS_THUMB_VARIATION_SALT, SHORTS_THUMB_DUAL_16X9
+    global SHORTS_THUMB_METHOD
     global CHANNEL_PROFILES, ACTIVE_PROFILE, INTRO_CLIP_FILE
     global ACTIVE_TRANSITIONS, SHORTS_MODE
     
@@ -542,6 +546,7 @@ def load_settings_from_external():
                 SHORTS_THUMB_MAX_WORDS = int(s.get('shorts_thumb_max_words', SHORTS_THUMB_MAX_WORDS))
                 SHORTS_THUMB_VARIATION_SALT = s.get('shorts_thumb_variation_salt', SHORTS_THUMB_VARIATION_SALT)
                 SHORTS_THUMB_DUAL_16X9 = s.get('shorts_thumb_dual_16x9', SHORTS_THUMB_DUAL_16X9)
+                SHORTS_THUMB_METHOD = s.get('shorts_thumb_method', SHORTS_THUMB_METHOD)
 
                 # Channel profiles (per-channel branding)
                 raw_profiles = s.get('channel_profiles', [])
@@ -2774,6 +2779,10 @@ def _generate_landscape_thumbnail_asset(base_dir, keyword, human_kw, meta, thumb
                 title_text=formatted_thumb_title,
                 keyword=human_kw,
             )
+            if thumb_generated:
+                # The AI does not always honour the safe-area instruction, so
+                # shrink the artwork when text bleeds off the left/right edges.
+                google_labs_thumbnail.ensure_safe_margins(thumb_path)
         except Exception as gl_e:
             print(f"[WARNING] Google Labs Playwright generation failed: {gl_e}. Falling back to standard canvas generator.")
 
@@ -2858,39 +2867,73 @@ def _generate_shorts_thumbnail_assets(base_dir, keyword, human_kw, meta, thumb_s
     seed_basis = f"{keyword}|{SHORTS_THUMB_TEMPLATE}|{SHORTS_THUMB_VARIATION_SALT}"
     seed_value = abs(hash(seed_basis)) % (2 ** 32)
 
-    try:
-        ok = thumbnail_generator.generate_shorts_thumbnail(
-            product_image_paths=thumb_source_imgs,
-            title_text=formatted_title,
-            output_path=thumb_path,
-            bg_folder=bg_dir,
-            avatar_folder=avatar_dir,
-            use_avatar=SHORTS_THUMB_USE_AVATAR,
-            template=SHORTS_THUMB_TEMPLATE,
-            accent_mode=SHORTS_THUMB_ACCENT_MODE,
-            fallback_accent=SHORTS_THUMB_ACCENT_COLOR,
-            text_primary=SHORTS_THUMB_TEXT_PRIMARY,
-            text_highlight=SHORTS_THUMB_TEXT_HIGHLIGHT,
-            text_bg_color=SHORTS_THUMB_TEXT_BG,
-            text_bg_opacity=SHORTS_THUMB_TEXT_BG_OPACITY,
-            text_outline=SHORTS_THUMB_TEXT_OUTLINE,
-            overlay_opacity=SHORTS_THUMB_OVERLAY_OPACITY,
-            bg_blur=SHORTS_THUMB_BG_BLUR,
-            glow_color=SHORTS_THUMB_GLOW_COLOR,
-            glow_radius_mult=SHORTS_THUMB_GLOW_RADIUS,
-            glow_opacity=SHORTS_THUMB_GLOW_OPACITY,
-            font_name=SHORTS_THUMB_FONT,
-            model_name=REMBG_MODEL,
-            show_year_badge=SHORTS_THUMB_SHOW_YEAR,
-            year_text=YEAR,
-            year_badge_color=COLOR_THUMB_YEAR_BG,
-            year_badge_text_color=COLOR_THUMB_YEAR_TEXT,
-            max_words=SHORTS_THUMB_MAX_WORDS,
-            seed=seed_value,
-        )
-    except Exception as shorts_err:
-        print(f"[WARNING] Shorts thumbnail generation failed: {shorts_err}")
-        ok = False
+    ok = False
+
+    # --- Google Labs AI path (9:16) -------------------------------------
+    if SHORTS_THUMB_METHOD == "google_labs":
+        print("[THUMBNAIL] Using Google Labs AI generator for the Shorts (9:16) thumbnail...")
+        try:
+            import google_labs_thumbnail
+            ok = google_labs_thumbnail.generate_google_labs_thumbnail(
+                keyword_folder_path=base_dir,
+                output_path=thumb_path,
+                title_text=formatted_title,
+                keyword=human_kw,
+                vertical=True,
+            )
+            if ok:
+                # Keep the untouched AI artwork so the 16:9 companion can be
+                # built from every pixel the model generated, not from the
+                # already-cropped 9:16 version.
+                original_path = os.path.join(base_dir, f"{keyword}_shorts_original.jpg")
+                # Google Labs may return a square image; force exact 9:16.
+                google_labs_thumbnail.normalize_to_shorts(
+                    thumb_path, 1080, 1920, keep_original=original_path
+                )
+                # Report (but never alter) any text that bleeds off the edges.
+                google_labs_thumbnail.ensure_safe_margins(thumb_path)
+        except Exception as gl_err:
+            print(f"[WARNING] Google Labs Shorts thumbnail failed: {gl_err}")
+            ok = False
+
+        if not ok:
+            print("[THUMBNAIL] Falling back to the canvas Shorts generator...")
+
+    # --- Canvas (PIL) path ----------------------------------------------
+    if not ok:
+        try:
+            ok = thumbnail_generator.generate_shorts_thumbnail(
+                product_image_paths=thumb_source_imgs,
+                title_text=formatted_title,
+                output_path=thumb_path,
+                bg_folder=bg_dir,
+                avatar_folder=avatar_dir,
+                use_avatar=SHORTS_THUMB_USE_AVATAR,
+                template=SHORTS_THUMB_TEMPLATE,
+                accent_mode=SHORTS_THUMB_ACCENT_MODE,
+                fallback_accent=SHORTS_THUMB_ACCENT_COLOR,
+                text_primary=SHORTS_THUMB_TEXT_PRIMARY,
+                text_highlight=SHORTS_THUMB_TEXT_HIGHLIGHT,
+                text_bg_color=SHORTS_THUMB_TEXT_BG,
+                text_bg_opacity=SHORTS_THUMB_TEXT_BG_OPACITY,
+                text_outline=SHORTS_THUMB_TEXT_OUTLINE,
+                overlay_opacity=SHORTS_THUMB_OVERLAY_OPACITY,
+                bg_blur=SHORTS_THUMB_BG_BLUR,
+                glow_color=SHORTS_THUMB_GLOW_COLOR,
+                glow_radius_mult=SHORTS_THUMB_GLOW_RADIUS,
+                glow_opacity=SHORTS_THUMB_GLOW_OPACITY,
+                font_name=SHORTS_THUMB_FONT,
+                model_name=REMBG_MODEL,
+                show_year_badge=SHORTS_THUMB_SHOW_YEAR,
+                year_text=YEAR,
+                year_badge_color=COLOR_THUMB_YEAR_BG,
+                year_badge_text_color=COLOR_THUMB_YEAR_TEXT,
+                max_words=SHORTS_THUMB_MAX_WORDS,
+                seed=seed_value,
+            )
+        except Exception as shorts_err:
+            print(f"[WARNING] Shorts thumbnail generation failed: {shorts_err}")
+            ok = False
 
     if not ok or not os.path.exists(thumb_path):
         print("[WARNING] Shorts thumbnail could not be generated.")
@@ -2900,7 +2943,11 @@ def _generate_shorts_thumbnail_assets(base_dir, keyword, human_kw, meta, thumb_s
 
     if SHORTS_THUMB_DUAL_16X9:
         companion_path = os.path.join(base_dir, f"{keyword}_shorts_16x9.jpg")
-        if thumbnail_generator.make_16x9_from_shorts(thumb_path, companion_path):
+        # Prefer the untouched AI artwork: cropping the 9:16 version to 16:9
+        # would cut off the title. The original still contains everything.
+        original_path = os.path.join(base_dir, f"{keyword}_shorts_original.jpg")
+        source_for_companion = original_path if os.path.exists(original_path) else thumb_path
+        if thumbnail_generator.make_16x9_from_shorts(source_for_companion, companion_path):
             apply_seo_metadata(companion_path, human_kw, meta['tags'], meta['title'])
 
     return thumb_path

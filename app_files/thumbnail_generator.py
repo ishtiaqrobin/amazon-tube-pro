@@ -2145,13 +2145,19 @@ def generate_shorts_thumbnail(product_image_paths, title_text, output_path,
     return True
 
 
-def make_16x9_from_shorts(shorts_image_path, output_path, width=1280, height=720):
+def make_16x9_from_shorts(shorts_image_path, output_path, width=1280, height=720,
+                          art_scale=0.78):
     """Builds a 16:9 companion image from a 9:16 thumbnail.
 
     YouTube's thumbnail upload endpoint expects a landscape image, so a pure
     9:16 file can be rejected. The vertical art is centred over a blurred
     version of itself, which keeps every element visible instead of cropping
     away the product or the title.
+
+    ``art_scale`` controls how much of the canvas height the vertical art
+    occupies. YouTube crops the sides of a 16:9 thumbnail in several surfaces
+    (search results, the Shorts shelf), so the art is deliberately kept below
+    full height to leave a safety margin around the text.
     """
     try:
         src = Image.open(shorts_image_path).convert('RGB')
@@ -2159,12 +2165,18 @@ def make_16x9_from_shorts(shorts_image_path, output_path, width=1280, height=720
         backdrop = backdrop.filter(ImageFilter.GaussianBlur(28))
         backdrop = Image.blend(backdrop, Image.new('RGB', (width, height), (0, 0, 0)), 0.45)
 
-        scale = height / float(src.height)
-        fg_w = max(1, int(src.width * scale))
-        foreground = src.resize((fg_w, height), Image.Resampling.LANCZOS)
-        backdrop.paste(foreground, ((width - fg_w) // 2, 0))
+        # Scale the vertical art down so its text never reaches the edges.
+        art_h = max(1, int(round(height * art_scale)))
+        scale = art_h / float(src.height)
+        fg_w = max(1, int(round(src.width * scale)))
+        foreground = src.resize((fg_w, art_h), Image.Resampling.LANCZOS)
+
+        x = (width - fg_w) // 2
+        y = (height - art_h) // 2
+        backdrop.paste(foreground, (x, y))
         backdrop.save(output_path, quality=95)
-        print(f"[THUMBNAIL] Saved 16:9 companion: {output_path}")
+        print(f"[THUMBNAIL] Saved 16:9 companion: {output_path} "
+              f"(art {fg_w}x{art_h} at {art_scale:.0%} height)")
         return True
     except Exception as exc:
         print(f"[WARNING] 16:9 companion generation failed: {exc}")
