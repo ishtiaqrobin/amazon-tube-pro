@@ -389,19 +389,26 @@
                             </div>
                         </div>
 
-                        <!-- Website URL -->
+                        <!-- Shorts / Reels Mode Toggle -->
                         <div class="pt-2">
-                            <label for="website_url" class="block text-xs font-medium text-foreground mb-1.5">
-                                Website / Affiliate Blog URL <span class="text-muted-foreground font-normal">(Included
-                                    in video description)</span>
-                            </label>
-                            <div class="relative">
-                                <div
-                                    class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground">
-                                    <i data-lucide="globe" class="w-4 h-4"></i>
+                            <div
+                                class="flex items-center justify-between p-3.5 rounded-lg border border-border bg-card">
+                                <div class="flex items-center gap-2.5">
+                                    <div
+                                        class="h-8 w-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+                                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                                    </div>
+                                    <div>
+                                        <span class="text-xs font-semibold text-foreground block">Shorts / Reels Mode
+                                            (9:16)</span>
+                                        <span class="text-[10px] text-muted-foreground">Vertical 1080×1920 · 60-80s fast
+                                            pacing</span>
+                                    </div>
                                 </div>
-                                <input type="text" id="website_url" class="shadcn-input pl-9 h-9 text-xs"
-                                    placeholder="https://example.com" oninput="saveSettings(true)">
+                                <label class="shadcn-switch">
+                                    <input type="checkbox" id="shorts_mode" onchange="toggleShortsMode(this.checked)">
+                                    <span class="slider"></span>
+                                </label>
                             </div>
                         </div>
                     </div>
@@ -496,18 +503,24 @@
                 </div>
 
                 <!-- Main Action Buttons -->
-                <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
-                    <button type="button" onclick="startGeneration()" id="startBtn"
-                        class="w-full sm:max-w-md h-12 shadcn-btn shadcn-btn-primary font-semibold text-sm gap-2 shadow-sm transition-all">
-                        <i data-lucide="play" class="w-4 h-4 fill-current"></i>
-                        <span>Start AI Video Creation</span>
-                    </button>
-                    <button type="button" onclick="stopGeneration()" id="stopBtn"
-                        class="hidden w-full sm:w-auto h-12 px-6 rounded-md bg-red-500 hover:bg-red-600 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer whitespace-nowrap"
-                        title="Stop Video Creation Process">
-                        <i data-lucide="square" class="w-4 h-4 fill-current"></i>
-                        <span>Stop Process</span>
-                    </button>
+                <div class="pt-4 flex flex-col items-center justify-center gap-3">
+                    <div id="shortsModeBadge"
+                        class="hidden items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary/10 text-primary border border-primary/20 text-[11px] font-semibold">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                        <span>Shorts Mode (9:16) — vertical video</span>
+                    </div>                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3 w-full">
+                        <button type="button" onclick="startGeneration()" id="startBtn"
+                            class="w-full sm:max-w-md h-12 shadcn-btn shadcn-btn-primary font-semibold text-sm gap-2 shadow-sm transition-all">
+                            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                            <span>Start AI Video Creation</span>
+                        </button>
+                        <button type="button" onclick="stopGeneration()" id="stopBtn"
+                            class="hidden w-full sm:w-auto h-12 px-6 rounded-md bg-red-500 hover:bg-red-600 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+                            title="Stop Video Creation Process">
+                            <i data-lucide="square" class="w-4 h-4 fill-current"></i>
+                            <span>Stop Process</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -809,6 +822,42 @@
             }, 2500);
         }
 
+        // Shorts / Reels Mode toggle (home page shortcut)
+        // Saves silently so the choice sticks without pressing "Save Config",
+        // and keeps the Start button label in sync.
+        async function toggleShortsMode(enabled) {
+            updateShortsModeUI(enabled);
+            try {
+                await fetch('/save_settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ shorts_mode: !!enabled })
+                });
+                showToast(enabled ? 'Shorts Mode (9:16) enabled.' : 'Shorts Mode disabled.');
+            } catch (err) {
+                console.error('Could not save Shorts Mode:', err);
+                showToast('Could not save Shorts Mode.', true);
+            }
+        }
+
+        // Reflects the current mode in the Start button and a small badge.
+        function updateShortsModeUI(enabled) {
+            const startBtn = document.getElementById('startBtn');
+            const badge = document.getElementById('shortsModeBadge');
+            if (startBtn) {
+                const label = startBtn.querySelector('span');
+                if (label) {
+                    label.textContent = enabled
+                        ? 'Start AI Video Creation (Shorts)'
+                        : 'Start AI Video Creation';
+                }
+            }
+            if (badge) {
+                badge.classList.toggle('hidden', !enabled);
+                badge.classList.toggle('flex', !!enabled);
+            }
+        }
+
         // Settings Loader
         async function loadSettings() {
             try {
@@ -821,6 +870,7 @@
                     else el.value = data[key];
                 }
                 updateASINStats();
+                updateShortsModeUI(!!data.shorts_mode);
             } catch (err) {
                 console.error("Failed to load settings:", err);
             }
@@ -901,7 +951,10 @@
             const stopBtn = document.getElementById('stopBtn');
             if (startBtn) {
                 startBtn.disabled = false;
-                startBtn.innerHTML = '<i data-lucide="play" class="w-4 h-4 fill-current"></i> <span>Start AI Video Creation</span>';
+                // Keep the Shorts suffix when that mode is active.
+                const shortsOn = document.getElementById('shorts_mode')?.checked;
+                const label = shortsOn ? 'Start AI Video Creation (Shorts)' : 'Start AI Video Creation';
+                startBtn.innerHTML = `<i data-lucide="play" class="w-4 h-4 fill-current"></i> <span>${label}</span>`;
             }
             if (stopBtn) {
                 stopBtn.disabled = false;
