@@ -2778,6 +2778,7 @@ def _generate_landscape_thumbnail_asset(base_dir, keyword, human_kw, meta, thumb
                 output_path=thumb_path,
                 title_text=formatted_thumb_title,
                 keyword=human_kw,
+                product_image_paths=thumb_source_imgs,
             )
             if thumb_generated:
                 # The AI does not always honour the safe-area instruction, so
@@ -2880,6 +2881,7 @@ def _generate_shorts_thumbnail_assets(base_dir, keyword, human_kw, meta, thumb_s
                 title_text=formatted_title,
                 keyword=human_kw,
                 vertical=True,
+                product_image_paths=thumb_source_imgs,
             )
             if ok:
                 # Keep the untouched AI artwork so the 16:9 companion can be

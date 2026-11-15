@@ -69,6 +69,160 @@ def _clean_keyword(keyword):
     return text
 
 
+# ---------------------------------------------------------------------------
+# Product brightness analysis
+# ---------------------------------------------------------------------------
+# A light product on a light background disappears; a dark product on a dark
+# background does the same. The background is therefore chosen to CONTRAST
+# with the product, and the text colour follows the background.
+
+def analyze_product_brightness(image_paths):
+    """Estimates how bright the product is, from its own photos.
+
+    Returns a dict:
+        ``mean``      - average luminance 0-255 of the product pixels
+        ``tone``      - "light" | "medium" | "dark"
+        ``saturation``- average colourfulness 0-1
+        ``background``- recommended background tone ("light" | "dark" | "medium")
+        ``text``      - recommended text treatment ("dark_text" | "light_text")
+
+    The product is isolated by ignoring near-white pixels (typical studio
+    backdrops) so a white-background product photo does not read as "light".
+    """
+    result = {
+        "mean": 128.0,
+        "tone": "medium",
+        "saturation": 0.3,
+        "background": "medium",
+        "text": "light_text",
+    }
+
+    try:
+        from PIL import Image, ImageStat
+    except ImportError:
+        return result
+
+    samples = []
+    for path in (image_paths or [])[:3]:
+        try:
+            if not path or not os.path.exists(path):
+                continue
+            with Image.open(path) as im:
+                im = im.convert("RGB")
+                # Downscale for speed; the average is unaffected.
+                im.thumbnail((256, 256))
+
+                gray = im.convert("L")
+                pixels = list(gray.getdata())
+                if not pixels:
+                    continue
+
+                # Ignore near-white studio backdrop pixels so a product shot
+                # on a white background is not judged "light".
+                product_pixels = [p for p in pixels if p < 240]
+                if len(product_pixels) < len(pixels) * 0.05:
+                    product_pixels = pixels
+
+                mean = sum(product_pixels) / float(len(product_pixels))
+
+                # Colourfulness: mean of (max-min) per pixel, normalised.
+                hsv = im.convert("HSV")
+                sat_stat = ImageStat.Stat(hsv.split()[1])
+                saturation = sat_stat.mean[0] / 255.0
+
+                samples.append((mean, saturation))
+        except Exception:
+            continue
+
+    if not samples:
+        return result
+
+    mean = sum(s[0] for s in samples) / len(samples)
+    saturation = sum(s[1] for s in samples) / len(samples)
+
+    if mean >= 165:
+        tone = "light"
+        background = "dark"        # light product -> darker backdrop
+        text = "light_text"
+    elif mean <= 95:
+        tone = "dark"
+        background = "light"       # dark product -> light backdrop
+        text = "dark_text"
+    else:
+        tone = "medium"
+        # Mid-tone products read best on a soft, slightly deeper background.
+        background = "medium"
+        text = "light_text"
+
+    result.update({
+        "mean": round(mean, 1),
+        "tone": tone,
+        "saturation": round(saturation, 3),
+        "background": background,
+        "text": text,
+    })
+    return result
+
+
+def build_background_instruction(analysis):
+    """Turns a brightness analysis into concrete prompt instructions."""
+    bg = analysis.get("background", "medium")
+    tone = analysis.get("tone", "medium")
+    text = analysis.get("text", "light_text")
+
+    if bg == "dark":
+        bg_block = (
+            "BACKGROUND — DARKER, RICHER TONE (the product is LIGHT coloured):\n"
+            "• The product is light/bright, so the background MUST be a deeper, richer tone "
+            "so the product stands out clearly.\n"
+            "• Use a warm dark wood, deep charcoal, rich navy, dark stone or a softly "
+            "shadowed interior — still a REAL room, not a black void.\n"
+            "• Target background luminance around 25–40% (clearly darker than the product).\n"
+            "• Keep the scene believable: real surfaces, real depth, soft natural shadows.\n"
+            "• Do NOT use a pure black background, and do NOT use a bright white background."
+        )
+        text_block = (
+            "TEXT COLOUR (background is darker):\n"
+            "• Use clean WHITE for the main words and a warm accent (golden yellow #FFC107 "
+            "or warm orange #FF6B35) for the KEY word.\n"
+            "• Add a thin dark outline and a soft shadow so the text separates from the scene."
+        )
+    elif bg == "light":
+        bg_block = (
+            "BACKGROUND — LIGHT, AIRY TONE (the product is DARK coloured):\n"
+            "• The product is dark, so the background MUST be light and airy so the product "
+            "stands out clearly.\n"
+            "• Use soft white, warm cream, pale marble, light oak or a bright sunlit interior.\n"
+            "• Target background luminance around 70–85% (clearly lighter than the product).\n"
+            "• Keep the scene believable: real surfaces, real depth, soft natural shadows.\n"
+            "• Do NOT use a dark or moody background."
+        )
+        text_block = (
+            "TEXT COLOUR (background is light):\n"
+            "• Use a DEEP, rich colour for the main words (near-black #1A1A1A or deep navy "
+            "#12263A) and a warm accent (golden yellow #FFC107 or warm orange #FF6B35) "
+            "for the KEY word.\n"
+            "• Add a thin light outline and a soft shadow so the text separates from the scene."
+        )
+    else:
+        bg_block = (
+            "BACKGROUND — MEDIUM, BALANCED TONE (the product is mid-toned):\n"
+            "• Use a soft, slightly deeper background so the mid-toned product still separates.\n"
+            "• Warm wood, muted sage, soft taupe, brushed concrete or a gently shadowed interior.\n"
+            "• Target background luminance around 40–55%.\n"
+            "• Keep the scene believable: real surfaces, real depth, soft natural shadows.\n"
+            "• Avoid both pure white and pure black backgrounds."
+        )
+        text_block = (
+            "TEXT COLOUR (background is mid-toned):\n"
+            "• Use clean WHITE for the main words and a warm accent (golden yellow #FFC107 "
+            "or warm orange #FF6B35) for the KEY word.\n"
+            "• Add a thin dark outline and a soft shadow so the text separates from the scene."
+        )
+
+    return bg_block, text_block
+
+
 def _strip_noise(text):
     """Removes years, pipes and dangling punctuation from a title fragment."""
     if not text:
@@ -473,7 +627,8 @@ async def generate_google_labs_thumbnail_async(
     timeout=60000,
     keyword=None,
     text_mode=None,
-    vertical=False
+    vertical=False,
+    product_image_paths=None
 ):
     """
     Asynchronously generates a YouTube thumbnail using Playwright on Google Labs FX (Flow).
@@ -485,6 +640,9 @@ async def generate_google_labs_thumbnail_async(
     ``vertical``  - when True, builds a 1080x1920 (9:16) Shorts thumbnail and
                     uses ``thumbnail_prompt_shorts.txt`` instead of the
                     landscape template.
+    ``product_image_paths`` - the product photos. Their brightness decides
+                    whether the background should be light or dark so the
+                    product always stands out.
     """
     try:
         from playwright.async_api import async_playwright
@@ -551,6 +709,18 @@ async def generate_google_labs_thumbnail_async(
     # chopped into "TEA / CUP / SET".
     full_prompt = full_prompt.replace("[LINE_COUNT]", str(len(thumb_lines)))
     full_prompt = full_prompt.replace("[LINES]", " / ".join(thumb_lines))
+
+    # --- Contrast-aware background -------------------------------------
+    # A light product on a light background disappears, and vice versa. The
+    # product photos are measured and the background tone is chosen to
+    # contrast with them.
+    analysis = analyze_product_brightness(product_image_paths)
+    bg_block, text_block = build_background_instruction(analysis)
+    print(f"[GOOGLE LABS THUMB] Product tone: {analysis['tone']} "
+          f"(luminance {analysis['mean']}/255) -> background: {analysis['background']}")
+
+    full_prompt = full_prompt.replace("[BACKGROUND_BLOCK]", bg_block)
+    full_prompt = full_prompt.replace("[TEXT_COLOR_BLOCK]", text_block)
 
     # 3. Setup Directories
     if not user_data_dir:
