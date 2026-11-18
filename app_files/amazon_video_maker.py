@@ -226,6 +226,15 @@ SHORTS_THUMB_METHOD = "canvas"
 ACTIVE_TRANSITIONS = ["fade", "wipeleft", "wiperight", "wipeup", "wipedown", "slideleft", "slideright", "slideup", "slidedown", "circlecrop", "rectcrop", "distance", "fadeblack", "fadewhite", "radial", "smoothleft", "smoothright", "smoothup", "smoothdown", "circleopen", "circleclose", "vertopen", "vertclose", "horzopen", "horzclose", "dissolve", "pixelize", "diagtl", "diagtr", "diagbl", "diagbr", "hlslice"]
 SHORTS_MODE = False
 
+# --- Shorts media pacing --------------------------------------------------
+# Shorts uses fewer, longer shots than the landscape video so the viewer can
+# actually see each product. With 8 images at 5s each the slideshow flashed
+# past; these values give every shot a comfortable dwell time.
+SHORTS_MAX_IMAGES = 3          # images downloaded/used per product
+SHORTS_IMAGE_DURATION = 3.2    # seconds each image stays on screen
+SHORTS_VIDEO_SEGMENT = 4.5     # seconds per video clip slice
+SHORTS_TRANSITION = 0.6        # cross-fade length between shots
+
 # --- Channel Profiles -----------------------------------------------------
 # Each profile carries the branding for one YouTube channel: partner tag,
 # channel URL, logo, intro clip and every colour/font used by the intro,
@@ -1067,15 +1076,35 @@ def create_product_segment_ffmpeg(video_path, image_paths, audio_paths, title, o
     
     # 2. Prepare Video Stream
     cmd = ["ffmpeg", "-y"]
-    
+
+    # --- Shorts: mix video clips with images ------------------------------
+    # When a product video exists it is interleaved with the product photos,
+    # exactly like the landscape video. Only when there is no usable video
+    # does Shorts fall back to an images-only slideshow.
+    if SHORTS_MODE:
+        if video_path and os.path.exists(video_path):
+            print("[SHORTS] Video available — mixing video clips with images.")
+        elif image_paths:
+            print("[SHORTS] No video — using an images-only slideshow.")
+
     if video_path and os.path.exists(video_path):
         v_dur = get_audio_duration(video_path)
-        if v_dur >= 10 and image_paths:
-            # INTERSPERSED MODE: Video (7s) -> Image (5s) -> Video (7s) -> Image (5s) ...
-            # To avoid copyright, insert product images every 7 seconds. 
-            trans_dur = 1.0
-            vid_seg_dur = 7.0
-            img_seg_dur = 5.0 # Set to 5s so image is visible for 3s between 1s transitions
+        # Shorts product clips are often only 5-9s long, so the landscape
+        # threshold of 10s would push them into the images-only branch.
+        min_video_for_mix = 4.0 if SHORTS_MODE else 10.0
+        if v_dur >= min_video_for_mix and image_paths:
+            # INTERSPERSED MODE: Video -> Image -> Video -> Image ...
+            # To avoid copyright, insert product images between video slices.
+            # Shorts uses longer, calmer shots so each product is actually
+            # visible; the landscape video keeps its faster 7s/5s rhythm.
+            if SHORTS_MODE:
+                trans_dur = SHORTS_TRANSITION
+                vid_seg_dur = SHORTS_VIDEO_SEGMENT
+                img_seg_dur = SHORTS_IMAGE_DURATION
+            else:
+                trans_dur = 1.0
+                vid_seg_dur = 7.0
+                img_seg_dur = 5.0
             num_imgs = len(image_paths)
             
             cmd.extend(["-stream_loop", "-1", "-i", video_path]) # Index 0
@@ -1090,8 +1119,12 @@ def create_product_segment_ffmpeg(video_path, image_paths, audio_paths, title, o
             # Generate segments to cover the required duration
             while est_total < duration + trans_dur:
                 # Video segment
-                # Randomize video segment duration from the suggested jumpy values
-                v_part_dur = random.choice([5.0, 5.3, 5.7, 6.0, 6.5, 6.9])
+                if SHORTS_MODE:
+                    # Steady slices read better on a phone than jumpy cuts.
+                    v_part_dur = vid_seg_dur
+                else:
+                    # Randomize video segment duration from the suggested jumpy values
+                    v_part_dur = random.choice([5.0, 5.3, 5.7, 6.0, 6.5, 6.9])
                 sequence.append({'type': 'v', 'start': curr_v_time, 'dur': v_part_dur})
                 est_total += v_part_dur - (trans_dur if len(sequence) > 1 else 0)
                 curr_v_time += v_part_dur
@@ -1137,10 +1170,10 @@ def create_product_segment_ffmpeg(video_path, image_paths, audio_paths, title, o
             audio_idx = num_imgs + 1
             filter_base = "; ".join(filter_parts)
 
-        elif v_dur < 10 and image_paths:
+        elif v_dur < min_video_for_mix and image_paths:
             # OLD MIXED MODE: Video -> Slideshow -> Video Loop
             num_imgs = len(image_paths)
-            trans_dur = 1.0
+            trans_dur = SHORTS_TRANSITION if SHORTS_MODE else 1.0
             
             v1_t = min(v_dur, duration)
             rem = duration - v1_t
@@ -1155,12 +1188,15 @@ def create_product_segment_ffmpeg(video_path, image_paths, audio_paths, title, o
                 filter_parts.append(f"[0:v]{fit_and_pad_filter()},trim=0:{v1_t},setpts=PTS-STARTPTS[vseg1]")
                 
                 img_dur = (slide_t + (num_imgs - 1) * trans_dur) / num_imgs if num_imgs > 1 else slide_t
+                # Shorts renders 9:16; the landscape video keeps 16:9.
+                mix_res_w, mix_res_h = (720, 1280) if SHORTS_MODE else (1280, 720)
+                mix_zoom_w, mix_zoom_h = (1440, 2560) if SHORTS_MODE else (2560, 1440)
                 for i, img in enumerate(image_paths):
                     cmd.extend(["-loop", "1", "-t", f"{img_dur:.3f}", "-i", img])
                     frames = int(img_dur * 25) + 25
                     zoom_filter = (
-                        f"scale=2560:1440:force_original_aspect_ratio=decrease,pad=2560:1440:(ow-iw)/2:(oh-ih)/2:white,setsar=1,"
-                        f"zoompan=z='zoom+0.0004':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s=1280x720:fps=25,"
+                        f"scale={mix_zoom_w}:{mix_zoom_h}:force_original_aspect_ratio=decrease,pad={mix_zoom_w}:{mix_zoom_h}:(ow-iw)/2:(oh-ih)/2:white,setsar=1,"
+                        f"zoompan=z='zoom+0.0004':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={mix_res_w}x{mix_res_h}:fps=25,"
                         f"setsar=1"
                     )
                     filter_parts.append(f"[{i+1}:v]{zoom_filter}[vimg{i}]")
@@ -1195,12 +1231,25 @@ def create_product_segment_ffmpeg(video_path, image_paths, audio_paths, title, o
             audio_idx = 1
     elif image_paths:
         num_imgs = len(image_paths)
-        trans_dur = 1.0  # 1 second overlap for xfade
+        # Shorts uses a shorter cross-fade so each photo is on screen longer.
+        trans_dur = SHORTS_TRANSITION if SHORTS_MODE else 1.0
         # Adjust per-image duration to account for transitions
         # Total duration = (img_dur * num_imgs) - (trans_dur * (num_imgs - 1))
         # So img_dur = (total_duration + (num_imgs - 1) * trans_dur) / num_imgs
         img_dur = (duration + (num_imgs - 1) * trans_dur) / num_imgs if num_imgs > 1 else duration
-        
+
+        # Shorts: never flash through the photos. If the audio is long enough,
+        # cap the number of images so each one gets a comfortable dwell time.
+        if SHORTS_MODE and num_imgs > 1:
+            min_dwell = SHORTS_IMAGE_DURATION
+            max_by_dwell = max(1, int(duration / min_dwell))
+            if num_imgs > max_by_dwell:
+                print(f"[SHORTS] Limiting slideshow to {max_by_dwell} image(s) "
+                      f"so each stays ~{min_dwell:.1f}s (had {num_imgs}).")
+                image_paths = image_paths[:max_by_dwell]
+                num_imgs = len(image_paths)
+                img_dur = (duration + (num_imgs - 1) * trans_dur) / num_imgs if num_imgs > 1 else duration
+
         filter_parts = []
         for i, img in enumerate(image_paths):
             # STABLE ZOOM: Higher res input + slower zoom speed + fixed size
@@ -1458,47 +1507,107 @@ def _looks_like_page_junk(text):
     return False
 
 
-def download_assets(asin, base_dir="files_created"):
-    content = ""
-    print(f"Fetching page for ASIN: {asin}...")
-    
-    # Multi-route URLs for Amazon scraping
+def _page_has_product_media(content):
+    """True when the fetched page actually contains product images or video.
+
+    Amazon sometimes serves a stripped-down page (a few hundred KB of CSS/JS
+    with no product data). Such a page passes the "length > 5000" check but
+    yields zero images, which used to end in a placeholder card. Treating it
+    as a failed fetch makes the retry loop try again.
+    """
+    if not content:
+        return False
+
+    # Real product photos live under images/I/ with a size suffix.
+    if re.search(r'https://m\.media-amazon\.com/images/I/[A-Za-z0-9%+\-_]+\._[A-Za-z0-9_,]+_\.jpg', content):
+        return True
+    # colorImages JSON block (the richest source).
+    if "colorImages" in content:
+        return True
+    # Product video artefacts.
+    if "vse-vms-transcoding-artifact" in content or '"videoURL"' in content:
+        return True
+    return False
+
+
+def _fetch_amazon_page(asin, max_rounds=3, require_media=True):
+    """Fetches an Amazon product page, retrying across routes and user agents.
+
+    A single pass often fails because Amazon rate-limits bursts of requests.
+    This retries the whole route/UA matrix several times with a growing pause
+    between rounds, which recovers most transient blocks.
+
+    ``require_media`` rejects pages that contain no product imagery at all —
+    Amazon occasionally returns a stripped page that would otherwise be
+    accepted and then produce a placeholder thumbnail.
+    """
     urls_to_try = [
         f"https://www.amazon.com/dp/{asin}",
         f"https://www.amazon.com/gp/product/{asin}",
         f"https://m.amazon.com/dp/{asin}",
         f"https://www.amazon.com/dp/{asin}?th=1&psc=1",
-        f"https://www.amazon.com/s?k={asin}"
+        f"https://www.amazon.com/s?k={asin}",
     ]
-    
-    for url_idx, url in enumerate(urls_to_try):
-        if content and len(content) > 5000: break
-        for i, ua in enumerate(USER_AGENTS):
-            headers = {
-                "User-Agent": ua,
-                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-                "Accept-Encoding": "gzip, deflate, br",
-                "Accept-Language": "en-US,en;q=0.9",
-                "Referer": "https://www.google.com/",
-                "Sec-Fetch-Dest": "document",
-                "Sec-Fetch-Mode": "navigate",
-                "Sec-Fetch-Site": "cross-site",
-                "Device-Memory": "8",
-                "Viewport-Width": "1920",
-            }
-            try:
-                response = requests.get(url, headers=headers, timeout=10)
-                if response.status_code == 200 and len(response.text) > 5000:
-                    text_lower = response.text.lower()
-                    if "api-services-support@amazon.com" not in text_lower and "enter the characters you see below" not in text_lower:
-                        content = html.unescape(response.text)
-                        print(f"Successfully fetched page with Route {url_idx+1}, User-Agent {i+1}")
-                        break
-                    else:
+
+    best_content = ""
+
+    for round_idx in range(max_rounds):
+        if round_idx > 0:
+            pause = 2.0 * round_idx
+            print(f"[RETRY] Page fetch round {round_idx + 1}/{max_rounds} "
+                  f"for {asin} after {pause:.0f}s pause...")
+            time.sleep(pause)
+
+        for url_idx, url in enumerate(urls_to_try):
+            for i, ua in enumerate(USER_AGENTS):
+                headers = {
+                    "User-Agent": ua,
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+                    "Accept-Encoding": "gzip, deflate, br",
+                    "Accept-Language": "en-US,en;q=0.9",
+                    "Referer": "https://www.google.com/",
+                    "Sec-Fetch-Dest": "document",
+                    "Sec-Fetch-Mode": "navigate",
+                    "Sec-Fetch-Site": "cross-site",
+                    "Device-Memory": "8",
+                    "Viewport-Width": "1920",
+                }
+                try:
+                    response = requests.get(url, headers=headers, timeout=15)
+                    if response.status_code == 200 and len(response.text) > 5000:
+                        text_lower = response.text.lower()
+                        if ("api-services-support@amazon.com" not in text_lower
+                                and "enter the characters you see below" not in text_lower):
+                            decoded = html.unescape(response.text)
+
+                            # A stripped page has no product imagery. Keep it as
+                            # a fallback but keep trying for a complete one.
+                            if require_media and not _page_has_product_media(decoded):
+                                if len(decoded) > len(best_content):
+                                    best_content = decoded
+                                print(f"Route {url_idx+1} UA {i+1} returned a page "
+                                      f"without product media ({len(decoded)//1024} KB); retrying...")
+                                continue
+
+                            print(f"Successfully fetched page with Route {url_idx+1}, "
+                                  f"User-Agent {i+1} (round {round_idx+1})")
+                            return decoded
                         print(f"Route {url_idx+1} UA {i+1} returned CAPTCHA block.")
-            except Exception as e:
-                print(f"Error on Route {url_idx+1} UA {i+1}: {e}")
-                continue
+                except Exception as e:
+                    print(f"Error on Route {url_idx+1} UA {i+1}: {e}")
+                    continue
+
+    if best_content:
+        print(f"[RETRY] No page with product media found; using the largest "
+              f"response ({len(best_content)//1024} KB) as a last resort.")
+    return best_content
+
+
+def download_assets(asin, base_dir="files_created"):
+    content = ""
+    print(f"Fetching page for ASIN: {asin}...")
+
+    content = _fetch_amazon_page(asin)
 
     if not content:
         print(f"Warning: All User-Agent & Route attempts failed for ASIN: {asin}. Trying fallback local page...")
@@ -1657,12 +1766,40 @@ def download_assets(asin, base_dir="files_created"):
         # Extract everything that looks like a hiRes URL
         found_urls = re.findall(r'"hiRes"\s*:\s*"([^"]+)"', block)
         potential_images.extend(found_urls)
+        # Some listings only expose "large" instead of "hiRes".
+        if not found_urls:
+            potential_images.extend(re.findall(r'"large"\s*:\s*"([^"]+)"', block))
     
-    # Fallback image search - look for any large product images
+    # Fallback image search - look for any product image on the page.
+    # Amazon uses many size suffixes (_AC_SL1500_, _AC_UL1500_, _SL1000_,
+    # _AC_SX679_, ...), so match the base image id and keep whatever suffix
+    # is present instead of hard-coding one variant.
     if not potential_images:
         print("Using fallback image search...")
-        potential_images = re.findall(r'https://m\.media-amazon\.com/images/I/[^._]+\._AC_SL1500_\.jpg', content)
-        potential_images += re.findall(r'https://m\.media-amazon\.com/images/I/[^._]+\.jpg', content)
+        # Prefer the largest variants first so the slideshow stays sharp.
+        for pattern in (
+            r'https://m\.media-amazon\.com/images/I/[A-Za-z0-9%+\-_]+\._AC_SL\d+_\.jpg',
+            r'https://m\.media-amazon\.com/images/I/[A-Za-z0-9%+\-_]+\._AC_UL\d+_\.jpg',
+            r'https://m\.media-amazon\.com/images/I/[A-Za-z0-9%+\-_]+\._SL\d+_\.jpg',
+            r'https://m\.media-amazon\.com/images/I/[A-Za-z0-9%+\-_]+\._AC_SX\d+_\.jpg',
+            r'https://m\.media-amazon\.com/images/I/[A-Za-z0-9%+\-_]+\._AC_SY\d+_\.jpg',
+            r'https://m\.media-amazon\.com/images/I/[A-Za-z0-9%+\-_]+\.jpg',
+        ):
+            found = re.findall(pattern, content)
+            if found:
+                potential_images.extend(found)
+            # Enough candidates already; no need to fall through to smaller ones.
+            if len(potential_images) >= 8:
+                break
+
+    # Normalise every URL to the largest available variant. Amazon serves the
+    # same image id at any size, so swapping the suffix upgrades a thumbnail
+    # to a full-resolution photo.
+    normalised = []
+    for url in potential_images:
+        base = re.sub(r'\._[A-Za-z0-9_,]+_\.(jpg|jpeg|png)$', r'.\1', url, flags=re.IGNORECASE)
+        normalised.append(base)
+    potential_images = normalised
 
     # Unique images only
     potential_images = list(dict.fromkeys(potential_images))
@@ -1671,7 +1808,11 @@ def download_assets(asin, base_dir="files_created"):
     if not os.path.exists(base_dir):
         os.makedirs(base_dir)
 
-    # Download first video (Landscape only)
+    # Download first video.
+    # In landscape mode only landscape clips are usable, so vertical ones are
+    # skipped. In Shorts mode the opposite is true: a vertical clip is the
+    # natural fit, and a landscape clip is still accepted (it gets cropped to
+    # 9:16) rather than leaving the segment with no footage at all.
     downloaded_video = None
     
     # Priority: 720p is preferred, then 1080p, then 480p, finally anything else.
@@ -1679,20 +1820,27 @@ def download_assets(asin, base_dir="files_created"):
         score = 0
         v_url = v.get('url', '').lower()
         v_title = v.get('title', '').lower()
-        
-        # Penalize vertical/portrait videos
-        if 'vertical' in v_url or 'vertical' in v_title or 'portrait' in v_url or 'portrait' in v_title:
-            score -= 500
+        is_vertical = ('vertical' in v_url or 'vertical' in v_title
+                       or 'portrait' in v_url or 'portrait' in v_title)
+
+        if SHORTS_MODE:
+            # Shorts prefers vertical footage.
+            if is_vertical:
+                score += 500
+        else:
+            # Landscape mode cannot use vertical footage.
+            if is_vertical:
+                score -= 500
 
         # Check for resolution markers in title or URL
         if '720p' in v_title or '720' in v_url:
-            score = 100
+            score += 100
         elif '1080p' in v_title or '1080' in v_url:
-            score = 90
+            score += 90
         elif '480p' in v_title or '480' in v_url:
-            score = 80
+            score += 80
         elif 'video' in v_title:
-            score = 50
+            score += 50
             
         # Heavily penalize previews
         if 'preview' in v_url:
@@ -1700,70 +1848,151 @@ def download_assets(asin, base_dir="files_created"):
         return score
 
     final_videos.sort(key=video_priority, reverse=True)
-    
+
+    # --- Image download helper (defined early so it can be reused) --------
+    def download_img(idx_url):
+        idx, img_url = idx_url
+        # Retry a couple of times: Amazon occasionally drops a connection and
+        # a single failure used to leave the segment with no imagery at all.
+        for attempt in range(3):
+            try:
+                r = requests.get(img_url, stream=True, timeout=15,
+                                 headers={"User-Agent": USER_AGENTS[attempt % len(USER_AGENTS)]})
+                if r.status_code == 200:
+                    fpath = os.path.join(base_dir, f"{asin}_img_{idx}.jpg")
+                    with open(fpath, 'wb') as f:
+                        for chunk in r.iter_content(chunk_size=1024*1024):
+                            f.write(chunk)
+                    # Reject truncated / error pages saved as .jpg
+                    if os.path.getsize(fpath) > 3000:
+                        return fpath
+                    try: os.remove(fpath)
+                    except: pass
+            except Exception:
+                pass
+        return None
+
+    def download_images(candidates, limit=8):
+        """Downloads up to ``limit`` images, with a sequential retry pass."""
+        if not candidates:
+            return []
+        with ThreadPoolExecutor(max_workers=limit) as img_ex:
+            results = list(img_ex.map(download_img, enumerate(candidates[:limit])))
+        got = [p for p in results if p]
+
+        # A burst of parallel requests is the usual cause of failures, so
+        # retry the misses one at a time before giving up.
+        if len(got) < min(3, len(candidates)):
+            print(f"[RETRY] Only {len(got)} image(s) downloaded; retrying sequentially...")
+            for idx, url in enumerate(candidates[:limit]):
+                if len(got) >= 3:
+                    break
+                fpath = os.path.join(base_dir, f"{asin}_img_{idx}.jpg")
+                if os.path.exists(fpath):
+                    continue
+                got_one = download_img((idx, url))
+                if got_one:
+                    got.append(got_one)
+            print(f"[RETRY] Sequential retry recovered {len(got)} image(s) total.")
+        return got
+
+    # --- Shorts prefers images; landscape prefers video -------------------
+    downloaded_images = []
+    downloaded_video = None
+
+    # Shorts shows fewer, longer shots, so it only needs a handful of photos.
+    image_limit = SHORTS_MAX_IMAGES if SHORTS_MODE else 8
+
+    if SHORTS_MODE:
+        # Images first: they crop cleanly to 9:16 and never look stretched.
+        print(f"Found {len(potential_images)} images. Downloading top {image_limit} in parallel...")
+        downloaded_images = download_images(potential_images, image_limit)
+        print(f"Downloaded {len(downloaded_images)} images.")
+
+    # --- Video download ---------------------------------------------------
     print(f"Checking {len(final_videos)} potential video URLs...")
     for v in final_videos:
         v_url = v['url']
         v_title = re.sub(r'[\\/*?:"<>|]', "", v['title'])
-        if 'vertical' in v_url.lower() or 'portrait' in v_url.lower():
+        is_vertical_url = 'vertical' in v_url.lower() or 'portrait' in v_url.lower()
+
+        # Landscape mode cannot use vertical footage; Shorts mode can use both.
+        if is_vertical_url and not SHORTS_MODE:
             print(f"[VIDEO SKIP] Skipping vertical URL pattern: {v_url}")
             continue
         try:
-            head = requests.head(v_url, timeout=5)
+            head = requests.head(v_url, timeout=8)
             if head.status_code == 200:
                 print(f"Downloading Video: {v_title}...")
-                r = requests.get(v_url, stream=True)
+                r = requests.get(v_url, stream=True, timeout=30)
                 filepath = os.path.join(base_dir, f"{asin}_{v_title}.mp4")
                 with open(filepath, 'wb') as f:
                     for chunk in r.iter_content(chunk_size=1024*1024):
                         f.write(chunk)
-                
-                # Check if video is landscape
+
+                # Reject empty / truncated downloads.
+                if os.path.getsize(filepath) < 20000:
+                    print(f"[VIDEO SKIP] Download too small: {filepath}")
+                    try: os.remove(filepath)
+                    except: pass
+                    continue
+
+                # Check orientation
                 is_land, vw, vh = check_video_is_landscape(filepath)
-                if not is_land:
+                if not SHORTS_MODE and not is_land:
+                    # Landscape mode needs landscape footage.
                     print(f"[VIDEO SKIP] Skipped portrait video {filepath} ({vw}x{vh})")
                     try: os.remove(filepath)
                     except: pass
                     continue
-                
+
                 downloaded_video = filepath
-                print(f"Saved Landscape Video: {filepath} ({vw}x{vh})")
-                break # Only need the first valid landscape video
-        except:
+                orientation = "Landscape" if is_land else "Portrait"
+                print(f"Saved {orientation} Video: {filepath} ({vw}x{vh})")
+                break # Only need the first valid video
+        except Exception as vid_err:
+            print(f"[VIDEO SKIP] {v_title}: {str(vid_err)[:80]}")
             continue
 
-    # Download images
-    downloaded_images = []
+    # --- Landscape mode downloads images after the video ------------------
+    if not SHORTS_MODE:
+        print(f"Found {len(potential_images)} images. Downloading top {image_limit} in parallel...")
+        downloaded_images = download_images(potential_images, image_limit)
+        print(f"Downloaded {len(downloaded_images)} images.")
+
+    # --- Recovery pass: re-fetch the page when media is missing -----------
+    if not downloaded_images and not downloaded_video:
+        print(f"[RETRY] No media found for {asin}; re-fetching the page...")
+        retry_content = _fetch_amazon_page(asin, max_rounds=2)
+        if retry_content:
+            retry_images = []
+            for block in re.findall(r"'colorImages':\s*({.*?'originalColorImages')", retry_content, re.DOTALL):
+                retry_images.extend(re.findall(r'"hiRes"\s*:\s*"([^"]+)"', block))
+            if not retry_images:
+                for pattern in (
+                    r'https://m\.media-amazon\.com/images/I/[A-Za-z0-9%+\-_]+\._AC_SL\d+_\.jpg',
+                    r'https://m\.media-amazon\.com/images/I/[A-Za-z0-9%+\-_]+\._AC_UL\d+_\.jpg',
+                    r'https://m\.media-amazon\.com/images/I/[A-Za-z0-9%+\-_]+\._SL\d+_\.jpg',
+                    r'https://m\.media-amazon\.com/images/I/[A-Za-z0-9%+\-_]+\.jpg',
+                ):
+                    retry_images.extend(re.findall(pattern, retry_content))
+                    if len(retry_images) >= 8:
+                        break
+
+            retry_images = list(dict.fromkeys(
+                re.sub(r'\._[A-Za-z0-9_,]+_\.(jpg|jpeg|png)$', r'.\1', u, flags=re.IGNORECASE)
+                for u in retry_images
+            ))
+            if retry_images:
+                print(f"[RETRY] Found {len(retry_images)} image(s) on the retry fetch.")
+                downloaded_images = download_images(retry_images, image_limit)
+                print(f"[RETRY] Recovered {len(downloaded_images)} image(s).")
+
     # Check video duration if exists
     video_dur = 0
     if downloaded_video:
         video_dur = get_audio_duration(downloaded_video)
         print(f"Product video duration: {video_dur:.2f}s")
-
-    # Always download 8 images to support image-insertion every 7s for long videos
-    max_images = 8
-    print(f"Found {len(potential_images)} images. Downloading top {max_images} in parallel...")
-    
-    def download_img(idx_url):
-        idx, img_url = idx_url
-        try:
-            r = requests.get(img_url, stream=True, timeout=10)
-            if r.status_code == 200:
-                fpath = os.path.join(base_dir, f"{asin}_img_{idx}.jpg")
-                with open(fpath, 'wb') as f:
-                    for chunk in r.iter_content(chunk_size=1024*1024):
-                        f.write(chunk)
-                return fpath
-        except:
-            pass
-        return None
-
-    # Use a small ThreadPool for image downloads
-    with ThreadPoolExecutor(max_workers=max_images) as img_ex:
-        img_results = list(img_ex.map(download_img, enumerate(potential_images[:max_images])))
-    
-    downloaded_images = [img for img in img_results if img]
-    print(f"Downloaded {len(downloaded_images)} images.")
 
     return downloaded_video, downloaded_images, title, features
 
@@ -2727,7 +2956,28 @@ def process_single_asin(asin, keyword, keyword_dir, is_single_asin=False):
             return t_res, audio_list
     
     t_res, segment_audio_info = asyncio.run(run_product_tts())
-    
+
+    # --- Media safety net -------------------------------------------------
+    # A product with no usable footage would render as a blank white screen.
+    # Instead of drawing a placeholder card, retry the download once more with
+    # a fresh page fetch — the first attempt often hits a stripped response.
+    if not vid and not imgs:
+        print(f"[RETRY] No media for ASIN {asin}; retrying the download...")
+        try:
+            vid2, imgs2, _, _ = download_assets(asin, base_dir=asin_dir)
+            if vid2:
+                vid = vid2
+            if imgs2:
+                imgs = imgs2
+            print(f"[RETRY] Second attempt: video={'yes' if vid else 'no'}, "
+                  f"images={len(imgs)}")
+        except Exception as retry_err:
+            print(f"[RETRY] Second attempt failed: {retry_err}")
+
+    if not vid and not imgs:
+        print(f"[WARNING] ASIN {asin} still has no media after retrying. "
+              f"The segment will be skipped rather than showing a placeholder.")
+
     # Structure the product data
     product_data = {
         'asin': asin,
@@ -2740,6 +2990,7 @@ def process_single_asin(asin, keyword, keyword_dir, is_single_asin=False):
     }
     
     return product_data
+
 
 def _generate_landscape_thumbnail_asset(base_dir, keyword, human_kw, meta, thumb_source_imgs):
     """Original 1280x720 thumbnail flow. Kept byte-for-byte equivalent."""
@@ -3043,6 +3294,26 @@ async def main_pipeline():
             for f in futures:
                 res = f.result()
                 if res: processed.append(res)
+
+        # --- Drop products that ended up with no media --------------------
+        # A product without images or video would render as a blank white
+        # segment, so it is excluded from the video entirely.
+        no_media = [p for p in processed if not p.get('video') and not p.get('images')]
+        if no_media:
+            print(f"[WARNING] Skipping {len(no_media)} product(s) with no media: "
+                  f"{[p.get('asin') for p in no_media]}")
+            processed = [p for p in processed if p.get('video') or p.get('images')]
+
+        # --- Restore the original ASIN order ------------------------------
+        # ThreadPoolExecutor returns results in COMPLETION order, not the order
+        # the ASINs were submitted. That made "Number 1" point at whichever
+        # product happened to finish first, so the rank voiceover and the
+        # product shown on screen could belong to different items.
+        asin_order = [a for a in asins if a]
+        processed.sort(key=lambda p: asin_order.index(p['asin'])
+                       if p.get('asin') in asin_order else 999)
+        print(f"[SYSTEM] Product order restored to the ASIN list order: "
+              f"{[p.get('asin') for p in processed]}")
         
         process_end = time.time()
         if processed:

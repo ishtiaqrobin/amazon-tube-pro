@@ -1001,6 +1001,17 @@ def get_youtube_service(allow_manual_auth=True, index=None):
             except Exception as e:
                 print(f"[AUTH ERROR] Account {idx+1} refresh failed: {e}")
                 creds = None
+                # A revoked/expired refresh token can never recover. Remove the
+                # dead token so the UI offers a fresh sign-in instead of
+                # retrying a slot that will always fail.
+                if "invalid_grant" in str(e).lower() or "token has been expired" in str(e).lower():
+                    try:
+                        if os.path.exists(token_path):
+                            os.remove(token_path)
+                            print(f"[AUTH] Removed expired token for Account {idx+1}")
+                    except Exception:
+                        pass
+                    YOUTUBE_SERVICE_CACHE.pop(idx, None)
         else:
             if not allow_manual_auth:
                 return None
@@ -1024,7 +1035,14 @@ def get_youtube_service(allow_manual_auth=True, index=None):
         # Invalidate cache for this index if we re-authed or refreshed
         if idx in YOUTUBE_SERVICE_CACHE:
             del YOUTUBE_SERVICE_CACHE[idx]
-    
+
+    # A failed refresh leaves creds as None. Building a service from it used to
+    # produce a broken client that failed later with
+    # "'NoneType' object has no attribute 'before_request'".
+    if not creds:
+        YOUTUBE_SERVICE_CACHE.pop(idx, None)
+        return None
+
     if idx not in YOUTUBE_SERVICE_CACHE:
         try:
             session_obj = AuthorizedSession(creds)
@@ -1104,6 +1122,7 @@ def list_channels():
         connected = os.path.exists(token_path)
         name = None
         channel_id = None
+        needs_reauth = False
 
         if connected:
             try:
@@ -1114,8 +1133,23 @@ def list_channels():
                     if items:
                         name = items[0]['snippet']['title']
                         channel_id = items[0]['id']
+                else:
+                    # The token exists but could not be used.
+                    needs_reauth = True
             except Exception as e:
-                print(f"[CHANNELS] Could not read channel {idx + 1}: {e}")
+                msg = str(e).lower()
+                print(f"[CHANNELS] Could not read channel {idx + 1}: {str(e)[:120]}")
+                # A revoked/expired refresh token can never recover — remove it
+                # so the UI offers a fresh sign-in instead of a dead slot.
+                if "invalid_grant" in msg or "token has been expired" in msg:
+                    try:
+                        if os.path.exists(token_path):
+                            os.remove(token_path)
+                    except Exception:
+                        pass
+                    YOUTUBE_SERVICE_CACHE.pop(idx, None)
+                    connected = False
+                    needs_reauth = True
 
         channels.append({
             "index": idx,
@@ -1124,6 +1158,7 @@ def list_channels():
             "name": name,
             "channel_id": channel_id,
             "has_secret": os.path.exists(CLIENT_SECRETS_LIST[idx]),
+            "needs_reauth": needs_reauth,
         })
 
     return jsonify({
@@ -1159,59 +1194,50 @@ def set_channel():
 
 @app.route('/check_auth')
 def check_auth():
-    """Reports the ACTIVE channel's auth state (not always slot 1)."""
+    """Reports the ACTIVE channel's auth state (not always slot 1).
+
+    This endpoint must never raise: the upload page calls it on every load, so
+    an expired token used to produce an unhandled 500 and the page never
+    finished loading. Any failure is reported as a normal JSON response.
+    """
     idx = CURRENT_AUTH_INDEX
-    auth_exists = os.path.exists(TOKEN_FILES_LIST[idx])
+    token_path = TOKEN_FILES_LIST[idx]
+    auth_exists = os.path.exists(token_path)
     channel_name = "Auth Needed"
     error_msg = None
+
     if auth_exists:
         try:
             # Pass False to avoid opening browser during a background check
             service = get_youtube_service(allow_manual_auth=False, index=idx)
             if service:
-                request_channel = service.channels().list(part='snippet', mine=True)
-                response = request_channel.execute()
-                if 'items' in response and len(response['items']) > 0:
-                    channel_name = response['items'][0]['snippet']['title']
-                else:
-                    channel_name = "Channel Not Found"
+                response = service.channels().list(part='snippet', mine=True).execute()
+                items = response.get('items') or []
+                channel_name = items[0]['snippet']['title'] if items else "Channel Not Found"
             else:
                 auth_exists = False
         except Exception as e:
-            print(f"Auth Check Error: {e}")
             error_msg = str(e)
-            auth_exists = False
-            # Pass False to avoid opening browser during a background check
-            service = get_youtube_service(allow_manual_auth=False, index=idx)
-            if service:
-                request_channel = service.channels().list(part='snippet', mine=True)
-                response = request_channel.execute()
-                if 'items' in response and len(response['items']) > 0:
-                    channel_name = response['items'][0]['snippet']['title']
-                else:
-                    channel_name = "Channel Not Found"
-            else:
+            lowered = error_msg.lower()
+            print(f"Auth Check Error: {error_msg[:160]}")
+
+            # A revoked/expired refresh token can never recover — drop it so the
+            # UI offers a fresh sign-in instead of retrying forever.
+            if "invalid_grant" in lowered or "token has been expired" in lowered:
+                try:
+                    if os.path.exists(token_path):
+                        os.remove(token_path)
+                except Exception:
+                    pass
                 auth_exists = False
-        except Exception as e:
-            print(f"Auth Check Error: {e}")
-            error_msg = str(e)
-            
-            # If we get an SSL or Connection error, don't necessarily delete the token
-            # unless it's an explicit "invalid_grant"
-            if "invalid_grant" in str(e).lower() or "token expired" in str(e).lower():
-                token_path = TOKEN_FILES_LIST[idx]
-                if os.path.exists(token_path):
-                    try: os.remove(token_path)
-                    except: pass
-                auth_exists = False
-            
-            if "WRONG_VERSION_NUMBER" in str(e) or "SSL" in str(e):
+                channel_name = "Auth Needed"
+            elif "wrong_version_number" in lowered or "ssl" in lowered:
+                # Network problem: keep the token, surface the specific error.
                 channel_name = "Network/SSL Error"
-                # Keep auth_exists = True so the UI shows the specific error instead of just "Auth Needed"
             else:
                 auth_exists = False
                 channel_name = "Auth Needed"
-            
+
     return jsonify({
         "authenticated": auth_exists,
         "channel_name": channel_name,
@@ -1223,14 +1249,17 @@ def check_auth():
 def get_playlists():
     try:
         service = get_youtube_service()
+        if not service:
+            return jsonify([{"id": "", "title": "-- None --"}])
         request_pl = service.playlists().list(part='snippet', mine=True, maxResults=50)
         response = request_pl.execute()
         playlists = [{"id": "", "title": "-- None --"}]
         for item in response.get('items', []):
             playlists.append({"id": item['id'], "title": item['snippet']['title']})
         return jsonify(playlists)
-    except:
-        return jsonify([])
+    except Exception as e:
+        print(f"[PLAYLISTS] Could not load playlists: {str(e)[:120]}")
+        return jsonify([{"id": "", "title": "-- None --"}])
 
 @app.route('/login')
 def login():
@@ -1326,6 +1355,11 @@ def list_videos():
     profile_filter = (request.args.get('profile') or '').strip()
     show_unassigned = profile_filter == '__unassigned__'
 
+    # Load the duration cache once per request instead of shelling out to
+    # ffprobe for every video (that was the main cause of the slow page).
+    duration_cache = _load_duration_cache()
+    cache_dirty = False
+
     if os.path.exists(CREATED_FILES_DIR):
         for keyword_dir in os.listdir(CREATED_FILES_DIR):
             k_path = os.path.join(CREATED_FILES_DIR, keyword_dir)
@@ -1356,42 +1390,43 @@ def list_videos():
                     # Size
                     size_bytes = os.path.getsize(full_v_path)
                     file_size = f"{size_bytes / (1024*1024):.1f} MB"
-                    
-                    # Duration (Simple FFprobe)
-                    try:
-                        import subprocess
-                        ffprobe_bin = "/opt/homebrew/bin/ffprobe" if os.path.exists("/opt/homebrew/bin/ffprobe") else "ffprobe"
-                        cmd = [ffprobe_bin, "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", full_v_path]
-                        dur_sec = float(subprocess.check_output(cmd).decode().strip())
-                        mins = int(dur_sec // 60)
-                        secs = int(dur_sec % 60)
-                        duration = f"{mins:02d}:{secs:02d}"
-                    except:
-                        duration = "N/A"
 
-                if has_metadata:
-                    try:
-                        meta_file = os.path.join(k_path, 'metadata.json')
-                        if os.path.exists(meta_file):
-                            with open(meta_file, 'r', encoding='utf-8') as f:
-                                yt_title = json.load(f).get('title', keyword_dir)
-                        else:
-                            with open(os.path.join(k_path, 'yt_title.txt'), 'r', encoding='utf-8') as f:
-                                yt_title = f.read().strip()
-                    except: pass
+                    # Duration — served from the cache when the file is unchanged.
+                    cached = duration_cache.get(keyword_dir)
+                    if cached and cached.get('mtime') == size_bytes:
+                        duration = cached.get('duration', '00:00')
+                    else:
+                        duration = _probe_duration(full_v_path)
+                        duration_cache[keyword_dir] = {
+                            'mtime': size_bytes,
+                            'duration': duration,
+                        }
+                        cache_dirty = True
 
-                # Read the channel tag written by the generator.
-                video_profile = ''
-                video_channel_name = ''
+                # Read metadata.json once and reuse it for the title and the
+                # channel tag (it used to be opened twice per video).
                 meta_file = os.path.join(k_path, 'metadata.json')
+                meta_data = {}
                 if os.path.exists(meta_file):
                     try:
                         with open(meta_file, 'r', encoding='utf-8') as f:
-                            _m = json.load(f)
-                        video_profile = (_m.get('channel_profile') or '').strip()
-                        video_channel_name = (_m.get('channel_name') or '').strip()
+                            meta_data = json.load(f)
                     except Exception:
-                        pass
+                        meta_data = {}
+
+                if has_metadata:
+                    if meta_data:
+                        yt_title = meta_data.get('title', keyword_dir)
+                    else:
+                        try:
+                            with open(os.path.join(k_path, 'yt_title.txt'), 'r', encoding='utf-8') as f:
+                                yt_title = f.read().strip()
+                        except Exception:
+                            pass
+
+                # Channel tag written by the generator.
+                video_profile = (meta_data.get('channel_profile') or '').strip()
+                video_channel_name = (meta_data.get('channel_name') or '').strip()
 
                 # Apply the channel filter.
                 if profile_filter:
@@ -1418,7 +1453,58 @@ def list_videos():
                     "channel_profile": video_profile,
                     "channel_name": video_channel_name,
                 })
+
+    # Persist any newly probed durations so the next load is instant.
+    if cache_dirty:
+        _save_duration_cache(duration_cache)
+
     return jsonify(folders)
+
+
+# --- Duration cache -------------------------------------------------------
+# Probing every video with ffprobe on each page load took several seconds for
+# a large library. Durations are cached by keyword and invalidated when the
+# video file size changes.
+DURATION_CACHE_FILE = os.path.join(BASE_DIR, 'duration_cache.json')
+_duration_cache_lock = threading.Lock()
+
+
+def _load_duration_cache():
+    """Reads the duration cache from disk (empty dict when missing/corrupt)."""
+    try:
+        if os.path.exists(DURATION_CACHE_FILE):
+            with open(DURATION_CACHE_FILE, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                return data
+    except Exception as e:
+        print(f"[CACHE] Could not read duration cache: {e}")
+    return {}
+
+
+def _save_duration_cache(cache):
+    """Writes the duration cache to disk."""
+    try:
+        with _duration_cache_lock:
+            with open(DURATION_CACHE_FILE, 'w', encoding='utf-8') as f:
+                json.dump(cache, f, indent=2)
+    except Exception as e:
+        print(f"[CACHE] Could not write duration cache: {e}")
+
+
+def _probe_duration(video_path):
+    """Returns the video duration as MM:SS, or 'N/A' when it cannot be read."""
+    try:
+        import subprocess
+        ffprobe_bin = "/opt/homebrew/bin/ffprobe" if os.path.exists("/opt/homebrew/bin/ffprobe") else "ffprobe"
+        cmd = [ffprobe_bin, "-v", "error", "-show_entries", "format=duration",
+               "-of", "default=noprint_wrappers=1:nokey=1", video_path]
+        dur_sec = float(subprocess.check_output(cmd, timeout=10).decode().strip())
+        mins = int(dur_sec // 60)
+        secs = int(dur_sec % 60)
+        return f"{mins:02d}:{secs:02d}"
+    except Exception:
+        return "N/A"
 
 @app.route('/thumbnail/<keyword>')
 def get_thumbnail(keyword):

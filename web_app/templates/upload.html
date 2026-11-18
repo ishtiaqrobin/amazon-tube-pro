@@ -1682,7 +1682,32 @@
             if (selBar) selBar.classList.remove('hidden');
             document.getElementById('bulkControls').classList.remove('hidden');
 
-            videos.forEach((v, idx) => {
+            // Render in batches so the first cards appear immediately instead
+            // of waiting for the whole (potentially large) list to be built.
+            const BATCH_SIZE = 12;
+            let rendered = 0;
+
+            function renderBatch() {
+                const end = Math.min(rendered + BATCH_SIZE, videos.length);
+                for (let idx = rendered; idx < end; idx++) {
+                    renderVideoCard(videos[idx], idx, list);
+                }
+                rendered = end;
+                if (window.lucide) lucide.createIcons();
+                if (rendered < videos.length) {
+                    // Yield to the browser so the cards already added can paint.
+                    requestAnimationFrame(() => setTimeout(renderBatch, 0));
+                } else {
+                    updateSelectionUI();
+                }
+            }
+
+            renderBatch();
+        }
+
+        // Builds a single video card and appends it to the list.
+        function renderVideoCard(v, idx, list) {
+            {
                 const card = document.createElement('div');
                 card.id = `card_${idx}`;
                 card.className = `shadcn-card p-5 border-l-4 ${v.has_video && v.has_metadata ? 'border-l-emerald-500' : 'border-l-destructive'} hover:shadow-md transition-all duration-200`;
@@ -1720,7 +1745,7 @@
                         <div class="flex flex-col lg:flex-row gap-5 items-start">
                             <!-- Left: Thumbnail Area (Fixed 16:9) -->
                             <div class="relative w-full lg:w-[280px] aspect-video flex-shrink-0 bg-muted rounded-xl overflow-hidden group border border-border shadow-sm">
-                                <img data-keyword="${v.keyword}" src="/thumbnail/${encodeURIComponent(v.keyword)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" 
+                                <img data-keyword="${v.keyword}" src="/thumbnail/${encodeURIComponent(v.keyword)}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" 
                                     onerror="this.src='https://placehold.co/1280x720/27272a/71717a?text=No+Thumbnail'">
                                 <div class="absolute inset-0 bg-background/60 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                                      ${v.has_video ? `
@@ -1838,10 +1863,7 @@
                 // Initialize custom shadcn selects for each video card
                 initShadcnSelect(document.getElementById(`playlist_${idx}`), { searchable: true, searchPlaceholder: 'Search playlist...' });
                 initShadcnSelect(document.getElementById(`privacy_${idx}`), { searchable: false });
-            });
-
-            updateSelectionUI();
-            if (window.lucide) lucide.createIcons();
+            }
         }
 
         // ==========================================
